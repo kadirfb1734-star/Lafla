@@ -67,6 +67,10 @@
   .avatar .dot{position:absolute;right:0;bottom:0;width:12px;height:12px;border-radius:50%;background:#25d366;border:2px solid var(--panel)}
   .topbar .avatar .dot{border-color:var(--panel2)}
 
+  #notifBar{padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:13.5px}
+  #notifBar button{width:100%;padding:9px 12px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600}
+  #notifBar p{margin:0 0 6px;color:var(--muted);font-size:12.5px;line-height:1.35}
+
   .searchwrap{padding:8px 12px;background:var(--panel)}
   .searchwrap input{width:100%;padding:10px 14px;border-radius:12px;border:0;background:var(--panel2);outline:none;font-size:15px}
   #list{flex:1;overflow-y:auto;min-height:0}
@@ -82,7 +86,7 @@
   .item .pv{flex:1;min-width:0;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .item .pv.typing{color:var(--acc)}
   .badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  .emptylist{padding:32px 24px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.5}
+  .emptylist{padding:32px 24px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.5;white-space:pre-line}
 
   .tick{font-size:12px;letter-spacing:-2px;color:var(--tick);margin-left:2px}
   .tick.read{color:var(--tickread)}
@@ -98,6 +102,8 @@
   .b{max-width:min(78%,560px);padding:6px 9px 4px 10px;border-radius:10px;box-shadow:var(--shadow);word-wrap:break-word;overflow-wrap:anywhere;font-size:15.5px;line-height:1.35}
   .b.out{align-self:flex-end;background:var(--out);border-top-right-radius:3px}
   .b.in{align-self:flex-start;background:var(--in);border-top-left-radius:3px}
+  .b.hasmedia{padding:3px 3px 4px}
+  .b.hasmedia .t,.b.hasmedia .meta{padding-left:6px;padding-right:6px}
   .b .t{white-space:pre-wrap}
   .b a{color:#027eb5;text-decoration:underline}
   [data-theme="dark"] .b a{color:#53bdeb}
@@ -105,38 +111,95 @@
   .b::after{content:"";display:block;clear:both}
   .callmsg{align-self:center;background:var(--panel);color:var(--muted);font-size:13px;padding:6px 14px;border-radius:14px;box-shadow:var(--shadow);margin:4px 0}
 
-  #composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--panel2)}
+  .mwrap{position:relative;display:block;line-height:0}
+  .mimg{display:block;width:min(320px,70vw);max-width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#0002}
+  .mvid{display:block;width:min(320px,70vw);max-width:100%;max-height:420px;border-radius:8px;background:#000}
+  .maud{display:block;width:min(260px,64vw);height:40px}
+  .mfile{display:flex;align-items:center;gap:10px;padding:8px 10px;min-width:200px;color:inherit !important;text-decoration:none !important;line-height:1.3}
+  .mfile .ic{font-size:28px}
+  .mfile small{display:block;color:var(--muted);font-size:12px}
+  .mprog{position:absolute;inset:0;border-radius:8px;background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;line-height:1}
+
+  #composer{display:flex;align-items:flex-end;gap:6px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--panel2);position:relative}
   #text{flex:1;resize:none;max-height:120px;border:0;outline:none;background:var(--panel);border-radius:22px;padding:11px 16px;font-size:16px;line-height:1.3;overflow-y:auto}
   #sendBtn{width:46px;height:46px;border-radius:50%;background:var(--acc);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;flex:none}
   #sendBtn:active{background:var(--acc-d)}
 
-  #emoji{background:var(--panel);border-top:1px solid var(--line);max-height:230px;display:flex;flex-direction:column}
+  #attachMenu{position:absolute;left:52px;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5;background:var(--panel);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:6px;min-width:210px}
+  #attachMenu button{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border-radius:10px;text-align:left;font-size:15px}
+  #attachMenu button:hover{background:var(--sel)}
+  #attachMenu .ic{font-size:22px;width:28px;text-align:center}
+
+  #recBar{display:flex;align-items:center;gap:12px;padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--panel2)}
+  #recBar .grow{flex:1;display:flex;align-items:center;gap:10px;font-size:16px}
+  #recBar .rdot{width:12px;height:12px;border-radius:50%;background:var(--danger);animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.25}}
+
+  #emoji,#gifPanel{background:var(--panel);border-top:1px solid var(--line);max-height:240px;display:flex;flex-direction:column}
   #emojiTabs{display:flex;border-bottom:1px solid var(--line)}
   #emojiTabs button{flex:1;padding:8px;font-size:20px;opacity:.55}
   #emojiTabs button.on{opacity:1;border-bottom:3px solid var(--acc)}
   #emojiGrid{overflow-y:auto;padding:6px;display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr))}
   #emojiGrid button{font-size:25px;padding:5px;border-radius:8px}
   #emojiGrid button:hover{background:var(--sel)}
+  #gifSearch{margin:8px;padding:9px 14px;border-radius:12px;border:0;background:var(--panel2);outline:none;font-size:15px}
+  #gifGrid{overflow-y:auto;padding:0 8px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+  #gifGrid img{width:100%;height:90px;object-fit:cover;border-radius:8px;cursor:pointer;background:#0002}
+  #gifGrid .none{grid-column:1/-1;text-align:center;color:var(--muted);padding:14px;font-size:14px}
+
+  #lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+  #lightbox img{max-width:96vw;max-height:88vh;object-fit:contain}
+  #lightbox .lbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+  #lbClose{right:14px}
+  #lbDl{right:70px}
 
   /* ---------- arama ---------- */
   #call{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#0b3d36,#111b21);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
-    padding:calc(48px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));overflow:hidden}
+    padding:calc(40px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));overflow:hidden}
   #remoteVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;opacity:0;pointer-events:none}
-  #call.video.live #remoteVideo{opacity:1}
-  #localVideo{position:absolute;right:14px;bottom:130px;width:96px;height:136px;object-fit:cover;border-radius:12px;background:#222;transform:scaleX(-1);display:none;box-shadow:0 4px 18px rgba(0,0,0,.5)}
-  #call.video #localVideo{display:block}
+  #call.rv #remoteVideo{opacity:1}
+  #call.rscreen #remoteVideo{object-fit:contain}
+  #localVideo{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:96px;height:136px;object-fit:cover;border-radius:12px;background:#222;transform:scaleX(-1) scale(var(--z,1));display:none;box-shadow:0 4px 18px rgba(0,0,0,.5);z-index:3}
+  #call.lv #localVideo{display:block}
+  #call.nomirror #localVideo{transform:scale(var(--z,1))}
   .cinfo{position:relative;text-align:center;z-index:2}
   .cinfo .avatar{width:112px;height:112px;font-size:46px;margin:0 auto 18px}
   .cinfo .avatar .dot{display:none}
   .cinfo h2{margin:0 0 6px;font-size:26px;text-shadow:0 1px 6px rgba(0,0,0,.4)}
   .cinfo p{margin:0;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.4)}
-  #call.video.live .cinfo .avatar{display:none}
+  #call.rv .cinfo .avatar{display:none}
   #call.ringing .cinfo .avatar{animation:pulse 1.6s infinite}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:0 0 0 26px rgba(255,255,255,0)}}
-  .cbtns{position:relative;z-index:2;display:flex;gap:26px;align-items:center}
-  .cb{width:66px;height:66px;border-radius:50%;font-size:26px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);color:#fff}
+  .cbottom{position:relative;z-index:4;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
+  #zoomRow{display:flex;align-items:center;gap:10px;width:min(320px,86%);background:rgba(0,0,0,.4);border-radius:22px;padding:8px 16px;font-size:18px}
+  #zoomRow input{flex:1;accent-color:#25d366}
+  .cbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:380px}
+  .cb{width:56px;height:56px;border-radius:50%;font-size:23px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);color:#fff}
+  .cb.big{width:66px;height:66px;font-size:26px}
   .cb.red{background:#e53935}.cb.grn{background:#25d366}
   .cb.on{background:#fff;color:#111}
+
+  #callSet{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));z-index:6;width:min(340px,92%);background:rgba(17,27,33,.96);border-radius:18px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  #callSet h3{margin:0 0 10px;font-size:15px}
+  .srow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:14.5px}
+  .srow span{flex:1}
+  .srow small{display:block;opacity:.6;font-size:12px}
+  .sw{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);position:relative;flex:none}
+  .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+  .sw.on{background:#25d366}
+  .sw.on::after{left:23px}
+  .chips{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .chips button{padding:7px 12px;border-radius:16px;background:rgba(255,255,255,.15);font-size:13px}
+
+  #miniBar{display:none}
+  #call.mini{inset:auto;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:136px;height:182px;padding:12px 6px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.5);touch-action:none;cursor:grab;justify-content:flex-start}
+  #call.mini .cinfo .avatar{width:54px;height:54px;font-size:22px;margin:0 auto 6px}
+  #call.mini .cinfo h2{font-size:14px;margin:0}
+  #call.mini .cinfo p{font-size:12px}
+  #call.mini .cbottom,#call.mini #localVideo,#call.mini #callSet{display:none !important}
+  #call.mini #miniBar{display:flex;position:absolute;left:0;right:0;bottom:8px;justify-content:center;gap:14px;z-index:5}
+  #miniBar button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);font-size:17px;color:#fff}
+  #miniBar button.red{background:#e53935}
 
   #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111b21ee;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;z-index:99;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
   #toast.show{opacity:1}
@@ -149,9 +212,8 @@
     #app.chat-open #main{display:flex}
     .ibtn.back{display:flex}
     #msgs{padding:12px 10px}
-    .b{max-width:86%}
+    .b{max-width:88%}
   }
-  @media (min-width:821px){ #emptyBack{display:none} }
 </style>
 </head>
 <body>
@@ -192,6 +254,7 @@
       <button class="ibtn" id="themeBtn" title="Tema">🌓</button>
       <button class="ibtn" id="logoutBtn" title="Çıkış yap">⎋</button>
     </div>
+    <div id="notifBar" class="hidden"><p id="notifHint"></p><button id="notifBtn" type="button">🔔 Arka planda bildirim al</button></div>
     <div class="searchwrap"><input id="search" type="text" placeholder="Sohbetlerde ara ya da yeni kişi bul (kullanıcı adı)" autocomplete="off" autocapitalize="off"></div>
     <div id="list"></div>
   </aside>
@@ -216,13 +279,37 @@
         <div id="emojiTabs"></div>
         <div id="emojiGrid"></div>
       </div>
+      <div id="gifPanel" class="hidden">
+        <input id="gifSearch" type="text" placeholder="GIF ara" autocomplete="off">
+        <div id="gifGrid"></div>
+      </div>
+      <div id="attachMenu" class="hidden">
+        <button type="button" id="pickMedia"><span class="ic">🖼️</span>Fotoğraf / Video</button>
+        <button type="button" id="pickFile"><span class="ic">📄</span>Dosya</button>
+        <button type="button" id="pickGif" class="hidden"><span class="ic">🎞️</span>GIF ara</button>
+      </div>
       <form id="composer" autocomplete="off">
         <button type="button" class="ibtn" id="emojiBtn" title="Emoji">😊</button>
+        <button type="button" class="ibtn" id="attachBtn" title="Ekle">📎</button>
         <textarea id="text" rows="1" placeholder="Mesaj yaz" maxlength="4000"></textarea>
         <button type="submit" id="sendBtn" title="Gönder">➤</button>
       </form>
+      <div id="recBar" class="hidden">
+        <button type="button" class="ibtn" id="recCancel" title="Sil">🗑️</button>
+        <div class="grow"><span class="rdot"></span><span id="recTime">0:00</span> Ses kaydediliyor...</div>
+        <button type="button" id="recSend" class="ibtn" style="background:var(--acc);color:#fff" title="Gönder">➤</button>
+      </div>
+      <input type="file" id="fileMedia" accept="image/*,video/*" multiple class="hidden">
+      <input type="file" id="fileAny" multiple class="hidden">
     </div>
   </section>
+</div>
+
+<!-- ======== FOTOĞRAF GÖRÜNTÜLEYİCİ ======== -->
+<div id="lightbox" class="hidden">
+  <a id="lbDl" class="lbtn" title="İndir" download>⬇</a>
+  <button id="lbClose" class="lbtn" title="Kapat">✕</button>
+  <img id="lbImg" alt="">
 </div>
 
 <!-- ======== ARAMA ======== -->
@@ -234,7 +321,12 @@
     <h2 id="callName"></h2>
     <p id="callStatus"></p>
   </div>
-  <div class="cbtns" id="callBtns"></div>
+  <div class="cbottom">
+    <div id="zoomRow" class="hidden"><span>🔍</span><input type="range" id="zoom" min="1" max="4" step="0.05" value="1"><span id="zoomVal">1×</span></div>
+    <div class="cbtns" id="callBtns"></div>
+  </div>
+  <div id="callSet" class="hidden"></div>
+  <div id="miniBar"></div>
 </div>
 
 <div id="toast"></div>
@@ -293,12 +385,18 @@ function seenText(ts){
   return 'son görülme ' + dmy(ts);
 }
 function fmtDur(s){ return pad(Math.floor(s/60)) + ':' + pad(s%60); }
+function fmtSize(n){
+  if(!n) return '';
+  if(n < 1024) return n + ' B';
+  if(n < 1048576) return Math.round(n/1024) + ' KB';
+  return (n/1048576).toFixed(1) + ' MB';
+}
 
 var toastTimer = null;
 function toast(msg){
   var t = $('toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3200);
+  toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3400);
 }
 
 function hue(s){ var x = 0; for(var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return x; }
@@ -307,19 +405,33 @@ function avatar(name, user, online){
   if(online) a.appendChild(h('span', {class:'dot'}));
   return a;
 }
+function isTouch(){ return !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); }
+
+/* küçük IndexedDB (service worker oturum anahtarını buradan okur) */
+function idbOpen(cb){
+  try{
+    var r = indexedDB.open('sohbet', 1);
+    r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
+    r.onsuccess = function(){ cb(r.result); };
+    r.onerror = function(){ cb(null); };
+  }catch(e){ cb(null); }
+}
+function idbPut(k, v){ idbOpen(function(db){ if(!db) return; try{ db.transaction('kv', 'readwrite').objectStore('kv').put(v, k); }catch(e){} }); }
+function idbDel(k){ idbOpen(function(db){ if(!db) return; try{ db.transaction('kv', 'readwrite').objectStore('kv').delete(k); }catch(e){} }); }
 
 /* ================= durum ================= */
 var token = store.get('token');
 var me = null;
 var es = null;
-var chats = new Map();    // kullanıcı adı -> {user,name,online,lastSeen,last,unread}
-var msgs = new Map();     // kullanıcı adı -> mesaj dizisi
+var chats = new Map();
+var msgs = new Map();
 var current = null;
 var typing = new Set();
 var typingTimers = {};
 var searchResults = [];
 var searchTimer = null;
-var iceCache = null;
+var cfg = null;
+var renderDeferred = false;
 
 /* ================= API ================= */
 function api(path, opts){
@@ -330,6 +442,8 @@ function api(path, opts){
     method: opts.method || (opts.body ? 'POST' : 'GET'),
     headers: headers,
     body: opts.body ? JSON.stringify(opts.body) : undefined
+  }).then(function(res){
+    return res;
   }, function(){
     var where = location.protocol === 'file:'
       ? 'Bu sayfayı dosya olarak açtın. Önce bilgisayarda "node server.js" çalıştır, sonra tarayıcıda http://localhost:3000 adresini aç.'
@@ -344,6 +458,12 @@ function api(path, opts){
       return data;
     });
   });
+}
+
+function loadCfg(){
+  if(cfg) return Promise.resolve(cfg);
+  return api('/api/config').then(function(r){ cfg = r; return cfg; })
+    .catch(function(){ cfg = {iceServers:[{urls:'stun:stun.l.google.com:19302'}], vapidKey:'', gifs:false}; return cfg; });
 }
 
 /* ================= giriş / kayıt ================= */
@@ -389,8 +509,9 @@ function showAuth(){
 function doLogout(silent){
   if(call) endCall('', true);
   if(incoming) dismissIncoming('');
+  unsubscribePush();
   if(!silent && token){ api('/api/logout', {body:{}, noRedirect:true}).catch(function(){}); }
-  token = null; store.del('token');
+  token = null; store.del('token'); idbDel('token');
   if(es){ es.close(); es = null; }
   chats.clear(); msgs.clear(); current = null; typing.clear();
   document.title = 'Sohbet';
@@ -411,12 +532,23 @@ function enterApp(){
     $('meUser').textContent = '@' + me.username;
     renderList();
     showEmpty();
+    idbPut('token', token);
     connect();
-    loadIce();
+    loadCfg().then(function(c){
+      $('pickGif').classList.toggle('hidden', !c.gifs);
+      setupPush();
+      var q = /[?&]open=([^&]+)/.exec(location.search);
+      if(q){ openChat(decodeURIComponent(q[1])); try{ history.replaceState(null, '', '/'); }catch(e){} }
+    });
+    updateSendIcon();
   });
 }
 
 /* ================= canlı bağlantı (SSE) ================= */
+function reportVis(){
+  if(!token) return;
+  api('/api/vis', {body:{device:DEVICE, visible:!document.hidden}, noRedirect:true}).catch(function(){});
+}
 function connect(){
   if(es) es.close();
   var first = true;
@@ -424,6 +556,7 @@ function connect(){
   es.addEventListener('hello', function(){
     if(!first) refreshAll();
     first = false;
+    if(document.hidden) reportVis();
   });
   es.addEventListener('msg', function(ev){ onMsg(JSON.parse(ev.data)); });
   es.addEventListener('status', function(ev){ onStatus(JSON.parse(ev.data)); });
@@ -458,6 +591,20 @@ function upsert(arr, m){
 }
 var RANK = {failed:-1, pending:0, sent:1, delivered:2, read:3};
 
+function previewText(m){
+  if(m.kind === 'call') return '📞 ' + m.text;
+  if(m.file){
+    var p;
+    if(m.file.mime === 'image/gif') p = '🖼️ GIF';
+    else if(m.kind === 'image') p = '📷 Fotoğraf';
+    else if(m.kind === 'video') p = '🎥 Video';
+    else if(m.kind === 'audio') p = '🎤 Ses mesajı';
+    else p = '📄 ' + (m.file.name || 'Dosya');
+    return m.text ? p + ' ' + m.text : p;
+  }
+  return m.text;
+}
+
 function ensureChat(user, name){
   var c = chats.get(user);
   if(c) return c;
@@ -476,7 +623,12 @@ function onMsg(p){
   var other = mine ? m.to : m.from;
   var chat = ensureChat(other, mine ? null : p.name);
   var arr = msgs.get(other);
-  if(arr) upsert(arr, m);
+  if(arr){
+    // yüklenmekte olan kendi dosyamızın yerel önizlemesini koru
+    var mineLocal = null;
+    for(var i = 0; i < arr.length; i++){ if(m.cid && arr[i].cid === m.cid && arr[i].uploading){ mineLocal = arr[i]; break; } }
+    if(!mineLocal) upsert(arr, m);
+  }
   if(!chat.last || m.ts >= chat.last.ts) chat.last = m;
   if(!mine){
     typing.delete(other);
@@ -578,9 +730,11 @@ function renderList(){
     var pv = h('div', {class:'pv' + (isTyping ? ' typing' : '')});
     if(isTyping){ pv.textContent = 'yazıyor...'; }
     else if(c.last){
-      if(c.last.from === me.username && c.last.kind !== 'call') pv.appendChild(tickNode(c.last.status));
-      if(c.last.from === me.username && c.last.kind !== 'call') pv.appendChild(document.createTextNode(' '));
-      pv.appendChild(document.createTextNode((c.last.kind === 'call' ? '📞 ' : '') + c.last.text.replace(/\n/g, ' ')));
+      if(c.last.from === me.username && c.last.kind !== 'call'){
+        pv.appendChild(tickNode(c.last.status));
+        pv.appendChild(document.createTextNode(' '));
+      }
+      pv.appendChild(document.createTextNode(previewText(c.last).replace(/\n/g, ' ')));
     }
     var row2 = h('div', {class:'row2'}, pv, c.unread ? h('span', {class:'badge'}, String(c.unread > 99 ? '99+' : c.unread)) : null);
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
@@ -611,7 +765,6 @@ function renderList(){
     box.appendChild(h('div', {class:'emptylist'},
       q ? (q.length < 3 ? 'Eşleşen sohbet yok.' : 'Kimse bulunamadı. Arkadaşının kullanıcı adını tam yaz.') :
       'Henüz sohbetin yok.\nYukarıdaki kutuya arkadaşının kullanıcı adını yazarak onu bul.'));
-    box.firstChild.style.whiteSpace = 'pre-line';
   }
 }
 
@@ -633,6 +786,12 @@ function showEmpty(){
   $('chatView').classList.add('hidden');
 }
 
+function closePanels(){
+  $('emoji').classList.add('hidden');
+  $('gifPanel').classList.add('hidden');
+  $('attachMenu').classList.add('hidden');
+}
+
 function openChat(user){
   current = user;
   var c = ensureChat(user);
@@ -645,7 +804,7 @@ function openChat(user){
   updateHeader();
   renderMessages(true);
   renderList();
-  closeEmoji();
+  closePanels();
   loadHistory(user).then(function(){ if(current === user && !document.hidden) markRead(user); });
   api('/api/user?u=' + encodeURIComponent(user)).then(function(u){
     var cc = chats.get(user); if(!cc) return;
@@ -653,7 +812,7 @@ function openChat(user){
     if(current === user) updateHeader();
     renderList();
   }).catch(function(){});
-  if(!window.matchMedia('(pointer:coarse)').matches) $('text').focus();
+  if(!isTouch()) $('text').focus();
   updateTitle();
 }
 
@@ -691,14 +850,46 @@ function linkify(text){
   return frag;
 }
 
+function fileSrc(f){
+  if(f.local) return f.local;
+  if(f.url) return f.url;
+  return '/api/file/' + f.id + '?token=' + encodeURIComponent(token);
+}
+
+function mediaNode(m){
+  var f = m.file, src = fileSrc(f);
+  var node;
+  if(m.kind === 'image'){
+    var st = (f.w && f.h) ? 'aspect-ratio:' + f.w + '/' + f.h : null;
+    node = h('img', {class:'mimg', src:src, alt:'', loading:'lazy', style:st, onclick:function(){ openLightbox(src, f.name); }});
+  } else if(m.kind === 'video'){
+    node = h('video', {class:'mvid', src:src, controls:'', playsinline:'', preload:'metadata'});
+  } else if(m.kind === 'audio'){
+    node = h('audio', {class:'maud', src:src, controls:'', preload:'metadata'});
+  } else {
+    node = h('a', {class:'mfile', href:src, download:f.name || 'dosya', target:'_blank', rel:'noopener'},
+      h('span', {class:'ic'}, '📄'),
+      h('span', null, f.name || 'Dosya', h('small', null, fmtSize(f.size))));
+  }
+  var wrap = h('div', {class:'mwrap'}, node);
+  if(m.uploading){
+    wrap.appendChild(h('div', {class:'mprog'}, m.status === 'failed' ? '❗ Tekrar dene' : '⬆ ' + (m.progress || 0) + '%'));
+  }
+  return wrap;
+}
+
 function bubble(m){
   if(m.kind === 'call'){
     return h('div', {class:'callmsg'}, '📞 ' + m.text + ' · ' + hm(m.ts));
   }
   var out = m.from === me.username;
-  var t = h('span', {class:'t'}); t.appendChild(linkify(m.text));
-  var meta = h('span', {class:'meta'}, hm(m.ts), out ? tickNode(m.status) : null);
-  var b = h('div', {class:'b ' + (out ? 'out' : 'in')}, t, meta);
+  var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')});
+  if(m.file) b.appendChild(mediaNode(m));
+  if(m.text){
+    var t = h('span', {class:'t'}); t.appendChild(linkify(m.text));
+    b.appendChild(t);
+  }
+  b.appendChild(h('span', {class:'meta'}, hm(m.ts), out ? tickNode(m.status) : null));
   if(m.status === 'failed'){
     b.title = 'Gönderilemedi. Tekrar denemek için dokun.';
     b.style.cursor = 'pointer';
@@ -707,8 +898,22 @@ function bubble(m){
   return b;
 }
 
+function mediaPlaying(){
+  var els = $('msgs').querySelectorAll('audio,video');
+  for(var i = 0; i < els.length; i++){ if(!els[i].paused && !els[i].ended) return true; }
+  return false;
+}
+['pause', 'ended'].forEach(function(ev){
+  $('msgs').addEventListener(ev, function(){
+    if(renderDeferred && !mediaPlaying()){ renderDeferred = false; renderMessages(); }
+  }, true);
+});
+
 function renderMessages(forceBottom){
   var box = $('msgs');
+  // ses ya da video oynatılırken yeniden çizip kesme
+  if(!forceBottom && mediaPlaying()){ renderDeferred = true; return; }
+  renderDeferred = false;
   var arr = msgs.get(current) || [];
   var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   clear(box);
@@ -721,19 +926,35 @@ function renderMessages(forceBottom){
   if(atBottom || forceBottom) box.scrollTop = box.scrollHeight;
 }
 
+/* ================= fotoğraf görüntüleyici ================= */
+function openLightbox(src, name){
+  $('lbImg').src = src;
+  $('lbDl').href = src;
+  $('lbDl').setAttribute('download', name || 'resim');
+  $('lightbox').classList.remove('hidden');
+}
+function closeLightbox(){ $('lightbox').classList.add('hidden'); $('lbImg').removeAttribute('src'); }
+$('lbClose').onclick = closeLightbox;
+$('lightbox').addEventListener('click', function(e){ if(e.target === $('lightbox') || e.target === $('lbImg')) closeLightbox(); });
+
 /* ================= mesaj gönderme ================= */
 function sendMessage(to, text, kind){
   var cid = rand();
   var m = {id:'t-' + cid, cid:cid, from:me.username, to:to, text:text, kind:kind || 'text', ts:Date.now(), status:'pending'};
+  addLocal(to, m);
+  postMessage(m);
+}
+function addLocal(to, m){
   var arr = msgs.get(to); if(!arr){ arr = []; msgs.set(to, arr); }
   upsert(arr, m);
   var c = ensureChat(to); c.last = m;
   renderList();
   if(current === to) renderMessages(true);
-  postMessage(m);
 }
 function postMessage(m){
-  api('/api/send', {body:{to:m.to, text:m.text, kind:m.kind, cid:m.cid}}).then(function(r){
+  var body = {to:m.to, text:m.text, kind:m.kind, cid:m.cid};
+  if(m.file && m.file.url) body.gif = {url:m.file.url, w:m.file.w, h:m.file.h};
+  api('/api/send', {body:body}).then(function(r){
     var arr = msgs.get(m.to) || [];
     upsert(arr, r.msg);
     var c = chats.get(m.to); if(c && (!c.last || r.msg.ts >= c.last.ts)) c.last = r.msg;
@@ -746,12 +967,23 @@ function postMessage(m){
     toast(err.message);
   });
 }
-function retrySend(m){ m.status = 'pending'; if(current === m.to) renderMessages(); postMessage(m); }
+function retrySend(m){
+  m.status = 'pending';
+  if(m._file){ startUpload(m); return; }
+  if(current === m.to) renderMessages();
+  postMessage(m);
+}
 
 var lastTypingSent = 0;
 function autoGrow(){ var t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; }
+function updateSendIcon(){
+  var hasText = $('text').value.trim().length > 0;
+  var canRec = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+  $('sendBtn').textContent = (!hasText && canRec) ? '🎤' : '➤';
+  $('sendBtn').title = (!hasText && canRec) ? 'Ses mesajı kaydet' : 'Gönder';
+}
 $('text').addEventListener('input', function(){
-  autoGrow();
+  autoGrow(); updateSendIcon();
   var now = Date.now();
   if(current && now - lastTypingSent > 2500 && $('text').value){
     lastTypingSent = now;
@@ -759,7 +991,7 @@ $('text').addEventListener('input', function(){
   }
 });
 $('text').addEventListener('keydown', function(e){
-  if(e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer:coarse)').matches){
+  if(e.key === 'Enter' && !e.shiftKey && !isTouch()){
     e.preventDefault();
     $('composer').dispatchEvent(new Event('submit', {cancelable:true}));
   }
@@ -767,11 +999,12 @@ $('text').addEventListener('keydown', function(e){
 $('composer').addEventListener('submit', function(e){
   e.preventDefault();
   var t = $('text').value.trim();
-  if(!t || !current) return;
+  if(!current) return;
+  if(!t){ startRec(); return; }
   sendMessage(current, t, 'text');
-  $('text').value = ''; autoGrow();
-  closeEmoji();
-  if(!window.matchMedia('(pointer:coarse)').matches) $('text').focus();
+  $('text').value = ''; autoGrow(); updateSendIcon();
+  closePanels();
+  if(!isTouch()) $('text').focus();
 });
 
 /* ================= emoji ================= */
@@ -798,16 +1031,232 @@ function insertAtCursor(s){
   var a = t.selectionStart, b = t.selectionEnd;
   if(typeof a !== 'number'){ t.value += s; }
   else { t.value = t.value.slice(0, a) + s + t.value.slice(b); t.selectionStart = t.selectionEnd = a + s.length; }
-  autoGrow();
+  autoGrow(); updateSendIcon();
 }
-function closeEmoji(){ $('emoji').classList.add('hidden'); }
 $('emojiBtn').onclick = function(){
   var box = $('emoji');
-  if(box.classList.contains('hidden')){ buildEmoji(); box.classList.remove('hidden'); }
-  else box.classList.add('hidden');
+  var open = box.classList.contains('hidden');
+  closePanels();
+  if(open){ buildEmoji(); box.classList.remove('hidden'); }
 };
 
-/* ================= bildirim / ses ================= */
+/* ================= dosya / fotoğraf / video gönderme ================= */
+var MAX_UP = 25 * 1024 * 1024;
+
+$('attachBtn').onclick = function(){
+  var menu = $('attachMenu');
+  var open = menu.classList.contains('hidden');
+  closePanels();
+  if(open) menu.classList.remove('hidden');
+};
+$('pickMedia').onclick = function(){ $('attachMenu').classList.add('hidden'); $('fileMedia').click(); };
+$('pickFile').onclick = function(){ $('attachMenu').classList.add('hidden'); $('fileAny').click(); };
+$('fileMedia').addEventListener('change', function(){ handleFiles(this.files); this.value = ''; });
+$('fileAny').addEventListener('change', function(){ handleFiles(this.files); this.value = ''; });
+
+function handleFiles(list){
+  if(!current || !list) return;
+  var files = Array.prototype.slice.call(list);
+  var caption = $('text').value.trim();
+  if(caption){ $('text').value = ''; autoGrow(); updateSendIcon(); }
+  files.forEach(function(f, i){
+    if(f.size > MAX_UP){ toast('"' + f.name + '" çok büyük (en fazla 25 MB).'); return; }
+    prepareFile(f).then(function(p){
+      queueUpload(current, p.file, i === 0 ? caption : '', p.meta);
+    });
+  });
+}
+
+// resmi küçült, video/resim ölçülerini bul
+function prepareFile(file){
+  var type = file.type || '';
+  if(type.indexOf('image/') === 0){
+    return new Promise(function(resolve){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth, hh = img.naturalHeight;
+        var isGif = type === 'image/gif';
+        if(isGif || (file.size < 900 * 1024 && w <= 1600 && hh <= 1600) || !window.HTMLCanvasElement){
+          URL.revokeObjectURL(url);
+          return resolve({file:file, meta:{w:w, h:hh}});
+        }
+        var s = Math.min(1, 1600 / Math.max(w, hh));
+        var cw = Math.round(w * s), ch = Math.round(hh * s);
+        var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+        cv.getContext('2d').drawImage(img, 0, 0, cw, ch);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function(blob){
+          if(!blob || blob.size >= file.size) return resolve({file:file, meta:{w:w, h:hh}});
+          var name = (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg';
+          var out = new File([blob], name, {type:'image/jpeg'});
+          resolve({file:out, meta:{w:cw, h:ch}});
+        }, 'image/jpeg', 0.82);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); resolve({file:file, meta:{}}); };
+      img.src = url;
+    });
+  }
+  if(type.indexOf('video/') === 0){
+    return new Promise(function(resolve){
+      var url = URL.createObjectURL(file);
+      var v = document.createElement('video');
+      var done = false;
+      function fin(meta){ if(done) return; done = true; URL.revokeObjectURL(url); resolve({file:file, meta:meta}); }
+      v.preload = 'metadata';
+      v.onloadedmetadata = function(){ fin({w:v.videoWidth, h:v.videoHeight, dur:Math.round(v.duration) || 0}); };
+      v.onerror = function(){ fin({}); };
+      setTimeout(function(){ fin({}); }, 3000);
+      v.src = url;
+    });
+  }
+  return Promise.resolve({file:file, meta:{}});
+}
+
+function kindOfType(t){
+  if(t.indexOf('image/') === 0) return 'image';
+  if(t.indexOf('video/') === 0) return 'video';
+  if(t.indexOf('audio/') === 0) return 'audio';
+  return 'file';
+}
+
+function queueUpload(to, file, caption, meta){
+  meta = meta || {};
+  var cid = rand();
+  var type = file.type || 'application/octet-stream';
+  var m = {
+    id:'t-' + cid, cid:cid, from:me.username, to:to, text:caption || '', kind:kindOfType(type),
+    file:{local:URL.createObjectURL(file), mime:type, name:file.name || 'dosya', size:file.size, w:meta.w, h:meta.h, dur:meta.dur},
+    ts:Date.now(), status:'pending', progress:0, uploading:true, _file:file, _meta:meta
+  };
+  addLocal(to, m);
+  startUpload(m);
+}
+
+function startUpload(m){
+  var file = m._file, meta = m._meta || {};
+  m.status = 'pending'; m.progress = 0; m.uploading = true;
+  if(current === m.to) renderMessages();
+  var q = '?to=' + encodeURIComponent(m.to) + '&cid=' + encodeURIComponent(m.cid) +
+    '&name=' + encodeURIComponent(m.file.name) + '&caption=' + encodeURIComponent(m.text || '') +
+    (meta.w ? '&w=' + meta.w : '') + (meta.h ? '&h=' + meta.h : '') + (meta.dur ? '&dur=' + meta.dur : '');
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload' + q);
+  xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+  xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+  var lastP = -10;
+  xhr.upload.onprogress = function(e){
+    if(!e.lengthComputable) return;
+    var p = Math.round(e.loaded * 100 / e.total);
+    if(p - lastP >= 5){ lastP = p; m.progress = p; if(current === m.to) renderMessages(); }
+  };
+  function failed(msg){
+    m.status = 'failed';
+    if(current === m.to) renderMessages();
+    renderList();
+    toast(msg);
+  }
+  xhr.onerror = function(){ failed('Dosya gönderilemedi. İnternetini kontrol et.'); };
+  xhr.onload = function(){
+    var data = null; try{ data = JSON.parse(xhr.responseText); }catch(e){}
+    if(xhr.status !== 200 || !data || !data.msg){ failed((data && data.error) || 'Dosya gönderilemedi.'); return; }
+    var oldLocal = m.file.local;
+    var arr = msgs.get(m.to) || [];
+    m.uploading = false; delete m._file; delete m._meta;
+    upsert(arr, data.msg);
+    for(var i = 0; i < arr.length; i++){ if(arr[i].cid === m.cid){ arr[i].uploading = false; arr[i].progress = 100; } }
+    var c = chats.get(m.to); if(c && (!c.last || data.msg.ts >= c.last.ts)) c.last = data.msg;
+    if(oldLocal){ try{ URL.revokeObjectURL(oldLocal); }catch(e){} }
+    renderList();
+    if(current === m.to) renderMessages();
+  };
+  xhr.send(file);
+}
+
+/* ================= GIF ================= */
+var gifTimer = null;
+$('pickGif').onclick = function(){
+  closePanels();
+  $('gifPanel').classList.remove('hidden');
+  $('gifSearch').value = '';
+  loadGifs('');
+};
+$('gifSearch').addEventListener('input', function(){
+  clearTimeout(gifTimer);
+  var q = this.value.trim();
+  gifTimer = setTimeout(function(){ loadGifs(q); }, 350);
+});
+function loadGifs(q){
+  var grid = $('gifGrid'); clear(grid);
+  grid.appendChild(h('div', {class:'none'}, 'Yükleniyor...'));
+  api('/api/gifs?q=' + encodeURIComponent(q)).then(function(r){
+    clear(grid);
+    if(!r.gifs.length){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
+    r.gifs.forEach(function(g){
+      grid.appendChild(h('img', {src:g.preview, alt:'GIF', loading:'lazy', onclick:function(){ sendGif(g); }}));
+    });
+  }).catch(function(){ clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); });
+}
+function sendGif(g){
+  if(!current) return;
+  var cid = rand();
+  var m = {id:'t-' + cid, cid:cid, from:me.username, to:current, text:'', kind:'image',
+    file:{url:g.url, mime:'image/gif', name:'GIF', size:0, w:g.w, h:g.h}, ts:Date.now(), status:'pending'};
+  addLocal(current, m);
+  postMessage(m);
+  closePanels();
+}
+
+/* ================= ses mesajı ================= */
+var rec = null;
+function startRec(){
+  if(!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext)){
+    toast('Ses kaydı için sayfa https:// ile açılmalı.'); return;
+  }
+  if(rec || !current) return;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}).then(function(stream){
+    var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'];
+    var mime = '';
+    for(var i = 0; i < types.length; i++){ if(MediaRecorder.isTypeSupported(types[i])){ mime = types[i]; break; } }
+    var mr;
+    try{ mr = new MediaRecorder(stream, mime ? {mimeType:mime} : {}); }
+    catch(e){ stream.getTracks().forEach(function(t){ t.stop(); }); toast('Bu tarayıcı ses kaydını desteklemiyor.'); return; }
+    rec = {mr:mr, stream:stream, chunks:[], start:Date.now(), to:current, timer:null};
+    mr.ondataavailable = function(e){ if(e.data && e.data.size) rec.chunks.push(e.data); };
+    mr.start(250);
+    $('composer').classList.add('hidden'); $('recBar').classList.remove('hidden');
+    closePanels();
+    rec.timer = setInterval(function(){
+      var s = Math.round((Date.now() - rec.start) / 1000);
+      $('recTime').textContent = Math.floor(s / 60) + ':' + pad(s % 60);
+      if(s >= 300) stopRec(true);
+    }, 500);
+    $('recTime').textContent = '0:00';
+  }).catch(function(){ toast('Mikrofon izni verilmedi.'); });
+}
+function stopRec(send){
+  var r = rec; if(!r) return;
+  rec = null;
+  clearInterval(r.timer);
+  var dur = Math.round((Date.now() - r.start) / 1000);
+  r.mr.onstop = function(){
+    r.stream.getTracks().forEach(function(t){ t.stop(); });
+    if(!send) return;
+    if(dur < 1){ toast('Ses mesajı çok kısa.'); return; }
+    var mime = (r.mr.mimeType || 'audio/webm').split(';')[0];
+    var ext = mime.indexOf('mp4') >= 0 ? 'm4a' : mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+    var blob = new Blob(r.chunks, {type:mime});
+    var file = new File([blob], 'ses-' + Date.now() + '.' + ext, {type:mime});
+    if(file.size > MAX_UP){ toast('Ses kaydı çok büyük.'); return; }
+    queueUpload(r.to, file, '', {dur:dur});
+  };
+  try{ r.mr.stop(); }catch(e){ r.stream.getTracks().forEach(function(t){ t.stop(); }); }
+  $('recBar').classList.add('hidden'); $('composer').classList.remove('hidden');
+}
+$('recCancel').onclick = function(){ stopRec(false); };
+$('recSend').onclick = function(){ stopRec(true); };
+
+/* ================= bildirim / ses / arka plan ================= */
 var audioCtx = null;
 function getAudio(){
   try{
@@ -831,7 +1280,7 @@ function alertNew(chat, m){
   beep(880, 0.18, 0.1);
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{
-      var n = new Notification(chat.name, {body:m.text.slice(0, 140), tag:'chat-' + chat.user, icon:'/icon.svg'});
+      var n = new Notification(chat.name, {body:previewText(m).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon.svg'});
       n.onclick = function(){ window.focus(); openChat(chat.user); n.close(); };
     }catch(e){}
   }
@@ -842,15 +1291,87 @@ function updateTitle(){
 }
 document.addEventListener('click', function once(){
   getAudio();
-  if('Notification' in window && Notification.permission === 'default'){ try{ Notification.requestPermission(); }catch(e){} }
   document.removeEventListener('click', once);
 });
 document.addEventListener('visibilitychange', function(){
+  reportVis();
   if(!document.hidden && current){
     var c = chats.get(current);
     if(c && c.unread) markRead(current);
   }
 });
+
+function urlB64ToBytes(s){
+  var pad = '='.repeat((4 - s.length % 4) % 4);
+  var b = (s + pad).replace(/-/g, '+').replace(/_/g, '/');
+  var raw = atob(b), out = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function pushSupported(){
+  return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+}
+function isIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent || ''); }
+function isStandalone(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+
+function setupPush(){
+  var bar = $('notifBar');
+  if(!pushSupported()){
+    if(isIOS() && !isStandalone()){
+      $('notifHint').textContent = 'iPhone\'da arka plan bildirimi için: Safari\'de Paylaş → "Ana Ekrana Ekle", sonra uygulamayı oradan aç.';
+      $('notifBtn').classList.add('hidden');
+      bar.classList.remove('hidden');
+    }
+    return;
+  }
+  navigator.serviceWorker.register('/sw.js').then(function(){
+    if(Notification.permission === 'granted'){ subscribePush(); bar.classList.add('hidden'); }
+    else if(Notification.permission === 'default'){
+      $('notifHint').textContent = 'Uygulama kapalıyken de mesaj ve arama bildirimi almak için izin ver.';
+      $('notifBtn').classList.remove('hidden');
+      bar.classList.remove('hidden');
+    } else {
+      bar.classList.add('hidden');
+    }
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener('message', function(ev){
+    if(ev.data && ev.data.type === 'open' && ev.data.user) openChat(ev.data.user);
+  });
+}
+$('notifBtn').onclick = function(){
+  Notification.requestPermission().then(function(p){
+    if(p === 'granted'){ subscribePush(); $('notifBar').classList.add('hidden'); toast('Bildirimler açıldı.'); }
+    else toast('Bildirim izni verilmedi.');
+  });
+};
+function subscribePush(){
+  if(!cfg || !cfg.vapidKey) return;
+  navigator.serviceWorker.ready.then(function(reg){
+    var key = urlB64ToBytes(cfg.vapidKey);
+    return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key}).catch(function(){
+      return reg.pushManager.getSubscription().then(function(old){
+        return (old ? old.unsubscribe() : Promise.resolve()).then(function(){
+          return reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:key});
+        });
+      });
+    });
+  }).then(function(sub){
+    if(sub) return api('/api/push/subscribe', {body:{subscription:sub.toJSON()}, noRedirect:true});
+  }).catch(function(){});
+}
+function unsubscribePush(){
+  if(!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.getRegistration().then(function(reg){
+    if(!reg) return;
+    return reg.pushManager.getSubscription().then(function(sub){
+      if(!sub) return;
+      var ep = sub.endpoint;
+      if(token) api('/api/push/unsubscribe', {body:{endpoint:ep}, noRedirect:true}).catch(function(){});
+      return sub.unsubscribe();
+    });
+  }).catch(function(){});
+}
 
 /* ================= tema ================= */
 function applyTheme(t){
@@ -868,22 +1389,32 @@ var incoming = null;
 var earlyIce = {};
 var sigChain = Promise.resolve();
 var ringIv = null;
+var wakeLock = null;
+
+var audioPrefs = {ns:true, ec:true, agc:true, vi:false};
+try{ var sp = JSON.parse(store.get('audioPrefs') || 'null'); if(sp){ for(var pk in audioPrefs){ if(typeof sp[pk] === 'boolean') audioPrefs[pk] = sp[pk]; } } }catch(e){}
 
 function sendSignal(to, data){
   sigChain = sigChain.then(function(){ return api('/api/signal', {body:{to:to, data:data}}); }).catch(function(){});
 }
 
-function loadIce(){
-  if(iceCache) return Promise.resolve(iceCache);
-  return api('/api/config').then(function(r){ iceCache = r.iceServers; return iceCache; })
-    .catch(function(){ iceCache = [{urls:'stun:stun.l.google.com:19302'}]; return iceCache; });
+function audioConstraints(){
+  var c = {noiseSuppression:audioPrefs.ns, echoCancellation:audioPrefs.ec, autoGainControl:audioPrefs.agc};
+  try{
+    var sup = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
+    if(sup.voiceIsolation) c.voiceIsolation = audioPrefs.vi;
+  }catch(e){}
+  return c;
 }
 
 function getMedia(type){
   if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection){
     return Promise.reject(new Error('Arama için sayfa https:// ile açılmalı (ya da localhost).'));
   }
-  return navigator.mediaDevices.getUserMedia({audio:true, video: type === 'video' ? {facingMode:'user'} : false}).catch(function(){
+  return navigator.mediaDevices.getUserMedia({
+    audio:audioConstraints(),
+    video: type === 'video' ? {facingMode:'user', width:{ideal:1280}, height:{ideal:720}} : false
+  }).catch(function(){
     throw new Error(type === 'video' ? 'Kamera ve mikrofon izni verilmedi.' : 'Mikrofon izni verilmedi.');
   });
 }
@@ -896,64 +1427,303 @@ function startRing(){
 }
 function stopRing(){ clearInterval(ringIv); ringIv = null; }
 
+function lockScreen(){
+  try{ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l){ wakeLock = l; }).catch(function(){}); }catch(e){}
+}
+function unlockScreen(){ try{ if(wakeLock){ wakeLock.release(); wakeLock = null; } }catch(e){} }
+
 function peerName(user){ var c = chats.get(user); return c ? c.name : '@' + user; }
 
 function cbtn(cls, label, title, fn){
   return h('button', {type:'button', class:'cb ' + cls, title:title, onclick:fn}, label);
 }
 
-function showCallUI(c, state){
+function outTrack(c){
+  if(c.screenTrack) return c.screenTrack;
+  if(c.dig) return c.dig.track;
+  return c.camTrack || null;
+}
+function pushOutTrack(c){
+  if(c.videoSender){ try{ c.videoSender.replaceTrack(outTrack(c)); }catch(e){} }
+}
+function sendMediaState(c){
+  sendSignal(c.peer, {type:'media', callId:c.id, video:!!(c.camTrack || c.screenTrack), screen:!!c.screenTrack});
+}
+
+/* ---- ekranı çiz ---- */
+function updateCallClasses(c){
   var ov = $('call');
   ov.classList.remove('hidden');
-  ov.classList.toggle('video', c.type === 'video');
-  ov.classList.toggle('live', state === 'connected');
-  ov.classList.toggle('ringing', state === 'incoming' || state === 'calling');
+  ov.classList.toggle('rv', !!c.remoteVideoOn);
+  ov.classList.toggle('rscreen', !!c.remoteScreen);
+  ov.classList.toggle('lv', !!(c.camTrack || c.screenTrack));
+  ov.classList.toggle('nomirror', !!(c.screenTrack || c.facing === 'environment'));
+  ov.classList.toggle('live', c.state === 'connected');
+  ov.classList.toggle('ringing', c.state === 'incoming' || c.state === 'calling');
+  var mini = !!c.mini && c.state !== 'incoming';
+  ov.classList.toggle('mini', mini);
+  if(!mini){ ov.style.left = ''; ov.style.top = ''; ov.style.right = ''; ov.style.bottom = ''; }
+  var lv = $('localVideo');
+  var t = c.screenTrack || c.camTrack;
+  if(t){
+    if(lv._t !== t){ lv.srcObject = new MediaStream([t]); lv._t = t; }
+  } else { lv.srcObject = null; lv._t = null; }
+  lv.style.setProperty('--z', c.dig ? String(c.zoom) : '1');
+}
+
+function renderCall(c){
   var name = peerName(c.peer);
   $('callName').textContent = name;
-  clear($('callAv')); $('callAv').appendChild(avatar(name, c.peer, false));
+  if(c._avFor !== name){ clear($('callAv')); $('callAv').appendChild(avatar(name, c.peer, false)); c._avFor = name; }
   var kind = c.type === 'video' ? 'Görüntülü arama' : 'Sesli arama';
-  $('callStatus').textContent = state === 'calling' ? 'Aranıyor...' : state === 'incoming' ? kind : state === 'connecting' ? 'Bağlanıyor...' : fmtDur(c.startedAt ? Math.round((Date.now() - c.startedAt) / 1000) : 0);
+  if(c.state === 'calling') $('callStatus').textContent = 'Aranıyor...';
+  else if(c.state === 'incoming') $('callStatus').textContent = kind;
+  else if(c.state === 'connecting') $('callStatus').textContent = 'Bağlanıyor...';
+  else $('callStatus').textContent = fmtDur(c.startedAt ? Math.round((Date.now() - c.startedAt) / 1000) : 0);
+
   var b = $('callBtns'); clear(b);
-  if(state === 'incoming'){
-    b.appendChild(cbtn('red', '✖', 'Reddet', rejectIncoming));
-    b.appendChild(cbtn('grn', c.type === 'video' ? '🎥' : '📞', 'Cevapla', acceptIncoming));
-  } else if(state === 'calling' || state === 'connecting'){
-    b.appendChild(cbtn('red', '⏹', 'Kapat', function(){ endCall('', true); }));
+  var mb = $('miniBar'); clear(mb);
+  if(c.state === 'incoming'){
+    b.appendChild(cbtn('big red', '✖', 'Reddet', rejectIncoming));
+    b.appendChild(cbtn('big grn', c.type === 'video' ? '🎥' : '📞', 'Cevapla', acceptIncoming));
+    $('zoomRow').classList.add('hidden');
+    $('callSet').classList.add('hidden');
+  } else if(c.state === 'calling' || c.state === 'connecting'){
+    b.appendChild(cbtn('big red', '⏹', 'Kapat', function(){ endCall('', true); }));
+    $('zoomRow').classList.add('hidden');
+    $('callSet').classList.add('hidden');
   } else {
-    var mute = cbtn('', '🎤', 'Sessiz', function(){ toggleMute(mute); });
-    b.appendChild(mute);
-    if(c.type === 'video'){
-      var cam = cbtn('', '📷', 'Kamera', function(){ toggleCam(cam); });
-      b.appendChild(cam);
-    }
-    b.appendChild(cbtn('red', '⏹', 'Kapat', function(){ endCall('', true); }));
+    b.appendChild(cbtn(c.muted ? 'on' : '', c.muted ? '🔇' : '🎤', 'Sessiz', toggleMute));
+    b.appendChild(cbtn(c.camTrack ? 'on' : '', c.camTrack ? '📷' : '🚫', c.camTrack ? 'Kamerayı kapat' : 'Kamerayı aç', toggleCamera));
+    if(c.camTrack && !c.screenTrack && c.multiCam) b.appendChild(cbtn(c.facing === 'environment' ? 'on' : '', '🔄', 'Ön/arka kamera', switchCamera));
+    if(c.camTrack && !c.screenTrack && c.caps && c.caps.torch) b.appendChild(cbtn(c.torchOn ? 'on' : '', '🔦', 'Flaş', toggleTorch));
+    if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !isTouch()) b.appendChild(cbtn(c.screenTrack ? 'on' : '', '🖥️', 'Ekran paylaş', toggleScreen));
+    b.appendChild(cbtn(c.showSet ? 'on' : '', '⚙️', 'Ses ayarları', function(){ c.showSet = !c.showSet; renderCall(c); }));
+    b.appendChild(cbtn('', '⬇️', 'Küçült (mesaj yazabilirsin)', function(){ c.mini = true; c.showSet = false; renderCall(c); }));
+    b.appendChild(cbtn('big red', '⏹', 'Kapat', function(){ endCall('', true); }));
+
+    mb.appendChild(h('button', {type:'button', title:'Büyüt', onclick:function(){ c.mini = false; renderCall(c); }}, '⬆️'));
+    mb.appendChild(h('button', {type:'button', class:'red', title:'Kapat', onclick:function(){ endCall('', true); }}, '⏹'));
+
+    // yakınlaştırma çubuğu
+    var zr = $('zoomRow');
+    if(c.camTrack && !c.screenTrack && !c.mini){
+      var zc = c.caps && c.caps.zoom;
+      var zmin = zc ? zc.min : 1, zmax = zc ? zc.max : 4;
+      var z = $('zoom');
+      z.min = String(zmin); z.max = String(zmax); z.step = zc && zc.step ? String(zc.step) : '0.05';
+      z.value = String(c.zoom || zmin);
+      $('zoomVal').textContent = (Math.round((c.zoom || zmin) * 10) / 10) + '×';
+      zr.classList.remove('hidden');
+    } else zr.classList.add('hidden');
+
+    buildCallSettings(c);
   }
-  if(c.type === 'video' && c.localStream) $('localVideo').srcObject = c.localStream;
+  if(c.state === 'incoming' && !incoming && !call) return;
+  updateCallClasses(c);
 }
 
-function toggleMute(btn){
-  if(!call) return;
-  call.muted = !call.muted;
-  call.localStream.getAudioTracks().forEach(function(t){ t.enabled = !call.muted; });
-  btn.classList.toggle('on', call.muted); btn.textContent = call.muted ? '🔇' : '🎤';
-}
-function toggleCam(btn){
-  if(!call) return;
-  call.camOff = !call.camOff;
-  call.localStream.getVideoTracks().forEach(function(t){ t.enabled = !call.camOff; });
-  btn.classList.toggle('on', call.camOff); btn.textContent = call.camOff ? '🚫' : '📷';
+function buildCallSettings(c){
+  var box = $('callSet');
+  if(!c.showSet || c.mini){ box.classList.add('hidden'); return; }
+  clear(box);
+  var sup = {};
+  try{ sup = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {}; }catch(e){}
+  function row(label, sub, key){
+    var sw = h('div', {class:'sw' + (audioPrefs[key] ? ' on' : '')});
+    return h('div', {class:'srow', onclick:function(){ audioPrefs[key] = !audioPrefs[key]; applyAudioPrefs(c); }},
+      h('span', null, label, sub ? h('small', null, sub) : null), sw);
+  }
+  box.appendChild(h('h3', null, 'Ses ayarları'));
+  box.appendChild(h('div', {class:'chips'},
+    h('button', {type:'button', onclick:function(){ audioPrefs.ns = true; audioPrefs.ec = true; audioPrefs.agc = true; applyAudioPrefs(c); }}, 'Konuşma (önerilen)'),
+    h('button', {type:'button', onclick:function(){ audioPrefs.ns = false; audioPrefs.ec = false; audioPrefs.agc = false; audioPrefs.vi = false; applyAudioPrefs(c); }}, 'Ham ses (müzik)')));
+  box.appendChild(row('Gürültü engelleme', 'Arka plan gürültüsünü azaltır', 'ns'));
+  box.appendChild(row('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', 'ec'));
+  box.appendChild(row('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', 'agc'));
+  if(sup.voiceIsolation) box.appendChild(row('Ses yalıtımı', 'Sadece sesini bırakır (destekleyen cihazlarda)', 'vi'));
+  box.classList.remove('hidden');
 }
 
+function applyAudioPrefs(c){
+  store.set('audioPrefs', JSON.stringify(audioPrefs));
+  if(c.audioTrack && c.audioTrack.applyConstraints){
+    c.audioTrack.applyConstraints(audioConstraints()).catch(function(){
+      toast('Bu cihaz ses ayarını arama sırasında değiştirmiyor. Sonraki aramada geçerli olur.');
+    });
+  }
+  renderCall(c);
+}
+
+/* ---- kontroller ---- */
+function toggleMute(){
+  var c = call; if(!c) return;
+  c.muted = !c.muted;
+  if(c.audioTrack) c.audioTrack.enabled = !c.muted;
+  renderCall(c);
+}
+
+function setCamTrack(c, track){
+  if(c.camTrack && c.camTrack !== track){ try{ c.camTrack.stop(); }catch(e){} }
+  stopDigital(c, true);
+  c.camTrack = track;
+  c.caps = {};
+  try{ if(track && track.getCapabilities) c.caps = track.getCapabilities() || {}; }catch(e){}
+  c.zoom = c.caps.zoom ? c.caps.zoom.min : 1;
+  c.torchOn = false;
+  pushOutTrack(c);
+  sendMediaState(c);
+  renderCall(c);
+}
+
+function startCamera(c, facing){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error('nocam'));
+  return navigator.mediaDevices.getUserMedia({
+    video:{facingMode: facing === 'environment' ? {ideal:'environment'} : 'user', width:{ideal:1280}, height:{ideal:720}}
+  }).then(function(s){
+    if(call !== c){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
+    c.facing = facing;
+    setCamTrack(c, s.getVideoTracks()[0]);
+    detectCameras(c);
+  });
+}
+
+function detectCameras(c){
+  try{
+    navigator.mediaDevices.enumerateDevices().then(function(list){
+      var n = list.filter(function(d){ return d.kind === 'videoinput'; }).length;
+      var m = n > 1;
+      if(c.multiCam !== m){ c.multiCam = m; if(call === c) renderCall(c); }
+    }).catch(function(){});
+  }catch(e){}
+}
+
+function toggleCamera(){
+  var c = call; if(!c) return;
+  if(c.camTrack){
+    try{ c.camTrack.stop(); }catch(e){}
+    stopDigital(c, true);
+    c.camTrack = null; c.caps = {}; c.torchOn = false; c.zoom = 1;
+    pushOutTrack(c);
+    sendMediaState(c);
+    renderCall(c);
+  } else {
+    startCamera(c, c.facing || 'user').catch(function(){ toast('Kamera açılamadı. İzin verdiğinden emin ol.'); });
+  }
+}
+
+function switchCamera(){
+  var c = call; if(!c || !c.camTrack) return;
+  var next = c.facing === 'environment' ? 'user' : 'environment';
+  var old = c.camTrack;
+  try{ old.stop(); }catch(e){}   // bazı telefonlarda ikinci kamera için ilkini bırakmak gerekir
+  startCamera(c, next).catch(function(){
+    toast('Kamera değiştirilemedi.');
+    startCamera(c, c.facing || 'user').catch(function(){ c.camTrack = null; pushOutTrack(c); renderCall(c); });
+  });
+}
+
+function toggleTorch(){
+  var c = call; if(!c || !c.camTrack) return;
+  var on = !c.torchOn;
+  c.camTrack.applyConstraints({advanced:[{torch:on}]}).then(function(){ c.torchOn = on; renderCall(c); })
+    .catch(function(){ toast('Flaş bu kamerada açılamadı.'); });
+}
+
+/* yakınlaştırma: önce kameranın kendi zoom'u, yoksa dijital */
+$('zoom').addEventListener('input', function(){
+  var c = call; if(!c || !c.camTrack) return;
+  var v = parseFloat(this.value) || 1;
+  c.zoom = v;
+  $('zoomVal').textContent = (Math.round(v * 10) / 10) + '×';
+  if(c.caps && c.caps.zoom){
+    c.camTrack.applyConstraints({advanced:[{zoom:v}]}).catch(function(){});
+  } else if(v > 1.02){
+    startDigital(c);
+    $('localVideo').style.setProperty('--z', String(v));
+  } else {
+    stopDigital(c, false);
+    $('localVideo').style.setProperty('--z', '1');
+  }
+});
+
+function startDigital(c){
+  if(c.dig || !c.camTrack || !window.HTMLCanvasElement) return;
+  var v = document.createElement('video');
+  v.muted = true; v.playsInline = true;
+  v.srcObject = new MediaStream([c.camTrack]);
+  var pl = v.play(); if(pl && pl.catch) pl.catch(function(){});
+  var cv = document.createElement('canvas');
+  var st = {}; try{ st = c.camTrack.getSettings(); }catch(e){}
+  cv.width = st.width || 640; cv.height = st.height || 480;
+  if(!cv.captureStream){ return; }
+  var ctx = cv.getContext('2d');
+  var d = {v:v, cv:cv, ctx:ctx};
+  d.track = cv.captureStream(30).getVideoTracks()[0];
+  d.timer = setInterval(function(){
+    var vw = v.videoWidth, vh = v.videoHeight;
+    if(!vw || !vh) return;
+    if(cv.width !== vw){ cv.width = vw; cv.height = vh; }
+    var z = Math.max(1, c.zoom || 1);
+    var sw = vw / z, sh = vh / z;
+    ctx.drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+  }, 33);
+  c.dig = d;
+  pushOutTrack(c);
+}
+function stopDigital(c, skipPush){
+  if(!c.dig) return;
+  clearInterval(c.dig.timer);
+  try{ c.dig.track.stop(); }catch(e){}
+  try{ c.dig.v.srcObject = null; }catch(e){}
+  c.dig = null;
+  if(!skipPush) pushOutTrack(c);
+}
+
+/* ekran paylaşma */
+function toggleScreen(){
+  var c = call; if(!c) return;
+  if(c.screenTrack){ stopScreen(c); return; }
+  navigator.mediaDevices.getDisplayMedia({video:true, audio:false}).then(function(s){
+    if(call !== c){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
+    var t = s.getVideoTracks()[0];
+    c.screenTrack = t;
+    t.onended = function(){ if(call === c && c.screenTrack === t) stopScreen(c); };
+    pushOutTrack(c);
+    sendMediaState(c);
+    renderCall(c);
+  }).catch(function(){ /* kullanıcı vazgeçti */ });
+}
+function stopScreen(c){
+  if(!c.screenTrack) return;
+  var t = c.screenTrack;
+  c.screenTrack = null;
+  try{ t.onended = null; t.stop(); }catch(e){}
+  pushOutTrack(c);
+  sendMediaState(c);
+  renderCall(c);
+}
+
+/* ---- bağlantı ---- */
 function makePc(c){
   var pc = new RTCPeerConnection({iceServers:c.ice});
   c.pc = pc;
-  c.localStream.getTracks().forEach(function(t){ pc.addTrack(t, c.localStream); });
+  c.remoteStream = new MediaStream();
+  $('remoteVideo').srcObject = c.remoteStream;
+  if(c.role === 'caller'){
+    pc.addTrack(c.audioTrack, c.localStream);
+    var tr = pc.addTransceiver('video', {direction:'sendrecv'});
+    c.videoSender = tr.sender;
+    if(outTrack(c)) tr.sender.replaceTrack(outTrack(c)).catch(function(){});
+  }
   pc.onicecandidate = function(e){
     if(e.candidate) sendSignal(c.peer, {type:'ice', callId:c.id, candidate:e.candidate.toJSON ? e.candidate.toJSON() : e.candidate});
   };
   pc.ontrack = function(e){
+    var has = false;
+    c.remoteStream.getTracks().forEach(function(t){ if(t === e.track) has = true; });
+    if(!has) c.remoteStream.addTrack(e.track);
     var rv = $('remoteVideo');
-    if(e.streams && e.streams[0] && rv.srcObject !== e.streams[0]) rv.srcObject = e.streams[0];
     var p = rv.play(); if(p && p.catch) p.catch(function(){});
   };
   pc.onconnectionstatechange = function(){
@@ -963,9 +1733,13 @@ function makePc(c){
       clearTimeout(c.dcTimer);
       if(!c.startedAt){
         c.startedAt = Date.now();
+        c.state = 'connected';
         clearTimeout(c.ringTimer);
-        showCallUI(c, 'connected');
+        lockScreen();
+        sendMediaState(c);
+        renderCall(c);
         c.timer = setInterval(function(){ $('callStatus').textContent = fmtDur(Math.round((Date.now() - c.startedAt) / 1000)); }, 500);
+        detectCameras(c);
       }
     } else if(s === 'failed'){
       endCall('Bağlantı kurulamadı.', true);
@@ -977,20 +1751,45 @@ function makePc(c){
   return pc;
 }
 
+function setupCallee(c){
+  c.pc.getTransceivers().forEach(function(tr){
+    var kind = tr.receiver && tr.receiver.track ? tr.receiver.track.kind : '';
+    try{ tr.direction = 'sendrecv'; }catch(e){}
+    if(kind === 'audio'){ tr.sender.replaceTrack(c.audioTrack).catch(function(){}); }
+    else if(kind === 'video'){
+      c.videoSender = tr.sender;
+      if(outTrack(c)) tr.sender.replaceTrack(outTrack(c)).catch(function(){});
+    }
+  });
+}
+
+function newCall(base, stream, ice){
+  var c = base;
+  c.localStream = stream; c.ice = ice; c.pendingIce = [];
+  c.audioTrack = stream.getAudioTracks()[0];
+  c.camTrack = stream.getVideoTracks()[0] || null;
+  c.facing = 'user'; c.zoom = 1; c.caps = {}; c.muted = false; c.mini = false; c.showSet = false;
+  c.remoteVideoOn = c.type === 'video'; c.remoteScreen = false;
+  c.startedAt = 0;
+  try{ if(c.camTrack && c.camTrack.getCapabilities) c.caps = c.camTrack.getCapabilities() || {}; }catch(e){}
+  if(c.caps.zoom) c.zoom = c.caps.zoom.min;
+  return c;
+}
+
 function startCall(type){
   if(call || incoming || !current) return;
   var peer = current;
-  var stream, ice;
+  var stream;
   getMedia(type).then(function(s){
     stream = s;
-    return loadIce();
-  }).then(function(servers){
-    ice = servers;
+    return loadCfg();
+  }).then(function(conf){
     if(call || incoming){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
-    var c = {id:rand(), peer:peer, type:type, role:'caller', localStream:stream, ice:ice, pendingIce:[], startedAt:0};
+    var c = newCall({id:rand(), peer:peer, type:type, role:'caller', state:'calling'}, stream, conf.iceServers);
     call = c;
-    showCallUI(c, 'calling');
+    renderCall(c);
     var pc = makePc(c);
+    detectCameras(c);
     return pc.createOffer().then(function(offer){
       return pc.setLocalDescription(offer);
     }).then(function(){
@@ -1010,17 +1809,24 @@ function endCall(reason, notify, outcome){
   if(!c) return;
   call = null;
   clearTimeout(c.ringTimer); clearTimeout(c.dcTimer); clearInterval(c.timer);
-  stopRing();
+  stopRing(); unlockScreen();
   if(notify !== false) sendSignal(c.peer, {type:'hangup', callId:c.id});
+  stopDigital(c, true);
   try{ if(c.pc) c.pc.close(); }catch(e){}
-  if(c.localStream) c.localStream.getTracks().forEach(function(t){ t.stop(); });
-  $('remoteVideo').srcObject = null; $('localVideo').srcObject = null;
-  $('call').classList.add('hidden');
+  [c.localStream && c.localStream.getTracks(), [c.camTrack, c.screenTrack]].forEach(function(list){
+    (list || []).forEach(function(t){ try{ if(t) { t.onended = null; t.stop(); } }catch(e){} });
+  });
+  $('remoteVideo').srcObject = null; $('localVideo').srcObject = null; $('localVideo')._t = null;
+  var ov = $('call');
+  ov.classList.add('hidden');
+  ['rv','rscreen','lv','nomirror','live','ringing','mini'].forEach(function(k){ ov.classList.remove(k); });
+  ov.style.left = ''; ov.style.top = ''; ov.style.right = ''; ov.style.bottom = '';
+  $('zoomRow').classList.add('hidden'); $('callSet').classList.add('hidden');
   var dur = c.startedAt ? Math.round((Date.now() - c.startedAt) / 1000) : 0;
   if(c.role === 'caller' && me){
     var label = c.type === 'video' ? 'Görüntülü arama' : 'Sesli arama';
     var text;
-    if(dur > 0) text = label + ' · ' + fmtDur(dur);
+    if(c.startedAt) text = label + ' · ' + fmtDur(dur);
     else if(outcome === 'rejected') text = label + ' · Reddedildi';
     else if(outcome === 'busy') text = label + ' · Meşgul';
     else text = 'Cevapsız ' + label.toLowerCase();
@@ -1044,12 +1850,15 @@ function onSignal(p){
       c.pc.setRemoteDescription({type:'answer', sdp:d.sdp}).then(function(){
         c.pendingIce.forEach(function(cand){ c.pc.addIceCandidate(cand).catch(function(){}); });
         c.pendingIce = [];
-        if(call === c && !c.startedAt) showCallUI(c, 'connecting');
+        if(call === c && !c.startedAt){ c.state = 'connecting'; renderCall(c); }
         clearTimeout(c.ringTimer);
       }).catch(function(){ endCall('Bağlantı kurulamadı.', true); });
     } else if(d.type === 'ice'){
       if(c.pc.remoteDescription) c.pc.addIceCandidate(d.candidate).catch(function(){});
       else c.pendingIce.push(d.candidate);
+    } else if(d.type === 'media'){
+      c.remoteVideoOn = !!d.video; c.remoteScreen = !!d.screen;
+      updateCallClasses(c);
     } else if(d.type === 'reject'){ endCall('Arama reddedildi.', false, 'rejected'); }
     else if(d.type === 'busy'){ endCall('Kullanıcı meşgul.', false, 'busy'); }
     else if(d.type === 'hangup'){ endCall('Arama bitti.', false); }
@@ -1067,22 +1876,25 @@ function onSignal(p){
 }
 
 function onOffer(from, d){
-  if(call || incoming){ sendSignal(from, {type:'busy', callId:d.callId}); return; }
+  if(call || incoming){
+    if(incoming && incoming.id === d.callId) return; // aynı arama tekrar geldi
+    sendSignal(from, {type:'busy', callId:d.callId});
+    return;
+  }
   var inc = {
-    id: d.callId, peer: from, type: d.callType === 'video' ? 'video' : 'audio',
+    id: d.callId, peer: from, type: d.callType === 'video' ? 'video' : 'audio', state:'incoming',
     sdp: {type: d.sdpType || 'offer', sdp: d.sdp},
     ice: earlyIce[d.callId] || []
   };
   delete earlyIce[d.callId];
   incoming = inc;
   ensureChat(from);
-  showCallUI(inc, 'incoming');
+  renderCall(inc);
   startRing();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{ new Notification(peerName(from), {body:'Seni arıyor...', tag:'call'}); }catch(e){}
   }
   inc.timer = setTimeout(function(){ if(incoming === inc) dismissIncoming(''); }, 45000);
-  // isim sonradan gelirse güncelle
   setTimeout(function(){ if(incoming === inc) $('callName').textContent = peerName(from); }, 700);
 }
 
@@ -1110,14 +1922,16 @@ function acceptIncoming(){
   var stream;
   getMedia(inc.type).then(function(s){
     stream = s;
-    return loadIce();
-  }).then(function(ice){
+    return loadCfg();
+  }).then(function(conf){
     if(incoming !== inc){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
-    var c = {id:inc.id, peer:inc.peer, type:inc.type, role:'callee', localStream:stream, ice:ice, pendingIce:[], startedAt:0};
+    var c = newCall({id:inc.id, peer:inc.peer, type:inc.type, role:'callee', state:'connecting'}, stream, conf.iceServers);
     call = c; incoming = null;
-    showCallUI(c, 'connecting');
+    renderCall(c);
     var pc = makePc(c);
+    detectCameras(c);
     return pc.setRemoteDescription(inc.sdp).then(function(){
+      setupCallee(c);
       inc.ice.concat(c.pendingIce).forEach(function(cand){ pc.addIceCandidate(cand).catch(function(){}); });
       c.pendingIce = [];
       return pc.createAnswer();
@@ -1137,7 +1951,29 @@ function acceptIncoming(){
   });
 }
 
+/* küçük arama penceresini sürükle */
+(function(){
+  var ov = $('call'), drag = null;
+  ov.addEventListener('pointerdown', function(e){
+    if(!ov.classList.contains('mini')) return;
+    if(e.target.closest && e.target.closest('button')) return;
+    var r = ov.getBoundingClientRect();
+    drag = {dx:e.clientX - r.left, dy:e.clientY - r.top, w:r.width, h:r.height};
+    try{ ov.setPointerCapture(e.pointerId); }catch(x){}
+  });
+  ov.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    var x = Math.min(Math.max(0, e.clientX - drag.dx), window.innerWidth - drag.w);
+    var y = Math.min(Math.max(0, e.clientY - drag.dy), window.innerHeight - drag.h);
+    ov.style.left = x + 'px'; ov.style.top = y + 'px'; ov.style.right = 'auto'; ov.style.bottom = 'auto';
+  });
+  function end(){ drag = null; }
+  ov.addEventListener('pointerup', end);
+  ov.addEventListener('pointercancel', end);
+})();
+
 /* ================= başlangıç ================= */
+updateSendIcon();
 setMode('login');
 if(token){
   enterApp().catch(function(){ if(token){ showAuth(); } });

@@ -1,7 +1,8 @@
 # Sohbet
 
-Mesajlaşma, görüldü bilgisi, çevrimiçi durumu, emoji, sesli ve görüntülü arama.
-Telefon, bilgisayar ve tablette tarayıcıdan çalışır. Aynı hesapla birden fazla cihazdan girilebilir.
+Mesajlaşma, fotoğraf/video/GIF/dosya/ses mesajı, görüldü bilgisi, çevrimiçi durumu, emoji,
+sesli ve görüntülü arama, ekran paylaşma. Telefon, bilgisayar ve tablette tarayıcıdan çalışır.
+Aynı hesapla birden fazla cihazdan girilebilir.
 
 Gereken tek şey **Node.js 18 veya üstü**. Kurulacak paket yok.
 
@@ -11,40 +12,65 @@ Gereken tek şey **Node.js 18 veya üstü**. Kurulacak paket yok.
 node server.js
 ```
 
-Ekranda adresler çıkar:
-
 - Bilgisayarda: `http://localhost:3000`
-- Aynı Wi-Fi'daki telefon: `http://192.168.x.x:3000` (ekranda yazan adres)
+- Aynı Wi-Fi'daki telefon: ekranda yazan `http://192.168.x.x:3000` adresi
 
-Önemli: tarayıcılar mikrofon ve kameraya sadece `https://` sayfalarda (bir de `localhost`'ta) izin verir.
-Telefonda `http://192...` adresiyle mesajlaşma çalışır ama **arama çalışmaz**.
-Arkadaşınla internet üzerinden konuşmak için sunucuyu aşağıdaki gibi internete koy.
+Tarayıcılar mikrofon, kamera, ekran paylaşma ve bildirimi sadece `https://` sayfalarda (bir de `localhost`'ta)
+açar. Telefonda `http://192...` ile mesajlaşma çalışır ama **arama ve bildirim çalışmaz**.
 
-## 2) İnternete koy (arkadaşınla her yerden konuşmak için)
+## 2) İnternete koy
 
-Node.js çalıştıran herhangi bir barındırma olur (Render, Railway, Fly.io, kendi sunucun...). Render örneği:
+Node.js çalıştıran herhangi bir barındırma olur (Render, Railway, Fly.io, kendi sunucun...).
+Start Command: `node server.js`. Verdiği `https://...` adresini arkadaşınla paylaş.
 
-1. Bu klasörü bir GitHub deposuna yükle.
-2. render.com'da **New → Web Service** ile depoyu seç.
-3. Build Command: boş bırak. Start Command: `node server.js`
-4. Verdiği `https://...onrender.com` adresini arkadaşınla paylaş. Arama bu adreste çalışır.
+### Önemli: ücretsiz planlarda veri silinir
 
-**Veri kalıcılığı:** Hesaplar ve mesajlar `data.json` dosyasında tutulur. Ücretsiz planlarda disk genelde
-sıfırlanır; sunucu yeniden başladığında hesaplar silinebilir. Kalıcı disk (volume) bağlayıp
-`DATA_DIR` ortam değişkenini o diskin yoluna ayarla (örn. `DATA_DIR=/data`).
+Render gibi yerlerin ücretsiz planında sunucu 15 dakika kullanılmazsa uyur ve **dosyalar silinir**
+(hesaplar, mesajlar, yüklenen fotoğraflar, bildirim abonelikleri). Uyuyan sunucu bildirim de gönderemez.
+Günlük kullanım ve arka plan bildirimi için:
+
+- Sunucunun **hep açık** olduğu ve **kalıcı disk** bağlanabilen bir plan kullan,
+- `DATA_DIR` ortam değişkenini o diskin yoluna ayarla (örn. `DATA_DIR=/data`).
+  Veri (`data.json`) ve yüklenen dosyalar (`uploads/`) oraya yazılır.
+
+## Özellikler
+
+- **Mesajlaşma:** ✓ gönderildi, ✓✓ iletildi, mavi ✓✓ görüldü, "yazıyor...", son görülme.
+- **Medya:** 📎 ile fotoğraf, video, dosya (en fazla 25 MB). Fotoğraflar otomatik küçültülür.
+  Mikrofon simgesine basıp ses mesajı kaydedilir. Fotoğrafa dokununca büyür.
+- **GIF:** GIF dosyaları 📎 ile gönderilebilir. Arama kutusuyla GIF bulmak için ücretsiz bir Giphy anahtarı gerekir
+  (`GIPHY_API_KEY`, aşağıda).
+- **Arama:** Sesli ve görüntülü. Aramada:
+  - 🎤 mikrofon sessiz, 📷 kamera aç/kapat (sesli aramayı sonradan görüntülüye çevirir)
+  - 🔄 ön/arka kamera, 🔦 flaş (arka kamerası ve flaşı olan telefonlarda)
+  - 🔍 yakınlaştırma çubuğu (kamera desteklemiyorsa dijital yakınlaştırma)
+  - 🖥️ ekran paylaşma (bilgisayar tarayıcılarında; telefon tarayıcıları desteklemiyor)
+  - ⚙️ ses ayarları: gürültü engelleme, yankı engelleme, otomatik ses seviyesi, ses yalıtımı
+    (destekleyen cihazlarda), "Konuşma" ve "Ham ses" ön ayarları
+  - ⬇️ küçült: arama köşede küçük, sürüklenebilir bir pencereye döner, sohbete mesaj yazabilirsin
+- **Arka plan:** Uygulama kapalıyken ya da arka plandayken mesaj ve gelen arama bildirimi.
+  İlk girişte soldaki "Arka planda bildirim al" düğmesine bas. iPhone'da önce Safari'de
+  Paylaş → "Ana Ekrana Ekle" yapıp uygulamayı oradan aç.
+- **Cihazlar:** Telefonda tek sütun, bilgisayarda iki panel. Açık/koyu tema.
 
 ## Ayarlar (ortam değişkenleri)
 
 | Değişken | Anlamı |
 |---|---|
 | `PORT` | Dinlenecek port (varsayılan 3000) |
-| `DATA_DIR` | `data.json` dosyasının yazılacağı klasör |
+| `DATA_DIR` | `data.json` ve `uploads/` klasörünün yazılacağı yer |
+| `GIPHY_API_KEY` | İsteğe bağlı. GIF arama için developers.giphy.com'dan ücretsiz anahtar |
 | `TURN_URL`, `TURN_USER`, `TURN_PASS` | İsteğe bağlı TURN sunucusu. Bazı mobil ağlarda aramanın bağlanması için gerekebilir |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | İsteğe bağlı. Bildirim anahtarı. Verilmezse sunucu ilk açılışta üretir ve `data.json`'a yazar (ilk açılışta loga da yazdırır) |
+| `VAPID_SUBJECT` | İsteğe bağlı. Bildirim servislerine bildirilen iletişim adresi (`mailto:sen@ornek.com`) |
 
 ## Bilmen gerekenler
 
-- Şifreler düz metin değil, `scrypt` ile özetlenerek saklanır. Mesajlar ise sunucuda **şifrelenmeden** durur; sunucuyu işleten kişi okuyabilir.
+- Şifreler düz metin değil, `scrypt` ile özetlenerek saklanır. Mesajlar ve yüklenen dosyalar sunucuda
+  **şifrelenmeden** durur; sunucuyu işleten kişi okuyabilir.
 - Şifre sıfırlama yok. Şifreyi unutan yeni hesap açmalı.
-- Aramalar tarayıcılar arasında doğrudan (WebRTC) kurulur, ses ve görüntü sunucudan geçmez.
-  Sunucu sadece bağlantıyı kurdurur. Birkaç kişilik kullanım için tasarlandı.
-- Uygulama açık değilken telefona bildirim gelmez (sekme açıkken ya da arka plandayken tarayıcı bildirimi çıkar).
+- Aramalar tarayıcılar arasında doğrudan (WebRTC) kurulur, ses ve görüntü sunucudan geçmez. Birkaç kişilik
+  kullanım için tasarlandı.
+- Yüklenen dosyalar silinmez. Disk dolarsa `uploads/` klasörünü elle temizle.
+- Tarayıcı sekmesi kapalıyken ses/görüntü araması sürmez; sadece bildirim gelir ve uygulamayı açınca arama
+  (45 saniye içinde) çalmaya devam eder.

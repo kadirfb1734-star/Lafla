@@ -2,10 +2,11 @@
 /*
  * Sohbet sunucusu — bağımlılık yok, sadece Node.js (18+).
  *  - Kayıt / giriş (scrypt ile şifre özeti)
- *  - Mesajlaşma, iletildi / görüldü bilgisi
- *  - Çevrimiçi durumu ve "yazıyor..." bilgisi
- *  - Çoklu cihaz (aynı hesap birden çok yerde açık olabilir)
+ *  - Mesajlaşma, iletildi / görüldü, çevrimiçi, yazıyor
+ *  - Fotoğraf / video / ses mesajı / dosya / GIF
+ *  - Çoklu cihaz
  *  - Sesli / görüntülü arama için WebRTC sinyalleşmesi
+ *  - Arka plan bildirimi (Web Push, VAPID) ve uygulama kapalıyken gelen arama
  */
 const http = require('http');
 const fs = require('fs');
@@ -16,16 +17,25 @@ const crypto = require('crypto');
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const DATA_DIR = process.env.DATA_DIR || __dirname;
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
+const UP_DIR = path.join(DATA_DIR, 'uploads');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_TTL = 60 * 24 * 3600 * 1000; // 60 gün
+const MAX_UPLOAD = 25 * 1024 * 1024;       // 25 MB
+const GIPHY_KEY = process.env.GIPHY_API_KEY || '';
+const CALL_TTL = 45 * 1000;
+
+try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [] };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null };
 try {
   const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
   db.messages = raw.messages || [];
+  db.files = raw.files || {};
+  db.push = raw.push || {};
+  db.vapid = raw.vapid || null;
 } catch (e) { /* ilk çalıştırma */ }
 
 let saveTimer = null;
@@ -55,7 +65,6 @@ function link(a, b) {
 }
 db.messages.forEach((m) => link(m.from, m.to));
 
-// süresi dolan oturumları temizle
 function purgeSessions() {
   const now = Date.now();
   for (const t of Object.keys(db.sessions)) {
@@ -105,6 +114,10 @@ function newSession(username) {
 function cleanText(s, max) {
   return String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 }
+function toInt(v, max) {
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) && n > 0 && n <= max ? n : 0;
+}
 
 function json(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -148,20 +161,28 @@ function auth(req, url) {
 }
 
 /* ------------------------------------------- bağlantılar / aktiflik */
-const conns = new Map();          // kullanıcı -> Set<{res, device}>
-const announced = new Set();      // çevrimiçi ilan edilmiş kullanıcılar
+const conns = new Map();          // kullanıcı -> Set<{res, device, visible}>
+const announced = new Set();
 const offlineTimers = new Map();
 
 function isOnline(u) { const s = conns.get(u); return !!s && s.size > 0; }
+function hasVisible(u) {
+  const s = conns.get(u);
+  if (!s) return false;
+  for (const c of s) if (c.visible) return true;
+  return false;
+}
 function presence(u) {
   const usr = db.users[u];
   return { online: announced.has(u), lastSeen: usr ? usr.lastSeen || 0 : 0 };
 }
+function writeTo(conn, event, data) {
+  try { conn.res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'); } catch (e) { /* kapanmış */ }
+}
 function pushTo(u, event, data) {
   const set = conns.get(u);
   if (!set) return;
-  const payload = 'event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n';
-  for (const c of set) { try { c.res.write(payload); } catch (e) { /* kapanmış */ } }
+  for (const c of set) writeTo(c, event, data);
 }
 function broadcastPresence(u) {
   const p = presence(u);
@@ -171,7 +192,23 @@ function broadcastPresence(u) {
 }
 
 function pub(m) {
-  return { id: m.id, cid: m.cid, from: m.from, to: m.to, text: m.text, kind: m.kind, ts: m.ts, status: m.status };
+  const o = { id: m.id, cid: m.cid, from: m.from, to: m.to, text: m.text, kind: m.kind, ts: m.ts, status: m.status };
+  if (m.file) o.file = m.file;
+  return o;
+}
+
+function previewOf(m) {
+  if (m.kind === 'call') return '📞 ' + m.text;
+  if (m.file) {
+    let p;
+    if (m.file.mime === 'image/gif') p = '🖼️ GIF';
+    else if (m.kind === 'image') p = '📷 Fotoğraf';
+    else if (m.kind === 'video') p = '🎥 Video';
+    else if (m.kind === 'audio') p = '🎤 Ses mesajı';
+    else p = '📄 ' + (m.file.name || 'Dosya');
+    return m.text ? p + ' ' + m.text : p;
+  }
+  return m.text;
 }
 
 function chatsFor(u) {
@@ -213,6 +250,78 @@ function iceServers() {
   return list;
 }
 
+/* ------------------------------------- Web Push (VAPID, yük taşımadan) */
+function initVapid() {
+  let x, y, d;
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+    const pubBuf = Buffer.from(process.env.VAPID_PUBLIC_KEY, 'base64url');
+    x = pubBuf.subarray(1, 33).toString('base64url');
+    y = pubBuf.subarray(33, 65).toString('base64url');
+    d = process.env.VAPID_PRIVATE_KEY;
+  } else if (db.vapid) {
+    x = db.vapid.x; y = db.vapid.y; d = db.vapid.d;
+  } else {
+    const kp = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const jwk = kp.privateKey.export({ format: 'jwk' });
+    x = jwk.x; y = jwk.y; d = jwk.d;
+    db.vapid = { x, y, d };
+    save();
+  }
+  const key = crypto.createPrivateKey({ key: { kty: 'EC', crv: 'P-256', x, y, d }, format: 'jwk' });
+  const pubB64 = Buffer.concat([Buffer.from([4]), Buffer.from(x, 'base64url'), Buffer.from(y, 'base64url')]).toString('base64url');
+  return { key, pub: pubB64 };
+}
+const VAPID = initVapid();
+
+const b64u = (s) => Buffer.from(s).toString('base64url');
+const jwtCache = new Map();
+function vapidAuth(endpoint) {
+  const aud = new URL(endpoint).origin;
+  let c = jwtCache.get(aud);
+  if (!c || c.exp < Date.now() + 3600 * 1000) {
+    const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
+    const head = b64u(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+    const body = b64u(JSON.stringify({ aud, exp, sub: process.env.VAPID_SUBJECT || 'mailto:sohbet@example.com' }));
+    const sig = crypto.sign('sha256', Buffer.from(head + '.' + body), { key: VAPID.key, dsaEncoding: 'ieee-p1363' });
+    c = { jwt: head + '.' + body + '.' + sig.toString('base64url'), exp: exp * 1000 };
+    jwtCache.set(aud, c);
+  }
+  return 'vapid t=' + c.jwt + ', k=' + VAPID.pub;
+}
+
+const pushLast = new Map();
+function pushUser(user, kind) {
+  const subs = db.push[user];
+  if (!subs || !subs.length) return;
+  const k = user + '|' + kind;
+  const now = Date.now();
+  if (now - (pushLast.get(k) || 0) < 1500) return;
+  pushLast.set(k, now);
+  subs.slice().forEach((sub) => {
+    let authz;
+    try { authz = vapidAuth(sub.endpoint); } catch (e) { return; }
+    fetch(sub.endpoint, {
+      method: 'POST',
+      headers: { Authorization: authz, TTL: kind === 'call' ? '45' : '3600', Urgency: kind === 'call' ? 'high' : 'normal' },
+    }).then((r) => {
+      if (r.status === 404 || r.status === 410) {
+        db.push[user] = (db.push[user] || []).filter((s) => s.endpoint !== sub.endpoint);
+        save();
+      }
+    }).catch(() => { /* ağ hatası */ });
+  });
+}
+
+/* --------------------------------------- bekleyen (cevapsız kalan) arama */
+const pendingCalls = new Map(); // arayan -> alıcı eşlemesi: alıcı -> {from, callId, offer, ices, ts, type}
+function freshPending(u) {
+  const p = pendingCalls.get(u);
+  if (!p) return null;
+  if (Date.now() - p.ts > CALL_TTL) { pendingCalls.delete(u); return null; }
+  return p;
+}
+setInterval(() => { for (const u of [...pendingCalls.keys()]) freshPending(u); }, 10000).unref();
+
 /* ------------------------------------------------------- akış (SSE) */
 function openStream(req, res, url, session) {
   res.writeHead(200, {
@@ -224,7 +333,7 @@ function openStream(req, res, url, session) {
   res.write('retry: 3000\n\n');
 
   const me = session.user;
-  const conn = { res, device: String(url.searchParams.get('device') || '').slice(0, 20) };
+  const conn = { res, device: String(url.searchParams.get('device') || '').slice(0, 20), visible: true };
   let set = conns.get(me);
   if (!set) { set = new Set(); conns.set(me, set); }
   set.add(conn);
@@ -252,6 +361,13 @@ function openStream(req, res, url, session) {
     for (const [from, ids] of byFrom) pushTo(from, 'status', { ids, status: 'delivered', with: me });
   }
 
+  // uygulama kapalıyken başlayan arama hâlâ çalıyorsa bu cihaza ilet
+  const pc = freshPending(me);
+  if (pc) {
+    writeTo(conn, 'signal', { from: pc.from, data: pc.offer });
+    pc.ices.forEach((ice) => writeTo(conn, 'signal', { from: pc.from, data: ice }));
+  }
+
   const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) { /* */ } }, 20000);
   req.on('close', () => {
     clearInterval(ping);
@@ -269,6 +385,134 @@ function openStream(req, res, url, session) {
       }, 5000));
     }
   });
+}
+
+/* ----------------------------------------------------- dosya türleri */
+const INLINE = new Set([
+  'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+  'video/mp4', 'video/webm', 'video/quicktime',
+  'audio/webm', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-m4a', 'audio/aac',
+]);
+function kindOfMime(mime) {
+  if (mime.startsWith('image/')) return 'image';
+  if (mime.startsWith('video/')) return 'video';
+  if (mime.startsWith('audio/')) return 'audio';
+  return 'file';
+}
+
+function serveUploaded(req, res, rec, id) {
+  const fp = path.join(UP_DIR, id);
+  fs.stat(fp, (err, st) => {
+    if (err || !st.isFile()) return fail(res, 404, 'Dosya bulunamadı.');
+    const inline = INLINE.has(rec.mime);
+    let start = 0;
+    let end = st.size - 1;
+    let code = 200;
+    const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (r && (r[1] || r[2])) {
+      if (r[1] === '') {
+        start = Math.max(0, st.size - parseInt(r[2], 10));
+      } else {
+        start = parseInt(r[1], 10);
+        if (r[2]) end = Math.min(end, parseInt(r[2], 10));
+      }
+      if (start > end || start >= st.size) {
+        res.writeHead(416, { 'Content-Range': 'bytes */' + st.size });
+        return res.end();
+      }
+      code = 206;
+    }
+    const headers = {
+      'Content-Type': inline ? rec.mime : 'application/octet-stream',
+      'Content-Length': end - start + 1,
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': 'private, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
+      'Content-Disposition': (inline ? 'inline' : 'attachment') + "; filename*=UTF-8''" + encodeURIComponent(rec.name || 'dosya'),
+    };
+    if (code === 206) headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + st.size;
+    res.writeHead(code, headers);
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(fp, { start, end }).on('error', () => res.destroy()).pipe(res);
+  });
+}
+
+function receiveUpload(req, res, me, url) {
+  return new Promise((resolve) => {
+    const to = String(url.searchParams.get('to') || '').toLowerCase();
+    if (!db.users[to] || to === me) { fail(res, 400, 'Alıcı bulunamadı.'); return resolve(); }
+    const len = parseInt(req.headers['content-length'] || '0', 10);
+    if (!len) { fail(res, 411, 'Dosya boş.'); return resolve(); }
+    if (len > MAX_UPLOAD) {
+      res.setHeader('Connection', 'close');
+      fail(res, 413, 'Dosya çok büyük (en fazla 25 MB).');
+      res.on('finish', () => req.destroy());
+      return resolve();
+    }
+
+    let mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (!/^[a-z]+\/[a-z0-9.+-]+$/.test(mime) || !INLINE.has(mime)) mime = 'application/octet-stream';
+    const kind = kindOfMime(mime);
+    const id = crypto.randomBytes(12).toString('hex');
+    const fp = path.join(UP_DIR, id);
+    const ws = fs.createWriteStream(fp);
+    let size = 0;
+    let dead = false;
+
+    const abort = (code, msg) => {
+      if (dead) return;
+      dead = true;
+      try { ws.destroy(); } catch (e) { /* */ }
+      fs.unlink(fp, () => {});
+      if (!res.headersSent) fail(res, code, msg);
+      resolve();
+    };
+
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_UPLOAD) { abort(413, 'Dosya çok büyük (en fazla 25 MB).'); req.destroy(); }
+    });
+    req.on('aborted', () => abort(400, 'Yükleme yarıda kesildi.'));
+    req.on('error', () => abort(400, 'Yükleme hatası.'));
+    ws.on('error', () => abort(500, 'Dosya kaydedilemedi.'));
+    ws.on('finish', () => {
+      if (dead) return;
+      if (size === 0) { abort(400, 'Dosya boş.'); return; }
+      const name = cleanText(url.searchParams.get('name'), 120) || 'dosya';
+      const file = {
+        id, mime, name, size,
+        w: toInt(url.searchParams.get('w'), 20000),
+        h: toInt(url.searchParams.get('h'), 20000),
+        dur: toInt(url.searchParams.get('dur'), 86400),
+      };
+      db.files[id] = { from: me, to, mime, name, size, ts: Date.now() };
+      const m = {
+        id: crypto.randomBytes(8).toString('hex'),
+        cid: String(url.searchParams.get('cid') || '').slice(0, 40),
+        from: me, to,
+        text: cleanText(url.searchParams.get('caption'), 1000),
+        kind, file,
+        ts: Date.now(),
+        status: isOnline(to) ? 'delivered' : 'sent',
+      };
+      deliver(m);
+      json(res, 200, { msg: pub(m) });
+      resolve();
+    });
+    req.pipe(ws);
+  });
+}
+
+// mesajı kaydet, iki tarafa da ilet, gerekirse bildirim gönder
+function deliver(m) {
+  db.messages.push(m);
+  link(m.from, m.to);
+  save();
+  const payload = { msg: pub(m), name: db.users[m.from].name };
+  pushTo(m.to, 'msg', payload);
+  pushTo(m.from, 'msg', payload);
+  if (!hasVisible(m.to)) pushUser(m.to, 'msg');
 }
 
 /* ------------------------------------------------------ API işleyici */
@@ -310,7 +554,7 @@ async function handleApi(req, res, url) {
 
   // ---- genel ayar (kimlik gerekmez)
   if (route === '/api/config' && method === 'GET') {
-    return json(res, 200, { iceServers: iceServers() });
+    return json(res, 200, { iceServers: iceServers(), vapidKey: VAPID.pub, gifs: !!GIPHY_KEY });
   }
 
   // ---- bundan sonrası giriş ister
@@ -367,24 +611,66 @@ async function handleApi(req, res, url) {
     const to = String(b.to || '').toLowerCase();
     if (!db.users[to] || to === me) return fail(res, 400, 'Alıcı bulunamadı.');
     const text = String(b.text == null ? '' : b.text).replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
-    if (!text || text.length > 4000) return fail(res, 400, 'Mesaj boş ya da çok uzun.');
+    if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
+
+    let file = null;
+    if (b.gif && typeof b.gif.url === 'string') {
+      try {
+        const u = new URL(b.gif.url);
+        if (u.protocol === 'https:' && /(^|\.)giphy\.com$/.test(u.hostname)) {
+          file = { url: u.href, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
+        }
+      } catch (e) { /* */ }
+      if (!file) return fail(res, 400, 'Geçersiz GIF.');
+    }
+    if (!text && !file) return fail(res, 400, 'Mesaj boş.');
+
     const m = {
       id: crypto.randomBytes(8).toString('hex'),
       cid: String(b.cid || '').slice(0, 40),
       from: me,
       to,
       text,
-      kind: b.kind === 'call' ? 'call' : 'text',
+      kind: file ? 'image' : (b.kind === 'call' ? 'call' : 'text'),
       ts: Date.now(),
       status: isOnline(to) ? 'delivered' : 'sent',
     };
-    db.messages.push(m);
-    link(me, to);
-    save();
-    const payload = { msg: pub(m), name: db.users[me].name };
-    pushTo(to, 'msg', payload);
-    pushTo(me, 'msg', payload);
+    if (file) m.file = file;
+    deliver(m);
     return json(res, 200, { msg: pub(m) });
+  }
+
+  if (route === '/api/upload' && method === 'POST') {
+    if (limited('up|' + me, 30, 60 * 1000)) return fail(res, 429, 'Çok hızlı dosya gönderiyorsun.');
+    return receiveUpload(req, res, me, url);
+  }
+
+  if (route.startsWith('/api/file/') && (method === 'GET' || method === 'HEAD')) {
+    const id = route.slice('/api/file/'.length);
+    const rec = /^[a-f0-9]{24}$/.test(id) ? db.files[id] : null;
+    if (!rec || (rec.from !== me && rec.to !== me)) return fail(res, 404, 'Dosya bulunamadı.');
+    return serveUploaded(req, res, rec, id);
+  }
+
+  if (route === '/api/gifs' && method === 'GET') {
+    if (!GIPHY_KEY) return json(res, 200, { gifs: [] });
+    const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+    const ep = q ? 'search' : 'trending';
+    const api = 'https://api.giphy.com/v1/gifs/' + ep + '?api_key=' + encodeURIComponent(GIPHY_KEY) +
+      '&limit=24&rating=pg-13' + (q ? '&q=' + encodeURIComponent(q) : '');
+    try {
+      const r = await fetch(api);
+      const j = await r.json();
+      const gifs = (j.data || []).map((g) => {
+        const im = g.images || {};
+        const big = im.fixed_height || im.original || {};
+        const small = im.fixed_height_small || im.fixed_height || {};
+        return { url: big.url, preview: small.url, w: parseInt(big.width, 10) || 0, h: parseInt(big.height, 10) || 0 };
+      }).filter((g) => g.url && g.preview);
+      return json(res, 200, { gifs });
+    } catch (e) {
+      return json(res, 200, { gifs: [] });
+    }
   }
 
   if (route === '/api/read' && method === 'POST') {
@@ -407,14 +693,75 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  // sayfa görünür mü (görünür değilse bildirim gönderilir)
+  if (route === '/api/vis' && method === 'POST') {
+    const b = await readBody(req);
+    const dev = String(b.device || '').slice(0, 20);
+    const set = conns.get(me);
+    if (set) for (const c of set) if (c.device === dev) c.visible = !!b.visible;
+    return json(res, 200, { ok: true });
+  }
+
+  // bildirim aboneliği
+  if (route === '/api/push/subscribe' && method === 'POST') {
+    const b = await readBody(req);
+    const sub = b.subscription;
+    if (!sub || typeof sub.endpoint !== 'string' || sub.endpoint.length > 1000 || !/^https:\/\//.test(sub.endpoint)) return fail(res, 400, 'Geçersiz abonelik.');
+    for (const u of Object.keys(db.push)) {
+      db.push[u] = db.push[u].filter((x) => x.endpoint !== sub.endpoint);
+    }
+    const list = db.push[me] || [];
+    list.push({ endpoint: sub.endpoint, ts: Date.now() });
+    db.push[me] = list.slice(-10);
+    save();
+    return json(res, 200, { ok: true });
+  }
+  if (route === '/api/push/unsubscribe' && method === 'POST') {
+    const b = await readBody(req);
+    db.push[me] = (db.push[me] || []).filter((x) => x.endpoint !== String(b.endpoint || ''));
+    save();
+    return json(res, 200, { ok: true });
+  }
+
+  // service worker bildirim gösterirken neyi göstereceğini buradan öğrenir
+  if (route === '/api/peek' && method === 'GET') {
+    const groups = new Map();
+    for (const m of db.messages) {
+      if (m.to !== me || m.status === 'read') continue;
+      let g = groups.get(m.from);
+      if (!g) { g = { user: m.from, name: db.users[m.from] ? db.users[m.from].name : m.from, count: 0, text: '' }; groups.set(m.from, g); }
+      g.count++;
+      g.text = previewOf(m).slice(0, 140);
+    }
+    const pc = freshPending(me);
+    const call = pc ? { from: pc.from, name: db.users[pc.from] ? db.users[pc.from].name : pc.from, type: pc.type } : null;
+    return json(res, 200, { items: [...groups.values()].slice(0, 5), call });
+  }
+
   if (route === '/api/signal' && method === 'POST') {
     if (limited('sig|' + me, 400, 60 * 1000)) return fail(res, 429, 'Çok fazla istek.');
     const b = await readBody(req);
     const to = String(b.to || '').toLowerCase();
     const d = b.data;
-    const okTypes = ['offer', 'answer', 'ice', 'hangup', 'reject', 'busy', 'taken'];
+    const okTypes = ['offer', 'answer', 'ice', 'hangup', 'reject', 'busy', 'taken', 'media'];
     if (!db.users[to] || !d || okTypes.indexOf(d.type) < 0) return fail(res, 400, 'Geçersiz sinyal.');
     if (JSON.stringify(d).length > 20000) return fail(res, 400, 'Sinyal çok büyük.');
+
+    if (d.type === 'offer') {
+      pendingCalls.set(to, { from: me, callId: String(d.callId || ''), offer: d, ices: [], ts: Date.now(), type: d.callType === 'video' ? 'video' : 'audio' });
+      if (!hasVisible(to)) pushUser(to, 'call');
+    } else if (d.type === 'ice') {
+      const p = pendingCalls.get(to);
+      if (p && p.from === me && p.callId === d.callId && p.ices.length < 80) p.ices.push(d);
+    } else if (d.type === 'hangup') {
+      const p = pendingCalls.get(to);
+      if (p && p.from === me && p.callId === d.callId) pendingCalls.delete(to);
+    }
+    if (['answer', 'reject', 'busy', 'taken'].indexOf(d.type) >= 0) {
+      const p = pendingCalls.get(me);
+      if (p && p.callId === d.callId) pendingCalls.delete(me);
+    }
+
     pushTo(to, 'signal', { from: me, data: d });
     return json(res, 200, { ok: true });
   }
@@ -446,7 +793,7 @@ function serveStatic(req, res, pathname) {
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Permissions-Policy': 'microphone=(self), camera=(self)',
+      'Permissions-Policy': 'microphone=(self), camera=(self), display-capture=(self)',
     });
     res.end(buf);
   });
@@ -475,6 +822,11 @@ if (require.main === module) {
         if (n.family === 'IPv4' && !n.internal) console.log('Aynı Wi-Fi\'daki telefon/bilgisayar: http://' + n.address + ':' + PORT);
       }
     }
+    if (!process.env.VAPID_PUBLIC_KEY) {
+      console.log('Bildirim anahtarı (isteğe bağlı, sabitlemek için VAPID_PUBLIC_KEY ve VAPID_PRIVATE_KEY olarak ayarla):');
+      console.log('  VAPID_PUBLIC_KEY=' + VAPID.pub);
+      console.log('  VAPID_PRIVATE_KEY=' + (db.vapid ? db.vapid.d : '(ortam değişkeninden)'));
+    }
   });
 }
-module.exports = { server, db };
+module.exports = { server, db, VAPID, vapidAuth };
