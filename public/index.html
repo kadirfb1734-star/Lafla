@@ -173,6 +173,14 @@
   .cbottom{position:relative;z-index:4;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
   #zoomRow{display:flex;align-items:center;gap:10px;width:min(320px,86%);background:rgba(0,0,0,.4);border-radius:22px;padding:8px 16px;font-size:18px}
   #zoomRow input{flex:1;accent-color:#25d366}
+  #sndRow{display:flex;align-items:center;gap:10px;width:min(320px,86%);background:rgba(0,0,0,.4);border-radius:22px;padding:8px 16px;font-size:15px}
+  #sndRow input{flex:1;accent-color:#25d366;min-width:0}
+  #sndRow .sicon{font-size:18px;cursor:pointer}
+  #shareInfo{margin-top:6px !important;font-size:12.5px;opacity:.85}
+  #call.mini #shareInfo,#call.mini #sndRow{display:none !important}
+  #callSet{max-height:62vh;overflow:auto}
+  #callSet h3.sub{margin-top:14px}
+  .chips button.on{background:#fff;color:#111}
   .cbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;max-width:380px}
   .cb{width:56px;height:56px;border-radius:50%;font-size:23px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);color:#fff}
   .cb.big{width:66px;height:66px;font-size:26px}
@@ -316,13 +324,16 @@
 <div id="call" class="hidden">
   <video id="remoteVideo" autoplay playsinline></video>
   <video id="localVideo" autoplay playsinline muted></video>
+  <audio id="screenAudio" autoplay></audio>
   <div class="cinfo">
     <div id="callAv"></div>
     <h2 id="callName"></h2>
     <p id="callStatus"></p>
+    <p id="shareInfo" class="hidden"></p>
   </div>
   <div class="cbottom">
     <div id="zoomRow" class="hidden"><span>🔍</span><input type="range" id="zoom" min="1" max="4" step="0.05" value="1"><span id="zoomVal">1×</span></div>
+    <div id="sndRow" class="hidden"><span class="sicon" id="sndIcon" title="Sustur / aç">🔊</span><input type="range" id="sndVol" min="0" max="1" step="0.01" value="1"><span>Ekran sesi</span></div>
     <div class="cbtns" id="callBtns"></div>
   </div>
   <div id="callSet" class="hidden"></div>
@@ -1391,15 +1402,47 @@ var sigChain = Promise.resolve();
 var ringIv = null;
 var wakeLock = null;
 
-var audioPrefs = {ns:true, ec:true, agc:true, vi:false};
+var audioPrefs = {ns:true, ec:true, agc:true, vi:false, strong:true};
 try{ var sp = JSON.parse(store.get('audioPrefs') || 'null'); if(sp){ for(var pk in audioPrefs){ if(typeof sp[pk] === 'boolean') audioPrefs[pk] = sp[pk]; } } }catch(e){}
 
 function sendSignal(to, data){
   sigChain = sigChain.then(function(){ return api('/api/signal', {body:{to:to, data:data}}); }).catch(function(){});
 }
 
-function audioConstraints(){
-  var c = {noiseSuppression:audioPrefs.ns, echoCancellation:audioPrefs.ec, autoGainControl:audioPrefs.agc};
+/* ekran paylaşımı kalitesi: genişlik, yükseklik, kare/sn, en yüksek bit hızı */
+var SHARE_Q = {
+  '720p30':  {w:1280, h:720,  fps:30, br:3e6,  label:'720p · 30'},
+  '1080p30': {w:1920, h:1080, fps:30, br:6e6,  label:'1080p · 30'},
+  '1080p60': {w:1920, h:1080, fps:60, br:12e6, label:'1080p · 60'},
+  '1440p60': {w:2560, h:1440, fps:60, br:20e6, label:'1440p · 60'},
+  '2160p60': {w:3840, h:2160, fps:60, br:35e6, label:'4K · 60'}
+};
+var sharePrefs = {q:'1080p60', motion:true, audio:true};
+try{
+  var shp = JSON.parse(store.get('sharePrefs') || 'null');
+  if(shp){
+    if(SHARE_Q[shp.q]) sharePrefs.q = shp.q;
+    if(typeof shp.motion === 'boolean') sharePrefs.motion = shp.motion;
+    if(typeof shp.audio === 'boolean') sharePrefs.audio = shp.audio;
+  }
+}catch(e){}
+var savedVol = parseFloat(store.get('screenVol'));
+if(!(savedVol >= 0 && savedVol <= 1)) savedVol = 1;
+
+/* güçlü gürültü engelleme (RNNoise) bu tarayıcıda çalışabilir mi */
+function strongCapable(){
+  return !!(window.isSecureContext && window.AudioContext && window.AudioWorkletNode && window.WebAssembly);
+}
+function wantStrong(c){
+  return !!(audioPrefs.ns && audioPrefs.strong && strongCapable() && !(c && c.strongFailed));
+}
+
+function audioConstraints(c){
+  var strong = wantStrong(c);
+  // RNNoise açıkken tarayıcının kendi filtresi kapatılır (iki filtre üst üste sesi bozar)
+  var c2 = {noiseSuppression:audioPrefs.ns && !strong, echoCancellation:audioPrefs.ec, autoGainControl:audioPrefs.agc};
+  if(strong) c2.channelCount = 1;
+  c = c2;
   try{
     var sup = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
     if(sup.voiceIsolation) c.voiceIsolation = audioPrefs.vi;
@@ -1447,7 +1490,7 @@ function pushOutTrack(c){
   if(c.videoSender){ try{ c.videoSender.replaceTrack(outTrack(c)); }catch(e){} }
 }
 function sendMediaState(c){
-  sendSignal(c.peer, {type:'media', callId:c.id, video:!!(c.camTrack || c.screenTrack), screen:!!c.screenTrack});
+  sendSignal(c.peer, {type:'media', callId:c.id, video:!!(c.camTrack || c.screenTrack), screen:!!c.screenTrack, sa:!!c.screenAudioTrack});
 }
 
 /* ---- ekranı çiz ---- */
@@ -1483,6 +1526,7 @@ function renderCall(c){
 
   var b = $('callBtns'); clear(b);
   var mb = $('miniBar'); clear(mb);
+  $('sndRow').classList.add('hidden');
   if(c.state === 'incoming'){
     b.appendChild(cbtn('big red', '✖', 'Reddet', rejectIncoming));
     b.appendChild(cbtn('big grn', c.type === 'video' ? '🎥' : '📞', 'Cevapla', acceptIncoming));
@@ -1517,6 +1561,14 @@ function renderCall(c){
       zr.classList.remove('hidden');
     } else zr.classList.add('hidden');
 
+    // karşıdan gelen ekran sesi için ses ayarı
+    if(c.remoteScreen && c.remoteScreenAudio && !c.mini){
+      var sv = $('screenAudio');
+      $('sndVol').value = String(sv.muted ? 0 : sv.volume);
+      $('sndIcon').textContent = (sv.muted || sv.volume === 0) ? '🔇' : '🔊';
+      $('sndRow').classList.remove('hidden');
+    }
+
     buildCallSettings(c);
   }
   if(c.state === 'incoming' && !incoming && !call) return;
@@ -1529,30 +1581,133 @@ function buildCallSettings(c){
   clear(box);
   var sup = {};
   try{ sup = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {}; }catch(e){}
-  function row(label, sub, key){
-    var sw = h('div', {class:'sw' + (audioPrefs[key] ? ' on' : '')});
-    return h('div', {class:'srow', onclick:function(){ audioPrefs[key] = !audioPrefs[key]; applyAudioPrefs(c); }},
+  function row(label, sub, obj, key, after){
+    var sw = h('div', {class:'sw' + (obj[key] ? ' on' : '')});
+    return h('div', {class:'srow', onclick:function(){ obj[key] = !obj[key]; after(c); }},
       h('span', null, label, sub ? h('small', null, sub) : null), sw);
   }
   box.appendChild(h('h3', null, 'Ses ayarları'));
   box.appendChild(h('div', {class:'chips'},
-    h('button', {type:'button', onclick:function(){ audioPrefs.ns = true; audioPrefs.ec = true; audioPrefs.agc = true; applyAudioPrefs(c); }}, 'Konuşma (önerilen)'),
+    h('button', {type:'button', onclick:function(){ audioPrefs.ns = true; audioPrefs.ec = true; audioPrefs.agc = true; audioPrefs.strong = true; applyAudioPrefs(c); }}, 'Konuşma (önerilen)'),
     h('button', {type:'button', onclick:function(){ audioPrefs.ns = false; audioPrefs.ec = false; audioPrefs.agc = false; audioPrefs.vi = false; applyAudioPrefs(c); }}, 'Ham ses (müzik)')));
-  box.appendChild(row('Gürültü engelleme', 'Arka plan gürültüsünü azaltır', 'ns'));
-  box.appendChild(row('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', 'ec'));
-  box.appendChild(row('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', 'agc'));
-  if(sup.voiceIsolation) box.appendChild(row('Ses yalıtımı', 'Sadece sesini bırakır (destekleyen cihazlarda)', 'vi'));
+  box.appendChild(row('Gürültü engelleme', 'Arka plan gürültüsünü azaltır', audioPrefs, 'ns', applyAudioPrefs));
+  if(strongCapable()) box.appendChild(row('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser. Çok hafif, işlemciyi az kullanır', audioPrefs, 'strong', applyAudioPrefs));
+  box.appendChild(row('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs, 'ec', applyAudioPrefs));
+  box.appendChild(row('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs, 'agc', applyAudioPrefs));
+  if(sup.voiceIsolation) box.appendChild(row('Ses yalıtımı', 'Sadece sesini bırakır (destekleyen cihazlarda)', audioPrefs, 'vi', applyAudioPrefs));
+
+  if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !isTouch()){
+    box.appendChild(h('h3', {class:'sub'}, 'Ekran paylaşımı'));
+    var chips = h('div', {class:'chips'});
+    Object.keys(SHARE_Q).forEach(function(k){
+      chips.appendChild(h('button', {type:'button', class: sharePrefs.q === k ? 'on' : '', onclick:function(){
+        sharePrefs.q = k; applyShareChange(c);
+      }}, SHARE_Q[k].label));
+    });
+    box.appendChild(chips);
+    box.appendChild(row('Ekran sesini paylaş', 'Karşı taraf bilgisayarının sesini duyar. Senin sesin ve karşının sesi karışmaz', sharePrefs, 'audio', function(c){
+      applyShareChange(c);
+      if(c.screenTrack) toast('Ses seçeneği, paylaşımı yeniden başlatınca geçerli olur.');
+    }));
+    box.appendChild(row('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs, 'motion', applyShareChange));
+  }
   box.classList.remove('hidden');
+}
+
+function applyShareChange(c){
+  store.set('sharePrefs', JSON.stringify(sharePrefs));
+  applyShareQuality(c);
+  renderCall(c);
 }
 
 function applyAudioPrefs(c){
   store.set('audioPrefs', JSON.stringify(audioPrefs));
-  if(c.audioTrack && c.audioTrack.applyConstraints){
-    c.audioTrack.applyConstraints(audioConstraints()).catch(function(){
+  c.strongFailed = false;
+  applyMic(c);
+  renderCall(c);
+}
+
+/* ---- mikrofon hattı: ham mikrofon -> (RNNoise) -> gönderilen ses ---- */
+var rnnoiseBin = null;
+function loadRnnoiseBin(){
+  if(!rnnoiseBin){
+    var simd = false;
+    try{ simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); }catch(e){}
+    rnnoiseBin = fetch(simd ? '/vendor/rnnoise_simd.wasm' : '/vendor/rnnoise.wasm').then(function(r){
+      if(!r.ok) throw new Error('wasm'); return r.arrayBuffer();
+    });
+    rnnoiseBin.catch(function(){ rnnoiseBin = null; });
+  }
+  return rnnoiseBin;
+}
+
+function startStrongNs(c){
+  if(c.ns) return Promise.resolve(c.ns.track);
+  if(c.nsBusy) return c.nsBusy;
+  var ctx = null;
+  c.nsBusy = loadRnnoiseBin().then(function(bin){
+    ctx = new AudioContext({sampleRate:48000, latencyHint:'interactive'});
+    return ctx.audioWorklet.addModule('/vendor/rnnoise-worklet.js').then(function(){ return bin; });
+  }).then(function(bin){
+    if(call !== c || !c.micTrack || c.micTrack.readyState !== 'live') throw new Error('ended');
+    var src = ctx.createMediaStreamSource(new MediaStream([c.micTrack]));
+    var node = new AudioWorkletNode(ctx, '@sapphi-red/web-noise-suppressor/rnnoise', {
+      numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1, channelCountMode:'explicit',
+      processorOptions:{maxChannels:1, wasmBinary:bin}
+    });
+    var dest = ctx.createMediaStreamDestination();
+    src.connect(node); node.connect(dest);
+    if(ctx.state === 'suspended') ctx.resume();
+    c.ns = {ctx:ctx, node:node, src:src, dest:dest, track:dest.stream.getAudioTracks()[0]};
+    return c.ns.track;
+  }).then(function(t){ c.nsBusy = null; return t; }, function(err){
+    c.nsBusy = null;
+    try{ if(ctx) ctx.close(); }catch(e){}
+    throw err;
+  });
+  return c.nsBusy;
+}
+
+function stopStrongNs(c){
+  var n = c.ns; if(!n) return;
+  c.ns = null;
+  try{ n.node.port.postMessage('destroy'); }catch(e){}
+  try{ n.src.disconnect(); n.node.disconnect(); }catch(e){}
+  try{ n.track.stop(); }catch(e){}
+  try{ n.ctx.close(); }catch(e){}
+}
+
+function useAudioTrack(c, t){
+  if(!t) return;
+  t.enabled = !c.muted;
+  c.audioTrack = t;
+  if(c.audioSender){ try{ c.audioSender.replaceTrack(t).catch(function(){}); }catch(e){} }
+}
+
+function applyMic(c){
+  if(!c.micTrack) return Promise.resolve();
+  var want = wantStrong(c);
+  var p = Promise.resolve();
+  if(c.micTrack.applyConstraints){
+    p = c.micTrack.applyConstraints(audioConstraints(c)).catch(function(){
       toast('Bu cihaz ses ayarını arama sırasında değiştirmiyor. Sonraki aramada geçerli olur.');
     });
   }
-  renderCall(c);
+  return p.then(function(){
+    if(call !== c) return;
+    if(want){
+      return startStrongNs(c).then(function(t){
+        if(call === c) useAudioTrack(c, t);
+      }, function(err){
+        if(call !== c) return;
+        c.strongFailed = true;
+        toast('Güçlü gürültü engelleme bu cihazda çalışmadı, standart filtre kullanılıyor.');
+        return applyMic(c);
+      });
+    }
+    stopStrongNs(c);
+    useAudioTrack(c, c.micTrack);
+  });
 }
 
 /* ---- kontroller ---- */
@@ -1560,6 +1715,7 @@ function toggleMute(){
   var c = call; if(!c) return;
   c.muted = !c.muted;
   if(c.audioTrack) c.audioTrack.enabled = !c.muted;
+  if(c.micTrack) c.micTrack.enabled = !c.muted;
   renderCall(c);
 }
 
@@ -1681,27 +1837,218 @@ function stopDigital(c, skipPush){
 }
 
 /* ekran paylaşma */
+function displayConstraints(){
+  var q = SHARE_Q[sharePrefs.q];
+  return {
+    video:{width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:q.fps, max:q.fps}},
+    // ses: ham gelsin (müzik/oyun bozulmasın). Kendi sekmemizin sesi (karşının sesi) paylaşıma karışmasın.
+    audio: sharePrefs.audio ? {
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2,
+      suppressLocalAudioPlayback:true, restrictOwnAudio:true
+    } : false,
+    systemAudio:'include', selfBrowserSurface:'exclude', surfaceSwitching:'include'
+  };
+}
+function getDisplay(){
+  var gdm = function(o){ return navigator.mediaDevices.getDisplayMedia(o); };
+  return gdm(displayConstraints()).catch(function(err){
+    // tarayıcı bu seçeneklerden birini hiç tanımıyorsa sade istekle tekrar dene
+    if(err && (err.name === 'TypeError' || err.name === 'OverconstrainedError' || err.name === 'NotSupportedError')){
+      return gdm({video:true, audio:false});
+    }
+    throw err;
+  });
+}
+
+function setVideoParams(c, on){
+  var snd = c.videoSender;
+  if(!snd || !snd.getParameters) return;
+  try{
+    var p = snd.getParameters();
+    if(!p.encodings || !p.encodings.length) p.encodings = [{}];
+    var e = p.encodings[0];
+    if(on){
+      var q = SHARE_Q[sharePrefs.q];
+      e.maxBitrate = q.br; e.maxFramerate = q.fps; e.scaleResolutionDownBy = 1;
+      e.priority = 'high'; e.networkPriority = 'high';
+      p.degradationPreference = sharePrefs.motion ? 'maintain-framerate' : 'maintain-resolution';
+    } else {
+      delete e.maxBitrate; delete e.maxFramerate;
+      e.priority = 'low'; e.networkPriority = 'low';
+      p.degradationPreference = 'balanced';
+    }
+    snd.setParameters(p).catch(function(){});
+  }catch(err){}
+}
+
+function applyShareQuality(c){
+  if(!c || !c.screenTrack) return;
+  var q = SHARE_Q[sharePrefs.q];
+  try{ c.screenTrack.contentHint = sharePrefs.motion ? 'motion' : 'detail'; }catch(e){}
+  try{
+    c.screenTrack.applyConstraints({width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:q.fps, max:q.fps}}).catch(function(){});
+  }catch(e){}
+  setVideoParams(c, true);
+}
+
+function dropScreenAudio(c){
+  var a = c.screenAudioTrack;
+  if(!a) return;
+  c.screenAudioTrack = null;
+  try{ a.onended = null; a.stop(); }catch(e){}
+  if(c.screenAudioSender){ try{ c.screenAudioSender.replaceTrack(null).catch(function(){}); }catch(e){} }
+}
+
 function toggleScreen(){
   var c = call; if(!c) return;
   if(c.screenTrack){ stopScreen(c); return; }
-  navigator.mediaDevices.getDisplayMedia({video:true, audio:false}).then(function(s){
+  if(c.sharing) return;
+  c.sharing = true;
+  getDisplay().then(function(s){
+    c.sharing = false;
     if(call !== c){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
     var t = s.getVideoTracks()[0];
+    var a = s.getAudioTracks()[0] || null;
     c.screenTrack = t;
     t.onended = function(){ if(call === c && c.screenTrack === t) stopScreen(c); };
+    if(a){
+      try{ a.contentHint = 'music'; }catch(e){}
+      c.screenAudioTrack = a;
+      a.onended = function(){ if(call === c && c.screenAudioTrack === a){ dropScreenAudio(c); sendMediaState(c); renderCall(c); } };
+      if(c.screenAudioSender){
+        c.screenAudioSender.replaceTrack(a).catch(function(){});
+        try{
+          var ap = c.screenAudioSender.getParameters();
+          if(!ap.encodings || !ap.encodings.length) ap.encodings = [{}];
+          ap.encodings[0].maxBitrate = 128000;
+          c.screenAudioSender.setParameters(ap).catch(function(){});
+        }catch(e){}
+      }
+    } else if(sharePrefs.audio){
+      toast('Ses paylaşılmadı. Ses için "Tüm ekran" veya "Sekme" seçip "Sistem sesini paylaş" kutusunu işaretle (pencere paylaşımında ses olmaz).');
+    }
     pushOutTrack(c);
+    applyShareQuality(c);
     sendMediaState(c);
     renderCall(c);
-  }).catch(function(){ /* kullanıcı vazgeçti */ });
+    startShareStats(c);
+  }).catch(function(){ c.sharing = false; /* kullanıcı vazgeçti */ });
 }
 function stopScreen(c){
   if(!c.screenTrack) return;
   var t = c.screenTrack;
   c.screenTrack = null;
   try{ t.onended = null; t.stop(); }catch(e){}
+  dropScreenAudio(c);
+  stopShareStats(c);
   pushOutTrack(c);
+  setVideoParams(c, false);
   sendMediaState(c);
   renderCall(c);
+}
+
+/* paylaşım bilgisi: gerçek çözünürlük, kare hızı, codec ve GPU/CPU */
+function startShareStats(c){
+  stopShareStats(c);
+  var last = null;
+  c.statsTimer = setInterval(function(){
+    if(call !== c || !c.pc || !c.screenTrack){ stopShareStats(c); return; }
+    c.pc.getStats().then(function(rep){
+      var o = null;
+      rep.forEach(function(r){
+        if(r.type === 'outbound-rtp' && (r.kind || r.mediaType) === 'video' && (!o || (r.frameWidth || 0) >= (o.frameWidth || 0))) o = r;
+      });
+      if(!o || !o.frameWidth) return;
+      var codec = '';
+      if(o.codecId){ var cd = rep.get(o.codecId); if(cd && cd.mimeType) codec = cd.mimeType.replace('video/', ''); }
+      var mbps = 0;
+      if(last && o.timestamp > last.t) mbps = (o.bytesSent - last.b) * 8 / (o.timestamp - last.t) / 1000;
+      last = {t:o.timestamp, b:o.bytesSent};
+      var impl = o.encoderImplementation || '';
+      var hw = o.powerEfficientEncoder === true || /external|mediafoundation|videotoolbox|vaapi|v4l2|nvenc|amf|hardware/i.test(impl);
+      var txt = o.frameWidth + '×' + o.frameHeight + ' · ' + Math.round(o.framesPerSecond || 0) + ' fps · ' + (codec ? codec + ' · ' : '') + (hw ? 'GPU' : 'CPU') + ' · ' + mbps.toFixed(1) + ' Mbps';
+      if(o.qualityLimitationReason && o.qualityLimitationReason !== 'none'){
+        txt += ' · sınır: ' + (o.qualityLimitationReason === 'bandwidth' ? 'internet' : o.qualityLimitationReason === 'cpu' ? 'işlemci' : o.qualityLimitationReason);
+      }
+      var el = $('shareInfo'); el.textContent = 'Paylaşım: ' + txt; el.classList.remove('hidden');
+    }).catch(function(){});
+  }, 1000);
+}
+function stopShareStats(c){
+  clearInterval(c.statsTimer); c.statsTimer = null;
+  var el = $('shareInfo'); el.textContent = ''; el.classList.add('hidden');
+}
+
+/* video codec sırası: önce donanım (GPU) kodlayıcısı olanlar. Tarayıcı son kararı verir. */
+var codecOrderP = null;
+function videoCodecOrder(){
+  if(codecOrderP) return codecOrderP;
+  var names = ['video/H264', 'video/VP9', 'video/VP8', 'video/AV1'];
+  var mc = navigator.mediaCapabilities;
+  codecOrderP = Promise.all(names.map(function(n, i){
+    if(!mc || !mc.encodingInfo) return Promise.resolve({n:n, i:i, ok:true, hw:false});
+    return mc.encodingInfo({type:'webrtc', video:{contentType:n, width:1920, height:1080, bitrate:12e6, framerate:60}})
+      .then(function(r){ return {n:n, i:i, ok:!!r.supported, hw:!!r.powerEfficient}; })
+      .catch(function(){ return {n:n, i:i, ok:true, hw:false}; });
+  })).then(function(list){
+    var score = {};
+    list.forEach(function(x){ score[x.n.toLowerCase()] = (x.ok ? 0 : 100) + (x.hw ? 0 : 10) + x.i; });
+    return score;
+  });
+  return codecOrderP;
+}
+function h264Sub(co){
+  var m = /profile-level-id=([0-9a-f]{2})[0-9a-f]{2}([0-9a-f]{2})/i.exec(co.sdpFmtpLine || '');
+  if(!m) return 50;
+  var prof = {'64':0, '4d':1, '42':2}[m[1].toLowerCase()];
+  return (prof === undefined ? 3 : prof) * 0.01 - parseInt(m[2], 16) * 0.00001;
+}
+function applyCodecPrefs(c){
+  var tr = c.videoTr;
+  if(!tr || !tr.setCodecPreferences || !window.RTCRtpReceiver || !RTCRtpReceiver.getCapabilities) return Promise.resolve();
+  return videoCodecOrder().then(function(score){
+    var codecs = RTCRtpReceiver.getCapabilities('video').codecs.slice();
+    function key(co){
+      var m = (co.mimeType || '').toLowerCase();
+      var k = score[m] !== undefined ? score[m] : 1000;
+      if(m === 'video/h264') k += h264Sub(co);
+      return k;
+    }
+    var keyed = codecs.map(function(co, i){ return {co:co, k:key(co), i:i}; });
+    keyed.sort(function(a, b){ return a.k - b.k || a.i - b.i; });
+    tr.setCodecPreferences(keyed.map(function(x){ return x.co; }));
+  }).catch(function(){ /* tercih uygulanamazsa tarayıcı kendi sırasını kullanır */ });
+}
+
+/* ekran sesi kanalı (3. m-line) stereo ve yüksek bit hızıyla gitsin */
+function tuneSdp(sdp){
+  try{
+    var parts = sdp.split(/\r\nm=/);
+    if(parts.length < 4 || parts[3].indexOf('audio') !== 0) return sdp;
+    var sec = parts[3];
+    var m = /a=rtpmap:(\d+) opus\/48000\/2/.exec(sec);
+    if(!m) return sdp;
+    var pt = m[1];
+    var re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)');
+    var extra = 'stereo=1;sprop-stereo=1;maxaveragebitrate=128000;useinbandfec=1';
+    if(re.test(sec)){
+      sec = sec.replace(re, function(all, f){
+        f = f.replace(/;?(stereo|sprop-stereo|maxaveragebitrate)=\d+/g, '').replace(/^;/, '');
+        return 'a=fmtp:' + pt + ' ' + (f ? f + ';' : '') + extra;
+      });
+    } else {
+      sec = sec.replace(m[0], m[0] + '\r\na=fmtp:' + pt + ' ' + extra);
+    }
+    parts[3] = sec;
+    // görüntü: bit hızı düşük başlayıp yavaş yükselmesin (4K/60 için yükselme süresi uzar)
+    if(parts[2].indexOf('video') === 0){
+      parts[2] = parts[2].replace(/a=fmtp:\d+ [^\r\n]*/g, function(l){
+        if(/apt=|x-google-start-bitrate/.test(l)) return l;
+        return l + ';x-google-start-bitrate=3000';
+      });
+    }
+    return parts.join('\r\nm=');
+  }catch(e){ return sdp; }
 }
 
 /* ---- bağlantı ---- */
@@ -1711,15 +2058,26 @@ function makePc(c){
   c.remoteStream = new MediaStream();
   $('remoteVideo').srcObject = c.remoteStream;
   if(c.role === 'caller'){
-    pc.addTrack(c.audioTrack, c.localStream);
+    // sıra önemli: 0 = mikrofon, 1 = görüntü, 2 = ekran sesi (karşı taraf sırayla tanır)
+    c.audioSender = pc.addTrack(c.audioTrack, c.localStream);
     var tr = pc.addTransceiver('video', {direction:'sendrecv'});
-    c.videoSender = tr.sender;
+    c.videoSender = tr.sender; c.videoTr = tr;
     if(outTrack(c)) tr.sender.replaceTrack(outTrack(c)).catch(function(){});
+    var ta = pc.addTransceiver('audio', {direction:'sendrecv'});
+    c.screenAudioSender = ta.sender;
   }
   pc.onicecandidate = function(e){
     if(e.candidate) sendSignal(c.peer, {type:'ice', callId:c.id, candidate:e.candidate.toJSON ? e.candidate.toJSON() : e.candidate});
   };
   pc.ontrack = function(e){
+    if(e.track.kind === 'audio' && pc.getTransceivers().indexOf(e.transceiver) === 2){
+      // karşı tarafın ekran sesi: ayrı çalınır, kendi ses seviyesi var
+      var sa = $('screenAudio');
+      sa.srcObject = new MediaStream([e.track]);
+      sa.volume = savedVol;
+      var sp = sa.play(); if(sp && sp.catch) sp.catch(function(){});
+      return;
+    }
     var has = false;
     c.remoteStream.getTracks().forEach(function(t){ if(t === e.track) has = true; });
     if(!has) c.remoteStream.addTrack(e.track);
@@ -1752,12 +2110,13 @@ function makePc(c){
 }
 
 function setupCallee(c){
-  c.pc.getTransceivers().forEach(function(tr){
+  c.pc.getTransceivers().forEach(function(tr, i){
     var kind = tr.receiver && tr.receiver.track ? tr.receiver.track.kind : '';
     try{ tr.direction = 'sendrecv'; }catch(e){}
-    if(kind === 'audio'){ tr.sender.replaceTrack(c.audioTrack).catch(function(){}); }
+    if(kind === 'audio' && i === 0){ c.audioSender = tr.sender; tr.sender.replaceTrack(c.audioTrack).catch(function(){}); }
+    else if(kind === 'audio' && i === 2){ c.screenAudioSender = tr.sender; }
     else if(kind === 'video'){
-      c.videoSender = tr.sender;
+      c.videoSender = tr.sender; c.videoTr = tr;
       if(outTrack(c)) tr.sender.replaceTrack(outTrack(c)).catch(function(){});
     }
   });
@@ -1767,9 +2126,10 @@ function newCall(base, stream, ice){
   var c = base;
   c.localStream = stream; c.ice = ice; c.pendingIce = [];
   c.audioTrack = stream.getAudioTracks()[0];
+  c.micTrack = c.audioTrack;
   c.camTrack = stream.getVideoTracks()[0] || null;
   c.facing = 'user'; c.zoom = 1; c.caps = {}; c.muted = false; c.mini = false; c.showSet = false;
-  c.remoteVideoOn = c.type === 'video'; c.remoteScreen = false;
+  c.remoteVideoOn = c.type === 'video'; c.remoteScreen = false; c.remoteScreenAudio = false;
   c.startedAt = 0;
   try{ if(c.camTrack && c.camTrack.getCapabilities) c.caps = c.camTrack.getCapabilities() || {}; }catch(e){}
   if(c.caps.zoom) c.zoom = c.caps.zoom.min;
@@ -1790,8 +2150,11 @@ function startCall(type){
     renderCall(c);
     var pc = makePc(c);
     detectCameras(c);
-    return pc.createOffer().then(function(offer){
-      return pc.setLocalDescription(offer);
+    applyMic(c);
+    return applyCodecPrefs(c).then(function(){
+      return pc.createOffer();
+    }).then(function(offer){
+      return pc.setLocalDescription({type:offer.type, sdp:tuneSdp(offer.sdp)});
     }).then(function(){
       sendSignal(peer, {type:'offer', callId:c.id, callType:type, sdpType:pc.localDescription.type, sdp:pc.localDescription.sdp});
       c.ringTimer = setTimeout(function(){ if(call === c && !c.startedAt) endCall('Cevap yok.', true); }, 45000);
@@ -1812,11 +2175,13 @@ function endCall(reason, notify, outcome){
   stopRing(); unlockScreen();
   if(notify !== false) sendSignal(c.peer, {type:'hangup', callId:c.id});
   stopDigital(c, true);
+  stopStrongNs(c); stopShareStats(c);
   try{ if(c.pc) c.pc.close(); }catch(e){}
-  [c.localStream && c.localStream.getTracks(), [c.camTrack, c.screenTrack]].forEach(function(list){
+  [c.localStream && c.localStream.getTracks(), [c.camTrack, c.screenTrack, c.screenAudioTrack]].forEach(function(list){
     (list || []).forEach(function(t){ try{ if(t) { t.onended = null; t.stop(); } }catch(e){} });
   });
   $('remoteVideo').srcObject = null; $('localVideo').srcObject = null; $('localVideo')._t = null;
+  $('screenAudio').srcObject = null;
   var ov = $('call');
   ov.classList.add('hidden');
   ['rv','rscreen','lv','nomirror','live','ringing','mini'].forEach(function(k){ ov.classList.remove(k); });
@@ -1857,8 +2222,8 @@ function onSignal(p){
       if(c.pc.remoteDescription) c.pc.addIceCandidate(d.candidate).catch(function(){});
       else c.pendingIce.push(d.candidate);
     } else if(d.type === 'media'){
-      c.remoteVideoOn = !!d.video; c.remoteScreen = !!d.screen;
-      updateCallClasses(c);
+      c.remoteVideoOn = !!d.video; c.remoteScreen = !!d.screen; c.remoteScreenAudio = !!d.sa;
+      renderCall(c);
     } else if(d.type === 'reject'){ endCall('Arama reddedildi.', false, 'rejected'); }
     else if(d.type === 'busy'){ endCall('Kullanıcı meşgul.', false, 'busy'); }
     else if(d.type === 'hangup'){ endCall('Arama bitti.', false); }
@@ -1934,10 +2299,13 @@ function acceptIncoming(){
       setupCallee(c);
       inc.ice.concat(c.pendingIce).forEach(function(cand){ pc.addIceCandidate(cand).catch(function(){}); });
       c.pendingIce = [];
+      return applyCodecPrefs(c);
+    }).then(function(){
       return pc.createAnswer();
     }).then(function(ans){
-      return pc.setLocalDescription(ans);
+      return pc.setLocalDescription({type:ans.type, sdp:tuneSdp(ans.sdp)});
     }).then(function(){
+      applyMic(c);
       sendSignal(c.peer, {type:'answer', callId:c.id, sdp:pc.localDescription.sdp});
       sendSignal(me.username, {type:'taken', callId:c.id, device:DEVICE});
     }).catch(function(){ if(call === c) endCall('Arama başlatılamadı.', true); });
@@ -1950,6 +2318,20 @@ function acceptIncoming(){
     }
   });
 }
+
+/* karşıdan gelen ekran sesinin seviyesi */
+$('sndVol').addEventListener('input', function(){
+  var v = parseFloat(this.value) || 0, sv = $('screenAudio');
+  sv.muted = false; sv.volume = v; savedVol = v;
+  store.set('screenVol', String(v));
+  $('sndIcon').textContent = v === 0 ? '🔇' : '🔊';
+});
+$('sndIcon').addEventListener('click', function(){
+  var sv = $('screenAudio');
+  sv.muted = !sv.muted;
+  $('sndIcon').textContent = (sv.muted || sv.volume === 0) ? '🔇' : '🔊';
+  $('sndVol').value = String(sv.muted ? 0 : sv.volume);
+});
 
 /* küçük arama penceresini sürükle */
 (function(){

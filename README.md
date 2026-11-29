@@ -4,7 +4,7 @@ Mesajlaşma, fotoğraf/video/GIF/dosya/ses mesajı, görüldü bilgisi, çevrimi
 sesli ve görüntülü arama, ekran paylaşma. Telefon, bilgisayar ve tablette tarayıcıdan çalışır.
 Aynı hesapla birden fazla cihazdan girilebilir.
 
-Gereken tek şey **Node.js 18 veya üstü**. Kurulacak paket yok.
+Gereken tek şey **Node.js 18 veya üstü**. Kurulacak paket yok (`public/vendor/` içindeki RNNoise dosyaları hazır gelir, MIT/BSD lisanslı).
 
 ## 1) Kendi bilgisayarında dene
 
@@ -44,9 +44,14 @@ Günlük kullanım ve arka plan bildirimi için:
   - 🎤 mikrofon sessiz, 📷 kamera aç/kapat (sesli aramayı sonradan görüntülüye çevirir)
   - 🔄 ön/arka kamera, 🔦 flaş (arka kamerası ve flaşı olan telefonlarda)
   - 🔍 yakınlaştırma çubuğu (kamera desteklemiyorsa dijital yakınlaştırma)
-  - 🖥️ ekran paylaşma (bilgisayar tarayıcılarında; telefon tarayıcıları desteklemiyor)
-  - ⚙️ ses ayarları: gürültü engelleme, yankı engelleme, otomatik ses seviyesi, ses yalıtımı
-    (destekleyen cihazlarda), "Konuşma" ve "Ham ses" ön ayarları
+  - 🖥️ ekran paylaşma (bilgisayar tarayıcılarında; telefon tarayıcıları desteklemiyor).
+    ⚙️'dan kalite seçilir: 720p30'dan **4K 60 fps**'ye kadar. Video için önce donanım (GPU) kodlayıcılı
+    codec seçilir (genelde H.264); paylaşırken ekranda gerçek çözünürlük, fps, codec ve GPU/CPU yazar.
+    **Ekran sesi** ayrı bir kanalda gider, izleyen kişinin ekranında ses çubuğu çıkar. Karşı tarafın sesi
+    ekran sesine karışıp geri gitmez (Chrome/Edge'de "Tüm ekran" ya da "Sekme" seçip "Sistem sesini paylaş"
+    kutusunu işaretle; pencere paylaşımında ses olmaz, macOS'ta sadece sekme sesi paylaşılır)
+  - ⚙️ ses ayarları: gürültü engelleme (**güçlü mod**: RNNoise yapay zekâ filtresi), yankı engelleme,
+    otomatik ses seviyesi, ses yalıtımı (destekleyen cihazlarda), "Konuşma" ve "Ham ses" ön ayarları
   - ⬇️ küçült: arama köşede küçük, sürüklenebilir bir pencereye döner, sohbete mesaj yazabilirsin
 - **Arka plan:** Uygulama kapalıyken ya da arka plandayken mesaj ve gelen arama bildirimi.
   İlk girişte soldaki "Arka planda bildirim al" düğmesine bas. iPhone'da önce Safari'de
