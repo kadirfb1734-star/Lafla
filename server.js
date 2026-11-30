@@ -28,8 +28,7 @@ try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
 const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [] };
-try {
-  const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
   db.messages = raw.messages || [];
@@ -38,7 +37,8 @@ try {
   db.vapid = raw.vapid || null;
   db.groups = raw.groups || {};
   db.gmsgs = raw.gmsgs || [];
-} catch (e) { /* ilk çalıştırma */ }
+}
+try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
 
 let saveTimer = null;
 function saveNow() {
@@ -49,13 +49,19 @@ function saveNow() {
   } catch (e) {
     console.error('Kayıt hatası:', e.message);
   }
+  if (typeof scheduleBackup === 'function') scheduleBackup();
 }
 function save() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 400);
 }
-process.on('SIGTERM', () => { saveNow(); process.exit(0); });
-process.on('SIGINT', () => { saveNow(); process.exit(0); });
+function shutdown() {
+  saveNow();
+  if (typeof BK_ON !== 'undefined' && BK_ON) { bkDirty = true; runBackup().finally(() => process.exit(0)); setTimeout(() => process.exit(0), 4000); }
+  else process.exit(0);
+}
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 // kullanıcı -> sohbet ettiği kişiler
 const contactIdx = new Map();
@@ -1258,10 +1264,80 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+
+/* ------------------------------------------- kalıcı yedek (GitHub Gist) */
+/* Ücretsiz sunucu uyuyup diski silince hesaplar/arkadaşlar/mesajlar kaybolmasın diye
+ * data.json özel (secret) bir Gist'e yedeklenir, sunucu boş açılırsa oradan geri yüklenir.
+ *   BACKUP_GITHUB_TOKEN = GitHub token (sadece "gist" izni)
+ *   BACKUP_GIST_ID      = yedek Gist'in kimliği (yoksa ilk açılışta otomatik oluşturulur, loga yazılır)
+ */
+const BK_TOKEN = process.env.BACKUP_GITHUB_TOKEN || '';
+let BK_ID = process.env.BACKUP_GIST_ID || '';
+const BK_ON = !!BK_TOKEN;
+const BK_API = process.env.BACKUP_API || 'https://api.github.com';
+const BK_HEAD = { Authorization: 'Bearer ' + BK_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'sohbet-backup', 'Content-Type': 'application/json' };
+let bkTimer = null, bkBusy = false, bkDirty = false, bkLastHash = '';
+function scheduleBackup() {
+  if (!BK_ON) return;
+  bkDirty = true;
+  if (bkTimer) return;
+  bkTimer = setTimeout(() => { bkTimer = null; runBackup(); }, 30000); // en sık 30 sn'de bir
+}
+async function runBackup() {
+  if (!BK_ON || bkBusy || !bkDirty) return;
+  bkBusy = true; bkDirty = false;
+  try {
+    const content = JSON.stringify(db);
+    const h = crypto.createHash('sha1').update(content).digest('hex');
+    if (h === bkLastHash) return;
+    const files = { 'sohbet-data.json': { content } };
+    let r;
+    if (BK_ID) r = await fetch(BK_API + '/gists/' + BK_ID, { method: 'PATCH', headers: BK_HEAD, body: JSON.stringify({ files }) });
+    else r = await fetch(BK_API + '/gists', { method: 'POST', headers: BK_HEAD, body: JSON.stringify({ description: 'sohbet yedek', public: false, files }) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    if (!BK_ID) { BK_ID = j.id; console.log('Yedek Gist oluşturuldu. Ortam değişkeni olarak ekle: BACKUP_GIST_ID=' + BK_ID); }
+    bkLastHash = h;
+  } catch (e) {
+    bkDirty = true; console.error('Yedek hatası:', e.message);
+  } finally { bkBusy = false; }
+}
+async function restoreBackup() {
+  if (!BK_ON || !BK_ID) return false;
+  try {
+    const r = await fetch(BK_API + '/gists/' + BK_ID, { headers: BK_HEAD });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    const f = j.files && j.files['sohbet-data.json'];
+    if (!f) return false;
+    let text = f.content;
+    if (f.truncated || !text) { const rr = await fetch(f.raw_url, { headers: { Authorization: 'Bearer ' + BK_TOKEN } }); text = await rr.text(); }
+    applyRaw(JSON.parse(text));
+    contactIdx.clear();
+    db.messages.forEach((m) => link(m.from, m.to));
+    saveNow();
+    console.log('Yedekten geri yüklendi: ' + Object.keys(db.users).length + ' kullanıcı, ' + db.messages.length + ' mesaj.');
+    return true;
+  } catch (e) { console.error('Geri yükleme hatası:', e.message); return false; }
+}
+
+/* ------------------------------------------- arka plan "uyanık tut" botu */
+/* Sunucu kendi dış adresine düzenli istek atar; böylece boşta kalıp uyumaz.
+ * Adres: KEEPALIVE_URL, yoksa Render'ın verdiği RENDER_EXTERNAL_URL, yoksa PUBLIC_URL. */
+function startKeepAlive() {
+  const target = (process.env.KEEPALIVE_URL || process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  if (!target) return;
+  const every = Math.max(1, parseInt(process.env.KEEPALIVE_MIN, 10) || 4) * 60 * 1000; // varsayılan 4 dk
+  const tick = () => { fetch(target + '/healthz', { headers: { 'User-Agent': 'sohbet-keepalive' } }).catch(() => {}); };
+  setTimeout(tick, 15000).unref();
+  setInterval(tick, every).unref();
+}
+
 /* ------------------------------------------------------------ sunucu */
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); return res.end('ok'); }
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
     return serveStatic(req, res, url.pathname);
@@ -1273,7 +1349,11 @@ const server = http.createServer(async (req, res) => {
 server.keepAliveTimeout = 65000;
 
 if (require.main === module) {
-  server.listen(PORT, () => {
+  (async () => {
+    if (BK_ON && BK_ID && Object.keys(db.users).length === 0) await restoreBackup();
+    else if (BK_ON) { bkDirty = true; runBackup(); }
+  })().then(() => server.listen(PORT, () => {
+    startKeepAlive();
     console.log('Sohbet çalışıyor: http://localhost:' + PORT);
     const nets = os.networkInterfaces();
     for (const name of Object.keys(nets)) {
@@ -1286,6 +1366,6 @@ if (require.main === module) {
       console.log('  VAPID_PUBLIC_KEY=' + VAPID.pub);
       console.log('  VAPID_PRIVATE_KEY=' + (db.vapid ? db.vapid.d : '(ortam değişkeninden)'));
     }
-  });
+  }));
 }
 module.exports = { server, db, VAPID, vapidAuth };

@@ -79,3 +79,54 @@ Günlük kullanım ve arka plan bildirimi için:
 - Yüklenen dosyalar silinmez. Disk dolarsa `uploads/` klasörünü elle temizle.
 - Tarayıcı sekmesi kapalıyken ses/görüntü araması sürmez; sadece bildirim gelir ve uygulamayı açınca arama
   (45 saniye içinde) çalmaya devam eder.
+
+## Masaüstü uygulaması
+
+`desktop/` klasöründe Windows için Electron uygulaması var (`desktop/README.md`). Aynı sunucuya bağlanır.
+
+## Yenilikler
+- Cam efektli yeni tasarım, SVG ikonlar, koyu/açık tema; çevrimiçi noktası, "son görülme", "İletildi/Görüldü"
+- Mesaj silme: mesaja sağ tıkla (telefonda basılı tut) → Benden sil / Herkesten sil
+- Ayarlar (⚙️): kayıtlı hesaplar ve hesap değiştirme, mesaj/zil sesleri ve ses seviyesi
+- Hesaplar bu cihazda hatırlanır. Sunucu sıfırlanırsa kayıtlı bilgiyle hesap otomatik yeniden açılır
+  (eski mesajlar kalıcı disk yoksa gider; Render'da kalıcı disk bağla ya da `DATA_DIR`'i kalıcı bir klasöre ayarla)
+- Görüntülü arama: yüz efektleri (korkunçtan komiğe) ve filtreler, kamera ve ekran için otomatik kalite
+- Uygulamadan çıkınca arama sürer (telefonda kamera kapanır, ses devam eder; destekleyen cihazda resim içinde resim)
+
+
+## Yeni: Gruplar ve profil fotoğrafı
+- Sol üstteki **iki kişi** simgesiyle grup kur (en fazla 30 kişi). Grup adına/üstüne dokununca grup bilgisi açılır: fotoğraf, ad, üye ekle/çıkar (çıkarmayı yönetici yapar), gruptan ayrıl.
+- Grup mesajlarında gönderen adı görünür, "Görüldü · 2/3" sayacı vardır, mesaj silme çalışır (yönetici herkesinkini herkesten silebilir). Grup araması için aşağıya bak.
+- **Ayarlar → Profil**: fotoğraf seç, sürükleyip yakınlaştır, kaydet; isim değiştir. Fotoğraf herkeste anında güncellenir.
+- Sunucuya yeni alanlar eklendi (`groups`, `gmsgs`, `uploads/av_*`). Eski `data.json` aynen çalışır. Render'da veri kalıcı olsun diye Disk + `DATA_DIR` kullanmayı unutma.
+- Telefon tarayıcısında ekran paylaşımı: Chrome/Samsung/Firefox Android tarayıcı olarak desteklemiyor, siteyle eklenemez. Destekleyen tarayıcıda düğme otomatik çıkar.
+
+## Yeni: Grup yönetimi
+- **Yönetici görünür:** Grup bilgisinin üstünde "Yönetici: ...", üye listesinde "Yönetici" etiketi, üst çubukta adının yanında "(yönetici)", mesajlarda gönderen adının yanında "yönetici" rozeti.
+- **Sonradan davet:** Grup bilgisi → "Gruba kişi davet et / ekle" (kullanıcı adıyla) ya da **Davet bağlantısı** (paylaş/kopyala). Bağlantıyı açıp giriş yapan gruba katılır (`/?join=...`). Sadece yönetici bağlantıyı yenileyip eskisini geçersiz kılabilir.
+- **Grup araması:** Grup üst çubuğundaki arama simgesi (ya da grup bilgisi → "Grupta mesaj ara"): mesajlarda arar, sonuca dokununca mesaja gider ve vurgular. Sol listedeki arama kutusu artık grup adının yanında üye adlarını da arar.
+- **Grubu silme:** Sadece grubu kuran kişi (yönetici) grup bilgisinden "Grubu sil" ile herkes için siler; mesajlar ve dosyalar da silinir. Yönetici gruptan ayrılırsa yöneticilik sıradaki üyeye geçer.
+
+## Yeni: Grup araması (Discord gibi)
+- Grup sohbetinin üstündeki 📞 (sesli) ve 🎥 (görüntülü) düğmeleriyle grup araması başlar. Diğer üyelere gelen arama kutusu çıkar (Katıl / Reddet), uygulama kapalıysa bildirim gider. Arama sürerken sohbetin üstünde "Katıl" şeridi, listede yeşil telefon simgesi görünür. Herkes istediği an katılıp ayrılabilir; son kişi çıkınca arama biter ve sohbete süre yazılır.
+- Aramada: 🎤 sustur, 🎧 sağırlaş (hiçbir şey duyma), 📷 kamera aç/kapat (telefonda ön/arka çevirme), 🖥️ ekran paylaşma (ekran sesi dahil, kaliteyi ⚙️'dan seç), ⚙️ gürültü engelleme (yapay zekâ modu dahil), ⬇️ küçült (arama köşede küçük pencereye döner, sohbete bakabilirsin).
+- Konuşan kişinin kutusu yeşil çerçeveyle parlar. Ekran paylaşılınca büyük kutuda açılır; istediğin kutuya dokunup sabitleyebilir, ⛶ ile tam ekran yapabilirsin. Kutudaki ayar düğmesinden her kişinin sesini (ve ekran sesini) sadece kendin için kısıp açabilirsin.
+- Aramada en fazla 8 kişi olur. Herkes herkese doğrudan bağlandığı için ses/görüntü sunucudan geçmez ama kişi sayısı arttıkça yükleme hızı bölünür; kalite kişi sayısına göre otomatik düşürülür. Ekran paylaşımı bilgisayar tarayıcılarında çalışır. Bazı mobil ağlarda bağlantı için TURN sunucusu gerekebilir (`TURN_URL`).
+- Bir kişi uygulamayı kapatır ya da interneti giderse yaklaşık 35 saniye içinde aramadan düşer. Aynı hesapla aynı aramaya iki cihazdan girilemez.
+
+## Yeni: Uyanık tutma botu ve kalıcı yedek
+
+**Arka plan botu (gizli):** Sunucu açılınca kendi dış adresine her 4 dakikada bir `/healthz` isteği atar; ekranda hiçbir şey görünmez.
+Render'da `RENDER_EXTERNAL_URL` otomatik gelir, ek ayar gerekmez. Başka yerde `KEEPALIVE_URL=https://adresin.onrender.com` ver.
+`KEEPALIVE_MIN` ile süre değişir (varsayılan 4).
+Not: sunucu zaten uyuyorsa kendi kendini uyandıramaz. Ek güvence için ücretsiz bir dış izleyici (UptimeRobot) ile
+`https://adresin/healthz` adresini 5 dakikada bir kontrol ettir.
+
+**Kalıcı yedek:** Hesaplar, arkadaşlar, mesajlar, gruplar ve oturumlar (`data.json`) değiştikçe en geç 30 saniyede bir
+özel (secret) bir GitHub Gist'e yedeklenir. Sunucu sıfırlanıp boş açılırsa oradan otomatik geri yüklenir.
+1. GitHub → Settings → Developer settings → Personal access tokens → sadece **gist** izniyle token üret.
+2. Ortam değişkeni: `BACKUP_GITHUB_TOKEN=<token>`. İlk açılışta loga `BACKUP_GIST_ID=...` yazılır; onu da ortam değişkeni olarak ekle.
+3. Bitti. Bundan sonra sunucu silinse bile giriş, arkadaşlar ve mesajlar geri gelir.
+
+Sınırlar: Yüklenen fotoğraf/video/dosya ve profil fotoğrafları (`uploads/`) yedeğe girmez; onlar için kalıcı disk gerekir.
+Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını sen yönetiyorsun).
