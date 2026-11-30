@@ -900,6 +900,58 @@ async function handleApi(req, res, url) {
     if (removed.length) sysMsg(g, me, myName + ' çıkardı: ' + removed.map((u) => (db.users[u] ? db.users[u].name : u)).join(', '));
     return json(res, 200, { group: pubGroup(g) });
   }
+  // grubu sil: sadece kuran kişi (yönetici)
+  if (route === '/api/group/delete' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    if (g.owner !== me) return fail(res, 403, 'Grubu sadece kuran kişi silebilir.');
+    const members = g.members.slice();
+    delete db.groups[g.id];
+    db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; });
+    fs.unlink(avPath('g_' + g.id), () => {});
+    save();
+    members.forEach((u) => pushTo(u, 'group', { removed: g.id }));
+    return json(res, 200, { ok: true });
+  }
+  // davet bağlantısı kodu (üyeler görür, sadece yönetici yeniler)
+  if (route === '/api/group/invite' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    if (b.reset && g.owner !== me) return fail(res, 403, 'Bağlantıyı sadece yönetici yenileyebilir.');
+    if (!g.invite || b.reset) { g.invite = crypto.randomBytes(9).toString('hex'); save(); }
+    return json(res, 200, { code: g.invite });
+  }
+  // davet koduyla gruba katıl
+  if (route === '/api/group/join' && method === 'POST') {
+    if (limited('gj|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok fazla deneme.');
+    const b = await readBody(req);
+    const code = String(b.code || '');
+    const g = /^[a-f0-9]{18}$/.test(code) ? Object.values(db.groups).find((x) => x.invite === code) : null;
+    if (!g) return fail(res, 404, 'Davet bağlantısı geçersiz ya da yenilenmiş.');
+    if (inGroup(g, me)) return json(res, 200, { group: pubGroup(g), already: true });
+    if (g.members.length >= 30) return fail(res, 400, 'Bu grup dolu (en fazla 30 kişi).');
+    g.members.push(me);
+    save();
+    toGroup(g, 'group', { group: pubGroup(g) });
+    sysMsg(g, me, db.users[me].name + ' bağlantıyla katıldı');
+    return json(res, 200, { group: pubGroup(g) });
+  }
+  // grup içinde mesaj ara
+  if (route === '/api/gsearch' && method === 'GET') {
+    const g = gOf(url.searchParams.get('g'));
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const q = String(url.searchParams.get('q') || '').trim().toLocaleLowerCase('tr');
+    if (q.length < 2) return json(res, 200, { results: [] });
+    const out = [];
+    for (let i = db.gmsgs.length - 1; i >= 0 && out.length < 60; i--) {
+      const m = db.gmsgs[i];
+      if (m.g !== g.id || m.deleted || m.kind === 'sys' || hiddenFor(m, me) || !m.text) continue;
+      if (m.text.toLocaleLowerCase('tr').includes(q)) out.push({ id: m.id, from: m.from, name: db.users[m.from] ? db.users[m.from].name : m.from, text: m.text.slice(0, 200), ts: m.ts });
+    }
+    return json(res, 200, { results: out });
+  }
   if (route === '/api/ghistory' && method === 'GET') {
     const g = gOf(url.searchParams.get('g'));
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');

@@ -31,6 +31,15 @@
   .avatar.grp .svg{font-size:1.25em;display:flex}
   .sysmsg{align-self:center;max-width:86%;margin:8px auto;padding:4px 12px;border-radius:12px;background:var(--panel2);color:var(--muted);font-size:12.5px;text-align:center}
   .b .snd{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px}
+  .b .snd .adm{font-weight:500;font-size:10.5px;opacity:.8;margin-left:6px;padding:1px 6px;border-radius:8px;background:rgba(127,127,127,.22)}
+  .b.flash{animation:flashHl 1.6s ease}
+  @keyframes flashHl{0%,60%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
+  .ownerline{font-size:13px;color:var(--muted);margin:2px 2px 10px}.ownerline b{color:var(--text)}
+  .sres{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--panel2);margin-top:6px}
+  .sres small{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:2px}
+  .sres span{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:pre-wrap}
+  .sres mark{background:rgba(22,199,154,.35);color:inherit;border-radius:3px}
+  .linkbox{width:100%;padding:11px 12px;border-radius:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:13px;margin-top:8px}
   .pbig{position:relative;width:96px;margin:6px auto 10px}
   .pbig .avatar{width:96px;height:96px;font-size:40px}
   .pcam{position:absolute;right:-4px;bottom:-2px;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,.3);border:2px solid var(--panel)}
@@ -527,6 +536,7 @@
         <button class="ibtn back" id="backBtn" title="Geri">←</button>
         <div id="hAv"></div>
         <div class="grow"><b id="hName"></b><small id="hStat"></small></div>
+        <button class="ibtn hidden" id="gSrchBtn" title="Grupta mesaj ara"></button>
         <button class="ibtn" id="vidBtn" title="Görüntülü ara">🎥</button>
         <button class="ibtn" id="audBtn" title="Sesli ara">📞</button>
       </div>
@@ -927,6 +937,8 @@ function enterApp(){
       setupPush();
       var q = /[?&]open=([^&]+)/.exec(location.search);
       if(q){ openChat(decodeURIComponent(q[1])); try{ history.replaceState(null, '', '/'); }catch(e){} }
+      var jq = /[?&]join=([a-f0-9]{18})/.exec(location.search);
+      if(jq){ joinFromLink(jq[1]); try{ history.replaceState(null, '', '/'); }catch(e){} }
     });
     updateSendIcon();
   });
@@ -1146,6 +1158,8 @@ function openGroupInfo(gid){
   openSheet(function(box){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Grup bilgisi'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
     box.appendChild(photoSection(key, g.name, true, again, function(v){ upd({name:v}).then(function(){ toast('Grup adı güncellendi.'); again(); }); }));
+    var ow = g.members.filter(function(m){ return m.u === g.owner; })[0];
+    box.appendChild(h('div', {class:'ownerline'}, 'Yönetici: ', h('b', null, ow ? (ow.u === me.username ? ow.name + ' (sen)' : ow.name) : g.owner)));
     var sec = h('section', null, h('h4', null, 'Üyeler · ' + g.members.length));
     g.members.forEach(function(m){
       var row = h('div', {class:'acct'}, avatar(m.name, m.u, false),
@@ -1154,13 +1168,94 @@ function openGroupInfo(gid){
       else if(owner) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Gruptan çıkar', onclick:function(){ upd({remove:[m.u]}).then(again); }}, ic('trash')));
       sec.appendChild(row);
     });
-    if(g.members.length < 30) sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openAddMembers(gid); }}, ic('userplus'), 'Üye ekle'));
+    if(g.members.length < 30){
+      sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openAddMembers(gid); }}, ic('userplus'), 'Gruba kişi davet et / ekle'));
+      sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openInviteLink(gid); }}, ic('users'), 'Davet bağlantısı'));
+    }
+    sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ closeSheet(); openGroupSearch(gid); }}, ic('search'), 'Grupta mesaj ara'));
     box.appendChild(sec);
     box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
       if(!confirm('Gruptan ayrılmak istediğine emin misin?')) return;
       api('/api/group/update', {body:{g:gid, leave:true}}).then(function(){ closeSheet(); dropGroup(gid); }).catch(function(e){ toast(e.message); });
     }}, ic('logout'), 'Gruptan ayrıl'));
+    if(owner) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('"' + g.name + '" grubu herkes için kalıcı olarak silinecek. Mesajlar ve dosyalar da gider. Emin misin?')) return;
+      api('/api/group/delete', {body:{g:gid}}).then(function(){ closeSheet(); dropGroup(gid); toast('Grup silindi.'); }).catch(function(e){ toast(e.message); });
+    }}, ic('trash'), 'Grubu sil'));
   });
+}
+function openInviteLink(gid){
+  var g = GROUPS[gid]; if(!g) return;
+  var owner = g.owner === me.username;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Davet bağlantısı'), h('button', {type:'button', class:'ibtn', onclick:function(){ openGroupInfo(gid); }}, ic('x'))));
+    box.appendChild(h('p', {class:'note'}, 'Bu bağlantıyı açan ve giriş yapan herkes gruba katılır. Sadece güvendiklerinle paylaş.'));
+    var inp = h('input', {type:'text', class:'linkbox', readonly:'readonly', value:'Yükleniyor...'});
+    box.appendChild(inp);
+    var link = '';
+    function load(reset){
+      api('/api/group/invite', {body:{g:gid, reset:!!reset}}).then(function(r){
+        link = location.origin + '/?join=' + r.code; inp.value = link;
+      }).catch(function(e){ toast(e.message); });
+    }
+    load(false);
+    box.appendChild(h('button', {type:'button', class:'pbtn', onclick:function(){
+      if(!link) return;
+      if(navigator.share){ navigator.share({title:g.name, text:g.name + ' grubuna katıl', url:link}).catch(function(){}); return; }
+      inp.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ toast('Bağlantı kopyalandı.'); }).catch(function(){ try{ document.execCommand('copy'); toast('Bağlantı kopyalandı.'); }catch(e){} });
+    }}, 'Bağlantıyı paylaş / kopyala'));
+    if(owner) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('Eski bağlantı çalışmaz olacak. Yenilensin mi?')) return;
+      load(true); toast('Bağlantı yenilendi.');
+    }}, ic('trash'), 'Bağlantıyı yenile'));
+  });
+}
+function openGroupSearch(gid){
+  var g = GROUPS[gid]; if(!g) return;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, g.name + ' içinde ara'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var inp = h('input', {type:'text', class:'linkbox', placeholder:'Mesajlarda ara (en az 2 harf)', autocomplete:'off'});
+    var list = h('div', null, h('p', {class:'note'}, 'Yazdığın kelimeyi içeren mesajlar burada çıkar.'));
+    box.appendChild(inp); box.appendChild(list);
+    var timer = null;
+    function esc(t){ return t.replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+    inp.addEventListener('input', function(){
+      clearTimeout(timer);
+      var q = inp.value.trim();
+      if(q.length < 2){ clear(list); list.appendChild(h('p', {class:'note'}, 'Yazdığın kelimeyi içeren mesajlar burada çıkar.')); return; }
+      timer = setTimeout(function(){
+        api('/api/gsearch?g=' + gid + '&q=' + encodeURIComponent(q)).then(function(r){
+          if(inp.value.trim() !== q) return;
+          clear(list);
+          if(!r.results.length){ list.appendChild(h('p', {class:'note'}, 'Eşleşen mesaj yok.')); return; }
+          var re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+          r.results.forEach(function(x){
+            var sp = h('span'); sp.innerHTML = esc(x.text).replace(re, '<mark>$1</mark>');
+            list.appendChild(h('button', {type:'button', class:'sres', onclick:function(){ closeSheet(); jumpToMsg('g:' + gid, x.id); }},
+              h('small', null, h('b', null, x.from === me.username ? 'Sen' : x.name), dayLabel(x.ts) + ' ' + hm(x.ts)), sp));
+          });
+        }).catch(function(e){ toast(e.message); });
+      }, 250);
+    });
+    setTimeout(function(){ inp.focus(); }, 250);
+  });
+}
+function jumpToMsg(key, id){
+  if(current !== key) openChat(key);
+  setTimeout(function(){
+    var el = $('msgs').querySelector('[data-mid="' + id + '"]');
+    if(!el){ toast('Bu mesaj eski, yüklü mesajların dışında kaldı.'); return; }
+    el.scrollIntoView({block:'center'});
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }, 350);
+}
+$('gSrchBtn').onclick = function(){ if(current && isG(current)) openGroupSearch(current.slice(2)); };
+function joinFromLink(code){
+  api('/api/group/join', {body:{code:code}}).then(function(r){
+    applyGroup(r.group); openChat('g:' + r.group.g);
+    toast(r.already ? 'Zaten bu gruptasın.' : '"' + r.group.name + '" grubuna katıldın.');
+  }).catch(function(e){ toast(e.message); });
 }
 function openAddMembers(gid){
   var g = GROUPS[gid]; if(!g) return;
@@ -1463,7 +1558,9 @@ function renderList(){
   var q = $('search').value.trim().toLowerCase();
   var items = Array.from(chats.values()).filter(function(c){
     if(!c.last && c.user !== current) return false;
-    return !q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0;
+    if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0) return true;
+    if(isG(c.user) && c.group) return c.group.members.some(function(m){ return m.name.toLowerCase().indexOf(q) >= 0 || m.u.indexOf(q) >= 0; });
+    return false;
   }).sort(function(a, b){ return (b.last ? b.last.ts : 0) - (a.last ? a.last.ts : 0); });
 
   items.forEach(function(c){
@@ -1580,12 +1677,12 @@ function updateHeader(){
   $('hName').textContent = c.name;
   var s = $('hStat');
   var isT = typing.has(current), grp = isG(current);
-  $('vidBtn').classList.toggle('hidden', grp); $('audBtn').classList.toggle('hidden', grp);
+  $('vidBtn').classList.toggle('hidden', grp); $('audBtn').classList.toggle('hidden', grp); $('gSrchBtn').classList.toggle('hidden', !grp);
   var hdr = $('hName').parentNode;
   hdr.style.cursor = grp ? 'pointer' : ''; $('hAv').style.cursor = grp ? 'pointer' : '';
   if(grp){
     var g = GROUPS[current.slice(2)];
-    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g ? g.members.map(function(m){ return m.u === me.username ? 'Sen' : m.name; }).join(', ') : '');
+    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g ? g.members.slice().sort(function(a, b){ return (b.u === g.owner) - (a.u === g.owner); }).map(function(m){ return (m.u === me.username ? 'Sen' : m.name) + (m.u === g.owner ? ' (yönetici)' : ''); }).join(', ') : '');
     s.className = isT ? 'green' : '';
     return;
   }
@@ -1726,8 +1823,8 @@ function bubble(m){
     attachMenu(db2, m);
     return db2;
   }
-  var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')});
-  if(isG(m.to) && !out){ var hs = hue(m.from); b.appendChild(h('span', {class:'snd', style:'color:hsl(' + hs + ',70%,62%)', text:nameOf(m.from)})); }
+  var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')}); b.setAttribute('data-mid', m.id);
+  if(isG(m.to) && !out){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sn = h('span', {class:'snd', style:'color:hsl(' + hs + ',70%,62%)', text:nameOf(m.from)}); if(gg0 && gg0.owner === m.from) sn.appendChild(h('span', {class:'adm', text:'yönetici'})); b.appendChild(sn); }
   if(m.file) b.appendChild(mediaNode(m));
   if(m.text){
     var t = h('span', {class:'t'}); t.appendChild(linkify(m.text));
