@@ -192,9 +192,17 @@ function broadcastPresence(u) {
 }
 
 function pub(m) {
+  if (m.deleted) return { id: m.id, cid: m.cid, from: m.from, to: m.to, text: '', kind: 'deleted', ts: m.ts, status: m.status };
   const o = { id: m.id, cid: m.cid, from: m.from, to: m.to, text: m.text, kind: m.kind, ts: m.ts, status: m.status };
   if (m.file) o.file = m.file;
   return o;
+}
+const hiddenFor = (m, u) => !!(m.hid && m.hid.includes(u));
+function wipeFile(m) {
+  if (m.file && m.file.id && /^[a-f0-9]{24}$/.test(m.file.id)) {
+    delete db.files[m.file.id];
+    fs.unlink(path.join(UP_DIR, m.file.id), () => {});
+  }
 }
 
 function previewOf(m) {
@@ -218,8 +226,9 @@ function chatsFor(u) {
     const o = m.from === u ? m.to : m.from;
     let c = map.get(o);
     if (!c) { c = { user: o, last: null, unread: 0 }; map.set(o, c); }
+    if (hiddenFor(m, u)) continue;
     c.last = m;
-    if (m.to === u && m.status !== 'read') c.unread++;
+    if (m.to === u && m.status !== 'read' && !m.deleted) c.unread++;
   }
   return [...map.values()].map((c) => {
     const usr = db.users[c.user];
@@ -600,7 +609,7 @@ async function handleApi(req, res, url) {
     const w = String(url.searchParams.get('with') || '').toLowerCase();
     const list = [];
     for (const m of db.messages) {
-      if ((m.from === me && m.to === w) || (m.from === w && m.to === me)) list.push(pub(m));
+      if (((m.from === me && m.to === w) || (m.from === w && m.to === me)) && !hiddenFor(m, me)) list.push(pub(m));
     }
     return json(res, 200, { messages: list.slice(-400) });
   }
@@ -671,6 +680,38 @@ async function handleApi(req, res, url) {
     } catch (e) {
       return json(res, 200, { gifs: [] });
     }
+  }
+
+  // ---- mesaj silme: scope "me" = sadece benden, "all" = herkesten (sadece gönderen)
+  if (route === '/api/delete' && method === 'POST') {
+    const b = await readBody(req);
+    const ids = new Set((Array.isArray(b.ids) ? b.ids : []).slice(0, 100).map(String));
+    const scope = b.scope === 'all' ? 'all' : 'me';
+    const done = {};
+    for (const m of db.messages) {
+      if (!ids.has(m.id) || (m.from !== me && m.to !== me)) continue;
+      const other = m.from === me ? m.to : m.from;
+      if (scope === 'all') {
+        if (m.from !== me || m.kind === 'call' || m.deleted) continue;
+        wipeFile(m);
+        m.deleted = true; m.text = ''; m.kind = 'deleted'; delete m.file;
+      } else {
+        m.hid = m.hid || [];
+        if (!m.hid.includes(me)) m.hid.push(me);
+      }
+      (done[other] = done[other] || []).push(m.id);
+    }
+    // iki taraf da sildiyse kaydı tamamen kaldır
+    db.messages = db.messages.filter((m) => {
+      if (m.hid && m.hid.includes(m.from) && m.hid.includes(m.to)) { wipeFile(m); return false; }
+      return true;
+    });
+    save();
+    for (const other of Object.keys(done)) {
+      pushTo(me, 'deleted', { ids: done[other], scope, with: other });
+      if (scope === 'all') pushTo(other, 'deleted', { ids: done[other], scope, with: me });
+    }
+    return json(res, 200, { ok: true, count: Object.values(done).reduce((n, a) => n + a.length, 0) });
   }
 
   if (route === '/api/read' && method === 'POST') {
