@@ -736,9 +736,10 @@ function toast(msg){
 }
 
 function hue(s){ var x = 0; for(var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return x; }
-var AV = {}, GROUPS = {}, NAMES = {};
+var AV = {}, GROUPS = {}, NAMES = {}, NICKS = {};
 function isG(k){ return typeof k === 'string' && k.indexOf('g:') === 0; }
-function nameOf(u){ if(NAMES[u]) return NAMES[u]; var c = chats && chats.get(u); return c ? c.name : u; }
+function shown(u, real){ return NICKS[u] || real; }
+function nameOf(u){ if(NICKS[u]) return NICKS[u]; if(NAMES[u]) return NAMES[u]; var c = chats && chats.get(u); return c ? c.name : u; }
 function avUrl(user){
   var v = AV[user]; if(!v) return '';
   return '/api/avatar/' + (isG(user) ? 'g_' + user.slice(2) : user) + '?v=' + v;
@@ -989,7 +990,7 @@ function enterApp(){
   return api('/api/me').then(function(r){
     me = r.user;
     store.set('lastUser', me.username);
-    chats.clear(); AV = {}; GROUPS = {}; NAMES = {};
+    chats.clear(); AV = {}; GROUPS = {}; NAMES = {}; NICKS = r.nicks || {};
     AV[me.username] = me.av || 0; NAMES[me.username] = me.name;
     r.chats.forEach(function(c){ ingestChat(c); chats.set(c.user, c); });
     $('auth').classList.add('hidden');
@@ -1168,7 +1169,7 @@ function buildPicker(exclude, sel, onChange){
     chats.forEach(function(c){
       if(isG(c.user) || exclude[c.user]) return;
       if(q && c.name.toLowerCase().indexOf(q) < 0 && c.user.indexOf(q) < 0) return;
-      seen[c.user] = 1; list.appendChild(row(c.user, c.name));
+      seen[c.user] = 1; list.appendChild(row(c.user, shown(c.user, c.name)));
     });
     if(q.length >= 3) results.forEach(function(u){ if(!seen[u.username] && !exclude[u.username]) list.appendChild(row(u.username, u.name)); });
     if(!list.firstChild) list.appendChild(h('p', {class:'note'}, q.length < 3 ? 'Sohbet ettiğin kişiler burada görünür. Yeni kişi için kullanıcı adını yaz.' : 'Kimse bulunamadı.'));
@@ -1230,7 +1231,7 @@ function openGroupInfo(gid){
     var sec = h('section', null, h('h4', null, 'Üyeler · ' + g.members.length));
     g.members.forEach(function(m){
       var row = h('div', {class:'acct'}, avatar(m.name, m.u, false),
-        h('div', {class:'grow'}, h('b', null, m.u === me.username ? m.name + ' (sen)' : m.name), h('small', null, '@' + m.u)));
+        h('div', {class:'grow'}, h('b', null, m.u === me.username ? m.name + ' (sen)' : shown(m.u, m.name)), h('small', null, '@' + m.u)));
       if(m.u === g.owner) row.appendChild(h('span', {class:'tag'}, 'Yönetici'));
       else if(owner) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Gruptan çıkar', onclick:function(){ upd({remove:[m.u]}).then(again); }}, ic('trash')));
       sec.appendChild(row);
@@ -1380,6 +1381,7 @@ function connect(){
   es.addEventListener('gdeleted', function(ev){ var p = JSON.parse(ev.data); onDeleted({ids:p.ids, scope:p.scope, with:'g:' + p.g}); });
   es.addEventListener('gtyping', function(ev){ var p = JSON.parse(ev.data); typingWho['g:' + p.g] = p.name; onTyping({from:'g:' + p.g}); });
   es.addEventListener('profile', function(ev){ onProfile(JSON.parse(ev.data)); });
+  es.addEventListener('nick', function(ev){ var p = JSON.parse(ev.data); if(p.nick) NICKS[p.user] = p.nick; else delete NICKS[p.user]; renderList(); if(current){ updateHeader(); renderMessages(); } });
   es.onerror = function(){
     // oturum geçersizse (sunucu sıfırlandı) bağlantı kendiliğinden yenilenmez: tekrar giriş yapıp bağlan
     if(es && es.readyState === 2) setTimeout(function(){ if(token) api('/api/me').then(function(){ connect(); }).catch(function(){}); }, 3000);
@@ -1628,7 +1630,7 @@ function renderList(){
   var q = $('search').value.trim().toLowerCase();
   var items = Array.from(chats.values()).filter(function(c){
     if(!c.last && c.user !== current) return false;
-    if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0) return true;
+    if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0 || (NICKS[c.user] || '').toLowerCase().indexOf(q) >= 0) return true;
     if(isG(c.user) && c.group) return c.group.members.some(function(m){ return m.name.toLowerCase().indexOf(q) >= 0 || m.u.indexOf(q) >= 0; });
     return false;
   }).sort(function(a, b){ return (b.last ? b.last.ts : 0) - (a.last ? a.last.ts : 0); });
@@ -1648,9 +1650,9 @@ function renderList(){
     }
     var row2 = h('div', {class:'row2'}, pv, c.unread ? h('span', {class:'badge'}, String(c.unread > 99 ? '99+' : c.unread)) : null);
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
-      avatar(c.name, c.user, c.online),
+      avatar(shown(c.user, c.name), c.user, c.online),
       h('div', {class:'mid'},
-        h('div', {class:'row1'}, h('div', {class:'nm', text:c.name}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
+        h('div', {class:'row1'}, h('div', {class:'nm', text:shown(c.user, c.name)}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
         row2));
     box.appendChild(el);
   });
@@ -1737,22 +1739,49 @@ function closeChat(fromPop){
 $('backBtn').onclick = function(){ closeChat(false); };
 window.addEventListener('popstate', function(){ if(current) closeChat(true); });
 
-function hdrClick(){ if(current && isG(current)) openGroupInfo(current.slice(2)); }
+
+function openContactInfo(user){
+  var c = chats.get(user); if(!c) return;
+  var real = c.name;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Kişi bilgisi'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    box.appendChild(h('div', {class:'acct cur'}, avatar(shown(user, real), user, c.online),
+      h('div', {class:'grow'}, h('b', null, real), h('small', null, '@' + user))));
+    box.appendChild(h('h4', null, 'Bu kişiye verdiğin isim'));
+    var inp = h('input', {type:'text', maxlength:'30', placeholder:real, value:NICKS[user] || '', style:'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px'});
+    box.appendChild(inp);
+    box.appendChild(h('small', {style:'display:block;margin:8px 2px 12px;opacity:.7'}, 'Bu isim sadece sende görünür. Karşı taraf kendi adını görmeye devam eder.'));
+    function save(v){
+      api('/api/nick', {body:{user:user, nick:v}}).then(function(r){
+        if(r.nick) NICKS[user] = r.nick; else delete NICKS[user];
+        renderList(); updateHeader(); renderMessages(); closeSheet();
+        toast(r.nick ? 'İsim değiştirildi.' : 'Gerçek isme dönüldü.');
+      }).catch(function(e){ toast(e.message); });
+    }
+    var go = h('button', {type:'button', class:'pbtn'}, ic('pencil'), 'Kaydet');
+    go.onclick = function(){ save(inp.value.trim()); };
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') go.onclick(); });
+    box.appendChild(go);
+    if(NICKS[user]) box.appendChild(h('button', {type:'button', class:'pbtn', style:'margin-top:8px;background:var(--panel2);color:var(--text)', onclick:function(){ save(''); }}, 'Gerçek isme dön'));
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 250);
+  });
+}
+function hdrClick(){ if(!current) return; if(isG(current)) openGroupInfo(current.slice(2)); else openContactInfo(current); }
 $('hName').parentNode.addEventListener('click', hdrClick);
 $('hAv').addEventListener('click', hdrClick);
 function updateHeader(){
   if(!current) return;
   var c = chats.get(current); if(!c) return;
-  clear($('hAv')); $('hAv').appendChild(avatar(c.name, c.user, c.online));
-  $('hName').textContent = c.name;
+  clear($('hAv')); $('hAv').appendChild(avatar(shown(c.user, c.name), c.user, c.online));
+  $('hName').textContent = shown(c.user, c.name);
   var s = $('hStat');
   var isT = typing.has(current), grp = isG(current);
   $('gSrchBtn').classList.toggle('hidden', !grp); $('vidBtn').title = grp ? 'Grup görüntülü arama' : 'Görüntülü ara'; $('audBtn').title = grp ? 'Grup sesli arama' : 'Sesli ara'; gUpdateBanner();
   var hdr = $('hName').parentNode;
-  hdr.style.cursor = grp ? 'pointer' : ''; $('hAv').style.cursor = grp ? 'pointer' : '';
+  hdr.style.cursor = 'pointer'; $('hAv').style.cursor = 'pointer';
   if(grp){
     var g = GROUPS[current.slice(2)];
-    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g ? g.members.slice().sort(function(a, b){ return (b.u === g.owner) - (a.u === g.owner); }).map(function(m){ return (m.u === me.username ? 'Sen' : m.name) + (m.u === g.owner ? ' (yönetici)' : ''); }).join(', ') : '');
+    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g ? g.members.slice().sort(function(a, b){ return (b.u === g.owner) - (a.u === g.owner); }).map(function(m){ return (m.u === me.username ? 'Sen' : shown(m.u, m.name)) + (m.u === g.owner ? ' (yönetici)' : ''); }).join(', ') : '');
     s.className = isT ? 'green' : '';
     return;
   }
@@ -2347,7 +2376,7 @@ function alertNew(chat, m){
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{
-      var n = new Notification(chat.name, {body:((isG(chat.user) ? nameOf(m.from) + ': ' : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
+      var n = new Notification(shown(chat.user, chat.name), {body:((isG(chat.user) ? nameOf(m.from) + ': ' : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
       n.onclick = function(){ window.focus(); openChat(chat.user); n.close(); };
     }catch(e){}
   }
@@ -2540,7 +2569,7 @@ function lockScreen(){
 }
 function unlockScreen(){ try{ if(wakeLock){ wakeLock.release(); wakeLock = null; } }catch(e){} }
 
-function peerName(user){ var c = chats.get(user); return c ? c.name : '@' + user; }
+function peerName(user){ var c = chats.get(user); return c ? shown(user, c.name) : (NICKS[user] || '@' + user); }
 
 function cbtn(cls, label, title, fn){
   return h('button', {type:'button', class:'cb ' + cls, title:title, 'aria-label':title, onclick:fn}, ICONS[label] ? ic(label) : label);

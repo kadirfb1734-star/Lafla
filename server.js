@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [] };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -37,6 +37,7 @@ function applyRaw(raw) {
   db.vapid = raw.vapid || null;
   db.groups = raw.groups || {};
   db.gmsgs = raw.gmsgs || [];
+  db.nicks = raw.nicks || {};
 }
 try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
 
@@ -723,7 +724,20 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0 }, chats: chatsFor(me) });
+    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0 }, chats: chatsFor(me), nicks: db.nicks[me] || {} });
+  }
+
+  if (route === '/api/nick' && method === 'POST') {
+    const b = await readBody(req);
+    const target = String(b.user || '').toLowerCase();
+    if (!db.users[target] || target === me) return fail(res, 400, 'Geçersiz kişi.');
+    const nick = cleanText(b.nick, 30);
+    if (!db.nicks[me]) db.nicks[me] = {};
+    if (nick) db.nicks[me][target] = nick; else delete db.nicks[me][target];
+    if (!Object.keys(db.nicks[me]).length) delete db.nicks[me];
+    save();
+    pushTo(me, 'nick', { user: target, nick: nick || '' });
+    return json(res, 200, { ok: true, nick: nick || '' });
   }
 
   if (route === '/api/user' && method === 'GET') {
