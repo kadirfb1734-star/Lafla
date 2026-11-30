@@ -25,6 +25,34 @@
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
   input,textarea{font:inherit;color:var(--text)}
   .hidden{display:none !important}
+  /* ---- v3: profil resmi + gruplar */
+  .avatar{overflow:visible}
+  .avatar .avimg{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--panel2)}
+  .avatar.grp .svg{font-size:1.25em;display:flex}
+  .sysmsg{align-self:center;max-width:86%;margin:8px auto;padding:4px 12px;border-radius:12px;background:var(--panel2);color:var(--muted);font-size:12.5px;text-align:center}
+  .b .snd{display:block;font-size:12.5px;font-weight:700;margin-bottom:2px}
+  .pbig{position:relative;width:96px;margin:6px auto 10px}
+  .pbig .avatar{width:96px;height:96px;font-size:40px}
+  .pcam{position:absolute;right:-4px;bottom:-2px;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 12px rgba(0,0,0,.3);border:2px solid var(--panel)}
+  .nrow{display:flex;gap:8px;margin:6px 0}
+  .nrow input{flex:1;min-width:0;padding:11px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:15px}
+  .nrow button{padding:0 16px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 12px;border-radius:16px;background:var(--acc);color:#fff;font-size:13.5px}
+  .chip button{color:#fff;display:flex;font-size:14px}
+  .picker input{width:100%;padding:11px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:15px;margin:4px 0 6px}
+  .plist{max-height:34dvh;overflow:auto}
+  .prow{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:14px;cursor:pointer}
+  .prow:hover,.prow.on{background:var(--panel2)}
+  .prow .grow{flex:1;min-width:0}.prow b,.prow small{display:block}.prow small{color:var(--muted);font-size:12.5px}
+  .pck{width:24px;color:var(--acc);font-size:20px;display:flex}
+  .pbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px;border-radius:16px;background:var(--acc);color:#fff;font-weight:700;font-size:15.5px;margin-top:10px}
+  .pbtn:disabled{opacity:.45}
+  .cropwrap{display:flex;flex-direction:column;align-items:center;gap:14px;padding:6px 0}
+  canvas.crop{width:260px;height:260px;border-radius:50%;touch-action:none;cursor:grab;background:var(--panel2);box-shadow:0 0 0 3px var(--acc)}
+  .cropwrap input[type=range]{width:240px;accent-color:var(--acc)}
+  .cropbtns{display:flex;gap:10px;width:100%}.cropbtns button{flex:1;padding:12px;border-radius:14px;background:var(--panel2);font-weight:600}
+
 
   /* ---------- giriş ---------- */
   #auth{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
@@ -477,6 +505,7 @@
     <div class="topbar">
       <div id="meAv"></div>
       <div class="grow"><b id="meName"></b><small id="meUser"></small></div>
+      <button class="ibtn" id="grpBtn" title="Yeni grup"></button>
       <button class="ibtn" id="themeBtn" title="Tema"></button>
       <button class="ibtn" id="setBtn" title="Ayarlar"></button>
       <button class="ibtn hidden" id="logoutBtn" title="Çıkış yap"></button>
@@ -632,9 +661,19 @@ function toast(msg){
 }
 
 function hue(s){ var x = 0; for(var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return x; }
+var AV = {}, GROUPS = {}, NAMES = {};
+function isG(k){ return typeof k === 'string' && k.indexOf('g:') === 0; }
+function nameOf(u){ if(NAMES[u]) return NAMES[u]; var c = chats && chats.get(u); return c ? c.name : u; }
+function avUrl(user){
+  var v = AV[user]; if(!v) return '';
+  return '/api/avatar/' + (isG(user) ? 'g_' + user.slice(2) : user) + '?v=' + v;
+}
 function avatar(name, user, online){
-  var hu = hue(user || name);
-  var a = h('div', {class:'avatar', style:'background:linear-gradient(140deg,hsl(' + hu + ',68%,56%),hsl(' + ((hu + 42) % 360) + ',66%,44%))'}, (name || '?').trim().charAt(0).toUpperCase() || '?');
+  var hu = hue(user || name), grp = isG(user);
+  var a = h('div', {class:'avatar' + (grp ? ' grp' : ''), style:'background:linear-gradient(140deg,hsl(' + hu + ',68%,56%),hsl(' + ((hu + 42) % 360) + ',66%,44%))'});
+  if(grp) a.appendChild(ic('users')); else a.appendChild(document.createTextNode((name || '?').trim().charAt(0).toUpperCase() || '?'));
+  var u = avUrl(user);
+  if(u){ var im = h('img', {class:'avimg', src:u, alt:'', draggable:'false'}); im.addEventListener('error', function(){ im.remove(); }); a.appendChild(im); }
   if(online) a.appendChild(h('span', {class:'dot'}));
   return a;
 }
@@ -655,6 +694,9 @@ var ICONS = {
   x:'<path d="M6 6l12 12M18 6L6 18"/>'
 };
 Object.assign(ICONS, {
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2A5 5 0 0 1 21 19"/>',
+  camera:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
+  pencil:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -859,7 +901,7 @@ function doLogout(silent){
   if(!silent && token){ api('/api/logout', {body:{}, noRedirect:true}).catch(function(){}); }
   token = null; store.del('token'); idbDel('token');
   if(es){ es.close(); es = null; }
-  chats.clear(); msgs.clear(); current = null; typing.clear();
+  chats.clear(); msgs.clear(); current = null; typing.clear(); AV = {}; GROUPS = {}; NAMES = {};
   document.title = 'Sohbet';
   showAuth();
   if(silent) toast('Oturum süresi doldu. Tekrar giriş yap.');
@@ -870,13 +912,12 @@ function enterApp(){
   return api('/api/me').then(function(r){
     me = r.user;
     store.set('lastUser', me.username);
-    chats.clear();
-    r.chats.forEach(function(c){ chats.set(c.user, c); });
+    chats.clear(); AV = {}; GROUPS = {}; NAMES = {};
+    AV[me.username] = me.av || 0; NAMES[me.username] = me.name;
+    r.chats.forEach(function(c){ ingestChat(c); chats.set(c.user, c); });
     $('auth').classList.add('hidden');
     $('app').classList.add('show');
-    clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, false));
-    $('meName').textContent = me.name;
-    $('meUser').textContent = '@' + me.username;
+    renderMe();
     renderList();
     showEmpty();
     idbPut('token', token);
@@ -924,6 +965,7 @@ function openSettings(){
   openSheet(function(box){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Ayarlar'), h('button', {type:'button', class:'ibtn', title:'Kapat', onclick:closeSheet}, ic('x'))));
 
+    openProfileSection(box);
     var sec = h('section', null, h('h4', null, 'Hesaplar'));
     sec.appendChild(h('div', {class:'acct cur'}, avatar(me.name, me.username, false),
       h('div', {class:'grow'}, h('b', null, me.name), h('small', null, '@' + me.username + ' · şu an bu hesaptasın')),
@@ -949,12 +991,202 @@ function openSettings(){
     snd.appendChild(toneChips(RING_TONES, sndPrefs.ring, function(k){ sndPrefs.ring = k; saveSnd(); var r = RING_TONES[k]; r.play(); }));
     box.appendChild(snd);
 
+    if(!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){
+      box.appendChild(h('section', null, h('h4', null, 'Ekran paylaşımı'), h('p', {class:'note'}, 'Bu tarayıcı telefondan ekran paylaşmayı desteklemiyor (Chrome, Samsung Internet ve Firefox Android bunu henüz sunmuyor). Ekran paylaşmak için bilgisayardaki tarayıcıyı ya da masaüstü uygulamasını kullan; izlemek her cihazda çalışır.')));
+    }
     var acc = h('section', null);
     acc.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){ closeSheet(); doLogout(false); }}, ic('logout'), 'Çıkış yap'));
     box.appendChild(acc);
   });
 }
 $('setBtn').onclick = openSettings;
+
+
+/* ================= profil fotoğrafı / gruplar ================= */
+function pickPhoto(cb){
+  var inp = h('input', {type:'file', accept:'image/*', style:'display:none'});
+  inp.addEventListener('change', function(){ var f = inp.files && inp.files[0]; inp.remove(); if(f) cb(f); });
+  document.body.appendChild(inp); inp.click();
+}
+function openCropper(file, title, onSave, onCancel){
+  var url = URL.createObjectURL(file), img = new Image();
+  img.onerror = function(){ URL.revokeObjectURL(url); toast('Bu dosya fotoğraf olarak açılamadı.'); if(onCancel) onCancel(); };
+  img.onload = function(){
+    var S = 260, base = Math.max(S / img.width, S / img.height), zoom = 1, ox = 0, oy = 0;
+    var cv = h('canvas', {class:'crop', width:String(S), height:String(S)});
+    var ctx = cv.getContext('2d');
+    function sc(){ return base * zoom; }
+    function clamp(){ ox = Math.min(0, Math.max(S - img.width * sc(), ox)); oy = Math.min(0, Math.max(S - img.height * sc(), oy)); }
+    function draw(){ clamp(); ctx.clearRect(0, 0, S, S); ctx.drawImage(img, ox, oy, img.width * sc(), img.height * sc()); }
+    ox = (S - img.width * sc()) / 2; oy = (S - img.height * sc()) / 2; draw();
+    var drag = null;
+    cv.addEventListener('pointerdown', function(e){ drag = {x:e.clientX, y:e.clientY, ox:ox, oy:oy}; try{ cv.setPointerCapture(e.pointerId); }catch(x){} cv.style.cursor = 'grabbing'; });
+    cv.addEventListener('pointermove', function(e){ if(!drag) return; ox = drag.ox + (e.clientX - drag.x); oy = drag.oy + (e.clientY - drag.y); draw(); });
+    ['pointerup', 'pointercancel'].forEach(function(ev){ cv.addEventListener(ev, function(){ drag = null; cv.style.cursor = 'grab'; }); });
+    var zr = h('input', {type:'range', min:'1', max:'4', step:'0.02', value:'1'});
+    zr.addEventListener('input', function(){
+      var cx = (S / 2 - ox) / sc(), cy = (S / 2 - oy) / sc();
+      zoom = parseFloat(zr.value) || 1;
+      ox = S / 2 - cx * sc(); oy = S / 2 - cy * sc(); draw();
+    });
+    var save = h('button', {type:'button', class:'pbtn', onclick:function(){
+      save.disabled = true; save.textContent = 'Kaydediliyor...';
+      var out = document.createElement('canvas'); out.width = out.height = 320;
+      var o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, 320, 320);
+      o.drawImage(img, -ox / sc(), -oy / sc(), S / sc(), S / sc(), 0, 0, 320, 320);
+      out.toBlob(function(b){ URL.revokeObjectURL(url); if(!b){ toast('Fotoğraf hazırlanamadı.'); return; } onSave(b); }, 'image/jpeg', 0.88);
+    }}, 'Kaydet');
+    openSheet(function(box){
+      box.appendChild(h('div', {class:'sh-head'}, h('b', null, title), h('button', {type:'button', class:'ibtn', onclick:function(){ URL.revokeObjectURL(url); closeSheet(); if(onCancel) onCancel(); }}, ic('x'))));
+      box.appendChild(h('div', {class:'cropwrap'}, cv, h('div', {class:'vrow'}, ic('image'), zr), h('p', {class:'note'}, 'Sürükleyerek konumlandır, çubukla yakınlaştır.'), save));
+    });
+  };
+  img.src = url;
+}
+function sendAvatar(blob, gid){
+  return fetch('/api/avatar' + (gid ? '?g=' + gid : ''), {method:'POST', headers:{'Authorization':'Bearer ' + token, 'Content-Type':'image/jpeg'}, body:blob})
+    .then(function(r){ return r.json().catch(function(){ return null; }).then(function(d){ if(!r.ok) throw new Error((d && d.error) || 'Fotoğraf yüklenemedi.'); return d; }); });
+}
+function clearAvatar(gid){
+  return fetch('/api/avatar' + (gid ? '?g=' + gid : ''), {method:'DELETE', headers:{'Authorization':'Bearer ' + token}})
+    .then(function(r){ return r.json().catch(function(){ return null; }).then(function(d){ if(!r.ok) throw new Error((d && d.error) || 'Silinemedi.'); return d; }); });
+}
+// kişi / grup için ortak "fotoğraf + isim" bölümü
+function photoSection(key, name, editable, afterPhoto, saveName){
+  var gid = isG(key) ? key.slice(2) : null;
+  var wrap = h('section', null);
+  var big = h('div', {class:'pbig'}, avatar(name, key, false));
+  big.appendChild(h('button', {type:'button', class:'pcam', title:'Fotoğrafı değiştir', onclick:function(){
+    pickPhoto(function(f){
+      openCropper(f, gid ? 'Grup fotoğrafı' : 'Profil fotoğrafı', function(blob){
+        sendAvatar(blob, gid).then(function(r){ AV[key] = r.av; toast('Fotoğraf güncellendi.'); renderList(); if(current) updateHeader(); if(!gid) renderMe(); afterPhoto(); })
+          .catch(function(e){ toast(e.message); afterPhoto(); });
+      }, afterPhoto);
+    });
+  }}, ic('camera')));
+  wrap.appendChild(big);
+  if(AV[key]) wrap.appendChild(h('button', {type:'button', class:'rowbtn', style:'justify-content:center', onclick:function(){
+    clearAvatar(gid).then(function(){ AV[key] = 0; toast('Fotoğraf kaldırıldı.'); renderList(); if(current) updateHeader(); if(!gid) renderMe(); afterPhoto(); }).catch(function(e){ toast(e.message); });
+  }}, ic('trash'), 'Fotoğrafı kaldır'));
+  var inp = h('input', {type:'text', value:name, maxlength:gid ? '40' : '30', placeholder:gid ? 'Grup adı' : 'Görünen isim'});
+  var go = h('button', {type:'button', onclick:function(){ var v = inp.value.trim(); if(v && v !== name) saveName(v); }}, 'Kaydet');
+  wrap.appendChild(h('div', {class:'nrow'}, inp, go));
+  return wrap;
+}
+function buildPicker(exclude, sel, onChange){
+  var wrap = h('div', {class:'picker'});
+  var inp = h('input', {type:'text', placeholder:'Kişi ara (kullanıcı adı)', autocomplete:'off', autocapitalize:'off'});
+  var list = h('div', {class:'plist'});
+  var results = [], timer = null;
+  function row(u, name){
+    var on = !!sel[u];
+    return h('div', {class:'prow' + (on ? ' on' : ''), onclick:function(){ if(sel[u]) delete sel[u]; else sel[u] = name; onChange(); draw(); }},
+      avatar(name, u, false), h('div', {class:'grow'}, h('b', null, name), h('small', null, '@' + u)), h('span', {class:'pck'}, on ? ic('check') : null));
+  }
+  function draw(){
+    clear(list);
+    var q = inp.value.trim().toLowerCase(), seen = {};
+    chats.forEach(function(c){
+      if(isG(c.user) || exclude[c.user]) return;
+      if(q && c.name.toLowerCase().indexOf(q) < 0 && c.user.indexOf(q) < 0) return;
+      seen[c.user] = 1; list.appendChild(row(c.user, c.name));
+    });
+    if(q.length >= 3) results.forEach(function(u){ if(!seen[u.username] && !exclude[u.username]) list.appendChild(row(u.username, u.name)); });
+    if(!list.firstChild) list.appendChild(h('p', {class:'note'}, q.length < 3 ? 'Sohbet ettiğin kişiler burada görünür. Yeni kişi için kullanıcı adını yaz.' : 'Kimse bulunamadı.'));
+  }
+  inp.addEventListener('input', function(){
+    draw(); clearTimeout(timer);
+    var q = inp.value.trim().toLowerCase();
+    if(q.length < 3){ results = []; return; }
+    timer = setTimeout(function(){ api('/api/search?q=' + encodeURIComponent(q)).then(function(r){ if(inp.value.trim().toLowerCase() === q){ results = r.users; draw(); } }).catch(function(){}); }, 250);
+  });
+  wrap.appendChild(inp); wrap.appendChild(list); draw();
+  return wrap;
+}
+function chipsFor(sel, onChange){
+  var box = h('div', {class:'chips'});
+  box.update = function(){
+    clear(box);
+    Object.keys(sel).forEach(function(u){
+      box.appendChild(h('span', {class:'chip'}, sel[u], h('button', {type:'button', title:'Çıkar', onclick:function(){ delete sel[u]; onChange(); }}, ic('x'))));
+    });
+  };
+  return box;
+}
+function openGroupCreate(){
+  var sel = {};
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Yeni grup'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var name = h('input', {type:'text', maxlength:'40', placeholder:'Grup adı', style:'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px'});
+    var go = h('button', {type:'button', class:'pbtn', disabled:'disabled'}, ic('users'), 'Grubu oluştur');
+    var chipsEl;
+    function changed(){ chipsEl.update(); if(Object.keys(sel).length) go.removeAttribute('disabled'); else go.setAttribute('disabled', 'disabled'); }
+    chipsEl = chipsFor(sel, function(){ changed(); picker.parentNode.replaceChild(picker = buildPicker({}, sel, changed), picker); });
+    var picker = buildPicker({}, sel, changed);
+    box.appendChild(name); box.appendChild(h('h4', null, 'Üyeler')); box.appendChild(chipsEl); box.appendChild(picker); box.appendChild(go);
+    go.onclick = function(){
+      var members = Object.keys(sel);
+      var gname = name.value.trim() || members.map(function(u){ return sel[u]; }).slice(0, 3).join(', ');
+      go.disabled = true;
+      api('/api/group/create', {body:{name:gname, members:members}}).then(function(r){
+        applyGroup(r.group); closeSheet(); openChat('g:' + r.group.g);
+      }).catch(function(e){ go.disabled = false; toast(e.message); });
+    };
+  });
+}
+$('grpBtn').onclick = openGroupCreate;
+function openGroupInfo(gid){
+  var g = GROUPS[gid]; if(!g) return;
+  var key = 'g:' + gid, owner = g.owner === me.username;
+  function again(){ if(GROUPS[gid]) openGroupInfo(gid); else closeSheet(); }
+  function upd(body){
+    body.g = gid;
+    return api('/api/group/update', {body:body}).then(function(r){ if(r.group) applyGroup(r.group); return r; }).catch(function(e){ toast(e.message); });
+  }
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Grup bilgisi'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    box.appendChild(photoSection(key, g.name, true, again, function(v){ upd({name:v}).then(function(){ toast('Grup adı güncellendi.'); again(); }); }));
+    var sec = h('section', null, h('h4', null, 'Üyeler · ' + g.members.length));
+    g.members.forEach(function(m){
+      var row = h('div', {class:'acct'}, avatar(m.name, m.u, false),
+        h('div', {class:'grow'}, h('b', null, m.u === me.username ? m.name + ' (sen)' : m.name), h('small', null, '@' + m.u)));
+      if(m.u === g.owner) row.appendChild(h('span', {class:'tag'}, 'Yönetici'));
+      else if(owner) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Gruptan çıkar', onclick:function(){ upd({remove:[m.u]}).then(again); }}, ic('trash')));
+      sec.appendChild(row);
+    });
+    if(g.members.length < 30) sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openAddMembers(gid); }}, ic('userplus'), 'Üye ekle'));
+    box.appendChild(sec);
+    box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('Gruptan ayrılmak istediğine emin misin?')) return;
+      api('/api/group/update', {body:{g:gid, leave:true}}).then(function(){ closeSheet(); dropGroup(gid); }).catch(function(e){ toast(e.message); });
+    }}, ic('logout'), 'Gruptan ayrıl'));
+  });
+}
+function openAddMembers(gid){
+  var g = GROUPS[gid]; if(!g) return;
+  var sel = {}, exclude = {};
+  g.members.forEach(function(m){ exclude[m.u] = 1; });
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Üye ekle'), h('button', {type:'button', class:'ibtn', onclick:function(){ openGroupInfo(gid); }}, ic('x'))));
+    var go = h('button', {type:'button', class:'pbtn', disabled:'disabled'}, ic('userplus'), 'Ekle');
+    var chipsEl, picker;
+    function changed(){ chipsEl.update(); if(Object.keys(sel).length) go.removeAttribute('disabled'); else go.setAttribute('disabled', 'disabled'); }
+    chipsEl = chipsFor(sel, function(){ changed(); picker.parentNode.replaceChild(picker = buildPicker(exclude, sel, changed), picker); });
+    picker = buildPicker(exclude, sel, changed);
+    box.appendChild(chipsEl); box.appendChild(picker); box.appendChild(go);
+    go.onclick = function(){
+      go.disabled = true;
+      api('/api/group/update', {body:{g:gid, add:Object.keys(sel)}}).then(function(r){ if(r.group) applyGroup(r.group); openGroupInfo(gid); }).catch(function(e){ go.disabled = false; toast(e.message); });
+    };
+  });
+}
+function openProfileSection(box){
+  var sec = photoSection(me.username, me.name, true, openSettings, function(v){
+    api('/api/profile', {body:{name:v}}).then(function(){ me.name = v; NAMES[me.username] = v; renderMe(); toast('İsim güncellendi.'); openSettings(); }).catch(function(e){ toast(e.message); });
+  });
+  sec.insertBefore(h('h4', null, 'Profil'), sec.firstChild);
+  box.appendChild(sec);
+}
 
 /* ================= canlı bağlantı (SSE) ================= */
 function reportVis(){
@@ -977,6 +1209,12 @@ function connect(){
   es.addEventListener('readsync', function(ev){ onReadSync(JSON.parse(ev.data)); });
   es.addEventListener('signal', function(ev){ onSignal(JSON.parse(ev.data)); });
   es.addEventListener('deleted', function(ev){ onDeleted(JSON.parse(ev.data)); });
+  es.addEventListener('gmsg', function(ev){ onGMsg(JSON.parse(ev.data)); });
+  es.addEventListener('group', function(ev){ onGroupEvt(JSON.parse(ev.data)); });
+  es.addEventListener('gread', function(ev){ onGRead(JSON.parse(ev.data)); });
+  es.addEventListener('gdeleted', function(ev){ var p = JSON.parse(ev.data); onDeleted({ids:p.ids, scope:p.scope, with:'g:' + p.g}); });
+  es.addEventListener('gtyping', function(ev){ var p = JSON.parse(ev.data); typingWho['g:' + p.g] = p.name; onTyping({from:'g:' + p.g}); });
+  es.addEventListener('profile', function(ev){ onProfile(JSON.parse(ev.data)); });
   es.onerror = function(){
     // oturum geçersizse (sunucu sıfırlandı) bağlantı kendiliğinden yenilenmez: tekrar giriş yapıp bağlan
     if(es && es.readyState === 2) setTimeout(function(){ if(token) api('/api/me').then(function(){ connect(); }).catch(function(){}); }, 3000);
@@ -986,7 +1224,7 @@ function connect(){
 function refreshAll(){
   api('/api/me').then(function(r){
     var fresh = new Map();
-    r.chats.forEach(function(c){ fresh.set(c.user, c); });
+    r.chats.forEach(function(c){ ingestChat(c); fresh.set(c.user, c); });
     chats = fresh;
     renderList();
     if(current){ loadHistory(current); updateHeader(); }
@@ -994,13 +1232,95 @@ function refreshAll(){
 }
 
 /* ================= sohbet verisi ================= */
+window.__app = {av:function(){ return AV; }, groups:function(){ return GROUPS; }, names:function(){ return NAMES; }, msgs:function(){ return msgs; }, cur:function(){ return current; }};
+function renderMe(){
+  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, false));
+  $('meName').textContent = me.name;
+  $('meUser').textContent = '@' + me.username;
+}
+$('meAv').style.cursor = 'pointer';
+$('meAv').onclick = function(){ openSettings(); };
+function ingestGroup(g){
+  GROUPS[g.g] = g;
+  AV['g:' + g.g] = g.av || 0;
+  g.members.forEach(function(m){ NAMES[m.u] = m.name; AV[m.u] = m.av || 0; });
+}
+function gm(m){
+  m.to = 'g:' + m.g;
+  if(m.kind !== 'sys' && m.from === me.username && m.status !== 'pending' && m.status !== 'failed') m.status = (m.rb || 0) > 0 ? 'read' : 'sent';
+  return m;
+}
+function ingestChat(c){
+  AV[c.user] = c.av || 0;
+  if(c.group){ ingestGroup(c.group); if(c.last) c.last = gm(c.last); }
+  else NAMES[c.user] = c.name;
+}
+function keyOf(m){ return isG(m.to) ? m.to : (m.from === me.username ? m.to : m.from); }
+function applyGroup(g){
+  ingestGroup(g);
+  var key = 'g:' + g.g, c = chats.get(key);
+  if(!c){ c = {user:key, name:g.name, online:false, lastSeen:0, last:null, unread:0}; chats.set(key, c); }
+  c.name = g.name; c.av = g.av; c.group = g;
+  renderList();
+  if(current === key){ updateHeader(); renderMessages(); }
+}
+function dropGroup(id){
+  var key = 'g:' + id;
+  chats.delete(key); msgs.delete(key); delete GROUPS[id]; typing.delete(key);
+  if(current === key) closeChat(false);
+  renderList(); updateTitle();
+}
+function onGroupEvt(p){
+  if(p.removed) dropGroup(p.removed);
+  else if(p.group) applyGroup(p.group);
+}
+function onGMsg(p){
+  var m = gm(p.msg), key = 'g:' + m.g, mine = m.from === me.username;
+  var chat = chats.get(key);
+  if(!chat){ refreshAll(); return; }
+  if(p.name) NAMES[m.from] = p.name;
+  var arr = msgs.get(key);
+  if(arr){
+    var mineLocal = null;
+    for(var i = 0; i < arr.length; i++){ if(m.cid && arr[i].cid === m.cid && arr[i].uploading){ mineLocal = arr[i]; break; } }
+    if(!mineLocal) upsert(arr, m);
+  }
+  if(!chat.last || m.ts >= chat.last.ts) chat.last = m;
+  if(!mine && m.kind !== 'sys'){
+    typing.delete(key);
+    if(current === key && !document.hidden) markRead(key);
+    else { chat.unread++; alertNew(chat, m); }
+  }
+  renderList();
+  if(current === key){ renderMessages(); updateHeader(); }
+  updateTitle();
+}
+function onGRead(p){
+  var key = 'g:' + p.g, arr = msgs.get(key), chat = chats.get(key);
+  p.ids.forEach(function(id){
+    if(arr) for(var i = 0; i < arr.length; i++) if(arr[i].id === id){ arr[i].rb = (arr[i].rb || 0) + 1; gm(arr[i]); }
+    if(chat && chat.last && chat.last.id === id && chat.last !== (arr && arr.filter(function(x){ return x.id === id; })[0])){ chat.last.rb = (chat.last.rb || 0) + 1; gm(chat.last); }
+  });
+  renderList(); if(current === key) renderMessages();
+}
+var typingWho = {};
+function onProfile(p){
+  AV[p.user] = p.av || 0; NAMES[p.user] = p.name;
+  if(p.user === me.username){ me.name = p.name; me.av = p.av; renderMe(); }
+  var c = chats.get(p.user); if(c){ c.name = p.name; c.av = p.av; }
+  for(var gid in GROUPS){ GROUPS[gid].members.forEach(function(m){ if(m.u === p.user){ m.name = p.name; m.av = p.av; } }); }
+  renderList();
+  if(current){ updateHeader(); renderMessages(); }
+}
+
 function upsert(arr, m){
   var i = -1;
   for(var k = 0; k < arr.length; k++){
     if(arr[k].id === m.id || (m.cid && arr[k].cid === m.cid)){ i = k; break; }
   }
   if(i >= 0){
-    for(var key in m) arr[i][key] = m[key];
+    for(var key in m){ if(key === 'rb' && (arr[i].rb || 0) > (m.rb || 0)) continue; arr[i][key] = m[key]; }
+    if(isG(arr[i].to)) gm(arr[i]);
   } else {
     arr.push(m);
     arr.sort(function(a, b){ return a.ts - b.ts; });
@@ -1010,6 +1330,7 @@ var RANK = {failed:-1, pending:0, sent:1, delivered:2, read:3};
 
 function previewText(m){
   if(m.kind === 'deleted') return 'Bu mesaj silindi';
+  if(m.kind === 'sys') return m.text;
   if(m.kind === 'call') return '📞 ' + m.text;
   if(m.file){
     var p;
@@ -1028,8 +1349,9 @@ function ensureChat(user, name){
   if(c) return c;
   c = {user: user, name: name || user, online: false, lastSeen: 0, last: null, unread: 0};
   chats.set(user, c);
+  if(isG(user)){ refreshAll(); return c; }
   api('/api/user?u=' + encodeURIComponent(user)).then(function(u){
-    c.name = u.name; c.online = u.online; c.lastSeen = u.lastSeen;
+    c.name = u.name; c.online = u.online; c.lastSeen = u.lastSeen; c.av = u.av; AV[user] = u.av || 0; NAMES[user] = u.name;
     renderList(); if(current === user) updateHeader();
   }).catch(function(){});
   return c;
@@ -1105,12 +1427,14 @@ function onReadSync(p){
 function markRead(user){
   var c = chats.get(user);
   if(c) c.unread = 0;
-  api('/api/read', {body:{with:user}}).catch(function(){});
+  api(isG(user) ? '/api/gread' : '/api/read', {body:isG(user) ? {g:user.slice(2)} : {with:user}}).catch(function(){});
   updateTitle();
 }
 
 function loadHistory(user){
-  return api('/api/history?with=' + encodeURIComponent(user)).then(function(r){
+  var gk = isG(user);
+  return api(gk ? '/api/ghistory?g=' + user.slice(2) : '/api/history?with=' + encodeURIComponent(user)).then(function(r){
+    if(gk){ ingestGroup(r.group); r.messages = r.messages.map(gm); var gc = chats.get(user); if(gc){ gc.name = r.group.name; gc.group = r.group; } }
     var arr = msgs.get(user) || [];
     var pending = arr.filter(function(m){ return m.status === 'pending' || m.status === 'failed'; });
     var merged = r.messages.slice();
@@ -1145,11 +1469,13 @@ function renderList(){
   items.forEach(function(c){
     var isTyping = typing.has(c.user);
     var pv = h('div', {class:'pv' + (isTyping ? ' typing' : '')});
-    if(isTyping){ pv.textContent = 'yazıyor...'; }
+    if(isTyping){ pv.textContent = (isG(c.user) ? (typingWho[c.user] || 'Biri') + ' ' : '') + 'yazıyor...'; }
     else if(c.last){
-      if(c.last.from === me.username && c.last.kind !== 'call'){
+      if(c.last.from === me.username && c.last.kind !== 'call' && c.last.kind !== 'sys'){
         pv.appendChild(tickNode(c.last.status));
         pv.appendChild(document.createTextNode(' '));
+      } else if(isG(c.user) && c.last.kind !== 'sys' && c.last.from !== me.username){
+        pv.appendChild(document.createTextNode(nameOf(c.last.from) + ': '));
       }
       pv.appendChild(document.createTextNode(previewText(c.last).replace(/\n/g, ' ')));
     }
@@ -1223,9 +1549,9 @@ function openChat(user){
   renderList();
   closePanels();
   loadHistory(user).then(function(){ if(current === user && !document.hidden) markRead(user); });
-  api('/api/user?u=' + encodeURIComponent(user)).then(function(u){
+  if(!isG(user)) api('/api/user?u=' + encodeURIComponent(user)).then(function(u){
     var cc = chats.get(user); if(!cc) return;
-    cc.online = u.online; cc.lastSeen = u.lastSeen; cc.name = u.name;
+    cc.online = u.online; cc.lastSeen = u.lastSeen; cc.name = u.name; cc.av = u.av; AV[user] = u.av || 0;
     if(current === user) updateHeader();
     renderList();
   }).catch(function(){});
@@ -1244,13 +1570,25 @@ function closeChat(fromPop){
 $('backBtn').onclick = function(){ closeChat(false); };
 window.addEventListener('popstate', function(){ if(current) closeChat(true); });
 
+function hdrClick(){ if(current && isG(current)) openGroupInfo(current.slice(2)); }
+$('hName').parentNode.addEventListener('click', hdrClick);
+$('hAv').addEventListener('click', hdrClick);
 function updateHeader(){
   if(!current) return;
   var c = chats.get(current); if(!c) return;
   clear($('hAv')); $('hAv').appendChild(avatar(c.name, c.user, c.online));
   $('hName').textContent = c.name;
   var s = $('hStat');
-  var isT = typing.has(current);
+  var isT = typing.has(current), grp = isG(current);
+  $('vidBtn').classList.toggle('hidden', grp); $('audBtn').classList.toggle('hidden', grp);
+  var hdr = $('hName').parentNode;
+  hdr.style.cursor = grp ? 'pointer' : ''; $('hAv').style.cursor = grp ? 'pointer' : '';
+  if(grp){
+    var g = GROUPS[current.slice(2)];
+    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g ? g.members.map(function(m){ return m.u === me.username ? 'Sen' : m.name; }).join(', ') : '');
+    s.className = isT ? 'green' : '';
+    return;
+  }
   s.textContent = isT ? 'yazıyor...' : c.online ? 'çevrimiçi' : seenText(c.lastSeen);
   s.className = (isT || c.online) ? 'green' : '';
 }
@@ -1314,7 +1652,8 @@ function showMsgMenu(m, x, y){
   if(pending) item('trash', 'Sil', 'danger', function(){ removeLocal(m); });
   else {
     item('trash', 'Benden sil', '', function(){ deleteMsg(m, 'me'); });
-    if(mine && m.kind !== 'call' && m.kind !== 'deleted') item('ban', 'Herkesten sil', 'danger', function(){ deleteMsg(m, 'all'); });
+    var gOwner = isG(m.to) && GROUPS[m.to.slice(2)] && GROUPS[m.to.slice(2)].owner === me.username;
+    if((mine || gOwner) && m.kind !== 'call' && m.kind !== 'deleted' && m.kind !== 'sys') item('ban', 'Herkesten sil', 'danger', function(){ deleteMsg(m, 'all'); });
   }
   document.body.appendChild(box);
   var w = box.offsetWidth, hh = box.offsetHeight;
@@ -1341,15 +1680,15 @@ function attachMenu(el, m){
   el.appendChild(btn);
 }
 function removeLocal(m){
-  var other = m.from === me.username ? m.to : m.from;
+  var other = keyOf(m);
   var arr = msgs.get(other);
   if(arr){ var i = arr.indexOf(m); if(i >= 0) arr.splice(i, 1); }
   var c = chats.get(other); if(c && c.last === m) c.last = arr && arr.length ? arr[arr.length - 1] : null;
   renderList(); if(current === other) renderMessages();
 }
 function deleteMsg(m, scope){
-  var other = m.from === me.username ? m.to : m.from;
-  api('/api/delete', {body:{ids:[m.id], scope:scope}}).then(function(){
+  var other = keyOf(m);
+  api(isG(other) ? '/api/gdelete' : '/api/delete', {body:isG(other) ? {g:other.slice(2), ids:[m.id], scope:scope} : {ids:[m.id], scope:scope}}).then(function(){
     onDeleted({ids:[m.id], scope:scope, with:other});
     toast(scope === 'all' ? 'Herkesten silindi.' : 'Senden silindi.');
   }).catch(function(e){ toast(e.message || 'Silinemedi.'); });
@@ -1375,6 +1714,7 @@ function onDeleted(p){
 }
 
 function bubble(m){
+  if(m.kind === 'sys') return h('div', {class:'sysmsg', text:m.text});
   if(m.kind === 'call'){
     var cm = h('div', {class:'callmsg'}, '📞 ' + m.text + ' · ' + hm(m.ts));
     attachMenu(cm, m);
@@ -1387,6 +1727,7 @@ function bubble(m){
     return db2;
   }
   var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')});
+  if(isG(m.to) && !out){ var hs = hue(m.from); b.appendChild(h('span', {class:'snd', style:'color:hsl(' + hs + ',70%,62%)', text:nameOf(m.from)})); }
   if(m.file) b.appendChild(mediaNode(m));
   if(m.text){
     var t = h('span', {class:'t'}); t.appendChild(linkify(m.text));
@@ -1427,10 +1768,11 @@ function renderMessages(forceBottom){
     if(d !== lastDay){ box.appendChild(h('div', {class:'day', text:dayLabel(m.ts)})); lastDay = d; }
     var el = bubble(m);
     box.appendChild(el);
-    if(m.from === me.username && m.kind !== 'call' && m.kind !== 'deleted'){ lastOutEl = el; lastOutM = m; }
+    if(m.from === me.username && m.kind !== 'call' && m.kind !== 'deleted' && m.kind !== 'sys'){ lastOutEl = el; lastOutM = m; }
   });
   if(lastOutEl && lastOutM && lastOutM.status !== 'pending' && lastOutM.status !== 'failed'){
     var lbl = {sent:'Gönderildi', delivered:'İletildi', read:'Görüldü'}[lastOutM.status];
+    if(lbl && isG(current) && lastOutM.status === 'read'){ var gg = GROUPS[current.slice(2)]; lbl += ' · ' + lastOutM.rb + '/' + (gg ? gg.members.length - 1 : '?'); }
     if(lbl) lastOutEl.insertAdjacentElement('afterend', h('div', {class:'seen' + (lastOutM.status === 'read' ? ' read' : '')}, ic(lastOutM.status === 'sent' ? 'check1' : 'check2'), lbl));
   }
   var lastEl = box.lastElementChild;
@@ -1469,12 +1811,14 @@ function addLocal(to, m){
   if(current === to) renderMessages(true);
 }
 function postMessage(m){
-  var body = {to:m.to, text:m.text, kind:m.kind, cid:m.cid};
+  var g = isG(m.to);
+  var body = g ? {g:m.to.slice(2), text:m.text, cid:m.cid} : {to:m.to, text:m.text, kind:m.kind, cid:m.cid};
   if(m.file && m.file.url) body.gif = {url:m.file.url, w:m.file.w, h:m.file.h};
-  api('/api/send', {body:body}).then(function(r){
+  api(g ? '/api/gsend' : '/api/send', {body:body}).then(function(r){
+    var rm = g ? gm(r.msg) : r.msg;
     var arr = msgs.get(m.to) || [];
-    upsert(arr, r.msg);
-    var c = chats.get(m.to); if(c && (!c.last || r.msg.ts >= c.last.ts)) c.last = r.msg;
+    upsert(arr, rm);
+    var c = chats.get(m.to); if(c && (!c.last || rm.ts >= c.last.ts)) c.last = rm;
     renderList();
     if(current === m.to) renderMessages();
   }).catch(function(err){
@@ -1504,7 +1848,7 @@ $('text').addEventListener('input', function(){
   var now = Date.now();
   if(current && now - lastTypingSent > 2500 && $('text').value){
     lastTypingSent = now;
-    api('/api/typing', {body:{to:current}}).catch(function(){});
+    api(isG(current) ? '/api/gtyping' : '/api/typing', {body:isG(current) ? {g:current.slice(2)} : {to:current}}).catch(function(){});
   }
 });
 $('text').addEventListener('keydown', function(e){
@@ -1654,7 +1998,7 @@ function startUpload(m){
   var file = m._file, meta = m._meta || {};
   m.status = 'pending'; m.progress = 0; m.uploading = true;
   if(current === m.to) renderMessages();
-  var q = '?to=' + encodeURIComponent(m.to) + '&cid=' + encodeURIComponent(m.cid) +
+  var q = (isG(m.to) ? '?g=' + m.to.slice(2) : '?to=' + encodeURIComponent(m.to)) + '&cid=' + encodeURIComponent(m.cid) +
     '&name=' + encodeURIComponent(m.file.name) + '&caption=' + encodeURIComponent(m.text || '') +
     (meta.w ? '&w=' + meta.w : '') + (meta.h ? '&h=' + meta.h : '') + (meta.dur ? '&dur=' + meta.dur : '');
   var xhr = new XMLHttpRequest();
@@ -1678,6 +2022,7 @@ function startUpload(m){
     var data = null; try{ data = JSON.parse(xhr.responseText); }catch(e){}
     if(xhr.status !== 200 || !data || !data.msg){ failed((data && data.error) || 'Dosya gönderilemedi.'); return; }
     var oldLocal = m.file.local;
+    if(isG(m.to)) gm(data.msg);
     var arr = msgs.get(m.to) || [];
     m.uploading = false; delete m._file; delete m._meta;
     upsert(arr, data.msg);
@@ -1835,7 +2180,7 @@ function alertNew(chat, m){
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{
-      var n = new Notification(chat.name, {body:previewText(m).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
+      var n = new Notification(chat.name, {body:((isG(chat.user) ? nameOf(m.from) + ': ' : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
       n.onclick = function(){ window.focus(); openChat(chat.user); n.close(); };
     }catch(e){}
   }
@@ -3188,7 +3533,7 @@ $('sndIcon').addEventListener('click', function(){
 /* ================= başlangıç ================= */
 themeIcon(); $('setBtn').appendChild(ic('gear')); $('logoutBtn').appendChild(ic('logout'));
 function setIcon(id, name){ var e = $(id); if(!e) return; clear(e); e.appendChild(ic(name)); }
-setIcon('backBtn', 'back'); setIcon('vidBtn', 'video'); setIcon('audBtn', 'phone'); setIcon('emojiBtn', 'smile'); setIcon('attachBtn', 'clip');
+setIcon('grpBtn', 'users'); setIcon('backBtn', 'back'); setIcon('vidBtn', 'video'); setIcon('audBtn', 'phone'); setIcon('emojiBtn', 'smile'); setIcon('attachBtn', 'clip');
 setIcon('recCancel', 'trash'); setIcon('recSend', 'send'); setIcon('lbClose', 'x'); setIcon('lbDl', 'download');
 [['pickMedia', 'image'], ['pickFile', 'file'], ['pickGif', 'smile']].forEach(function(x){ var b = $(x[0]); var i = b && b.querySelector('.ic'); if(i){ clear(i); i.appendChild(ic(x[1])); } });
 (function(){ var big = $('empty').querySelector('.big'); if(big){ clear(big); big.appendChild(ic('chat')); } })();

@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [] };
 try {
   const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   db.users = raw.users || {};
@@ -36,6 +36,8 @@ try {
   db.files = raw.files || {};
   db.push = raw.push || {};
   db.vapid = raw.vapid || null;
+  db.groups = raw.groups || {};
+  db.gmsgs = raw.gmsgs || [];
 } catch (e) { /* ilk çalıştırma */ }
 
 let saveTimer = null;
@@ -205,6 +207,78 @@ function wipeFile(m) {
   }
 }
 
+
+/* ------------------------------------------------------------- gruplar */
+const GID_RE = /^[a-f0-9]{10}$/;
+function gOf(id) { return GID_RE.test(String(id)) ? db.groups[id] || null : null; }
+function inGroup(g, u) { return !!g && g.members.includes(u); }
+function pubGroup(g) {
+  return {
+    g: g.id, name: g.name, owner: g.owner, av: g.av || 0,
+    members: g.members.map((u) => ({ u, name: db.users[u] ? db.users[u].name : u, av: db.users[u] ? db.users[u].av || 0 : 0 })),
+  };
+}
+function pubG(m) {
+  const base = { id: m.id, cid: m.cid, g: m.g, from: m.from, ts: m.ts };
+  if (m.deleted) return Object.assign(base, { text: '', kind: 'deleted', rb: (m.rb || []).length });
+  const o = Object.assign(base, { text: m.text, kind: m.kind, rb: (m.rb || []).length });
+  if (m.file) o.file = m.file;
+  return o;
+}
+function toGroup(g, event, data, except) {
+  for (const u of g.members) if (u !== except) pushTo(u, event, data);
+}
+function addGmsg(g, m) {
+  db.gmsgs.push(m);
+  save();
+  const payload = { msg: pubG(m), name: db.users[m.from] ? db.users[m.from].name : m.from, gname: g.name };
+  toGroup(g, 'gmsg', payload);
+  if (m.kind !== 'sys') for (const u of g.members) if (u !== m.from && !hasVisible(u)) pushUser(u, 'msg');
+}
+function sysMsg(g, from, text) {
+  addGmsg(g, { id: crypto.randomBytes(8).toString('hex'), cid: '', g: g.id, from, text, kind: 'sys', ts: Date.now(), rb: [] });
+}
+function groupsFor(u) {
+  const out = [];
+  for (const g of Object.values(db.groups)) {
+    if (!inGroup(g, u)) continue;
+    let last = null, unread = 0;
+    for (let i = db.gmsgs.length - 1; i >= 0; i--) {
+      const m = db.gmsgs[i];
+      if (m.g !== g.id || hiddenFor(m, u)) continue;
+      if (!last) last = m;
+      if (m.from !== u && m.kind !== 'sys' && !m.deleted && !(m.rb || []).includes(u)) unread++;
+      else if (last && m !== last && unread === 0 && false) break;
+    }
+    const pg = pubGroup(g);
+    out.push({
+      user: 'g:' + g.id, group: pg, name: g.name, av: g.av || 0, online: false, lastSeen: 0,
+      last: last ? Object.assign(pubG(last), { fromName: db.users[last.from] ? db.users[last.from].name : last.from }) : { id: 'g0', g: g.id, from: g.owner, text: '', kind: 'sys', ts: g.created },
+      unread,
+    });
+  }
+  return out;
+}
+// kişinin adı/fotoğrafı değişince ilgili herkese bildir
+function announceProfile(u) {
+  const usr = db.users[u];
+  const data = { user: u, name: usr.name, av: usr.av || 0 };
+  const targets = new Set([u]);
+  (contactIdx.get(u) || new Set()).forEach((x) => targets.add(x));
+  for (const g of Object.values(db.groups)) if (inGroup(g, u)) g.members.forEach((x) => targets.add(x));
+  targets.forEach((x) => pushTo(x, 'profile', data));
+}
+const AV_MAGIC = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP');
+function readRaw(req, max) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > max) { reject(new Error('too large')); req.destroy(); return; } chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+const avPath = (key) => path.join(UP_DIR, 'av_' + key);
+
 function previewOf(m) {
   if (m.kind === 'call') return '📞 ' + m.text;
   if (m.file) {
@@ -240,8 +314,9 @@ function chatsFor(u) {
       lastSeen: p.lastSeen,
       last: c.last ? pub(c.last) : null,
       unread: c.unread,
+      av: usr ? usr.av || 0 : 0,
     };
-  });
+  }).concat(groupsFor(u));
 }
 
 function iceServers() {
@@ -449,8 +524,11 @@ function serveUploaded(req, res, rec, id) {
 
 function receiveUpload(req, res, me, url) {
   return new Promise((resolve) => {
-    const to = String(url.searchParams.get('to') || '').toLowerCase();
-    if (!db.users[to] || to === me) { fail(res, 400, 'Alıcı bulunamadı.'); return resolve(); }
+    const gid = String(url.searchParams.get('g') || '');
+    const grp = gid ? gOf(gid) : null;
+    if (gid && !inGroup(grp, me)) { fail(res, 400, 'Grup bulunamadı.'); return resolve(); }
+    const to = grp ? 'g:' + grp.id : String(url.searchParams.get('to') || '').toLowerCase();
+    if (!grp && (!db.users[to] || to === me)) { fail(res, 400, 'Alıcı bulunamadı.'); return resolve(); }
     const len = parseInt(req.headers['content-length'] || '0', 10);
     if (!len) { fail(res, 411, 'Dosya boş.'); return resolve(); }
     if (len > MAX_UPLOAD) {
@@ -496,6 +574,13 @@ function receiveUpload(req, res, me, url) {
         dur: toInt(url.searchParams.get('dur'), 86400),
       };
       db.files[id] = { from: me, to, mime, name, size, ts: Date.now() };
+      if (grp) {
+        const gm = { id: crypto.randomBytes(8).toString('hex'), cid: String(url.searchParams.get('cid') || '').slice(0, 40), g: grp.id, from: me,
+          text: cleanText(url.searchParams.get('caption'), 1000), kind, file, ts: Date.now(), rb: [] };
+        addGmsg(grp, gm);
+        json(res, 200, { msg: pubG(gm) });
+        return resolve();
+      }
       const m = {
         id: crypto.randomBytes(8).toString('hex'),
         cid: String(url.searchParams.get('cid') || '').slice(0, 40),
@@ -566,6 +651,20 @@ async function handleApi(req, res, url) {
     return json(res, 200, { iceServers: iceServers(), vapidKey: VAPID.pub, gifs: !!GIPHY_KEY });
   }
 
+  // ---- profil / grup fotoğrafı (herkese açık, adrese göre)
+  if (route.startsWith('/api/avatar/') && (method === 'GET' || method === 'HEAD')) {
+    const key = route.slice('/api/avatar/'.length);
+    const ok = /^g_[a-f0-9]{10}$/.test(key) ? (db.groups[key.slice(2)] && db.groups[key.slice(2)].av) : (/^[a-z0-9_]{3,20}$/.test(key) && db.users[key] && db.users[key].av);
+    if (!ok) { res.writeHead(404); return res.end(); }
+    fs.readFile(avPath(key), (err, buf) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      const t = buf[0] === 0x89 ? 'image/png' : (buf[0] === 0xff ? 'image/jpeg' : 'image/webp');
+      res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Length': buf.length, 'X-Content-Type-Options': 'nosniff' });
+      res.end(method === 'HEAD' ? undefined : buf);
+    });
+    return;
+  }
+
   // ---- bundan sonrası giriş ister
   const s = auth(req, url);
   if (!s) return fail(res, 401, 'Oturum geçersiz.');
@@ -581,7 +680,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, { user: { username: me, name: u.name }, chats: chatsFor(me) });
+    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0 }, chats: chatsFor(me) });
   }
 
   if (route === '/api/user' && method === 'GET') {
@@ -589,7 +688,7 @@ async function handleApi(req, res, url) {
     const u = db.users[name];
     if (!u) return fail(res, 404, 'Kullanıcı bulunamadı.');
     const p = presence(name);
-    return json(res, 200, { username: name, name: u.name, online: p.online, lastSeen: p.lastSeen });
+    return json(res, 200, { username: name, name: u.name, av: u.av || 0, online: p.online, lastSeen: p.lastSeen });
   }
 
   if (route === '/api/search' && method === 'GET') {
@@ -599,7 +698,7 @@ async function handleApi(req, res, url) {
     for (const name of Object.keys(db.users)) {
       if (name === me || !name.startsWith(q)) continue;
       const p = presence(name);
-      out.push({ username: name, name: db.users[name].name, online: p.online, lastSeen: p.lastSeen });
+      out.push({ username: name, name: db.users[name].name, av: db.users[name].av || 0, online: p.online, lastSeen: p.lastSeen });
       if (out.length >= 10) break;
     }
     return json(res, 200, { users: out });
@@ -657,7 +756,8 @@ async function handleApi(req, res, url) {
   if (route.startsWith('/api/file/') && (method === 'GET' || method === 'HEAD')) {
     const id = route.slice('/api/file/'.length);
     const rec = /^[a-f0-9]{24}$/.test(id) ? db.files[id] : null;
-    if (!rec || (rec.from !== me && rec.to !== me)) return fail(res, 404, 'Dosya bulunamadı.');
+    const gOk = rec && typeof rec.to === 'string' && rec.to.startsWith('g:') && inGroup(gOf(rec.to.slice(2)), me);
+    if (!rec || (rec.from !== me && rec.to !== me && !gOk)) return fail(res, 404, 'Dosya bulunamadı.');
     return serveUploaded(req, res, rec, id);
   }
 
@@ -712,6 +812,165 @@ async function handleApi(req, res, url) {
       if (scope === 'all') pushTo(other, 'deleted', { ids: done[other], scope, with: me });
     }
     return json(res, 200, { ok: true, count: Object.values(done).reduce((n, a) => n + a.length, 0) });
+  }
+
+
+  // ---- profil: ad + fotoğraf
+  if (route === '/api/profile' && method === 'POST') {
+    const b = await readBody(req);
+    const n = cleanText(b.name, 30);
+    if (!n) return fail(res, 400, 'İsim boş olamaz.');
+    db.users[me].name = n;
+    save();
+    announceProfile(me);
+    return json(res, 200, { ok: true, name: n });
+  }
+  if (route === '/api/avatar' && (method === 'POST' || method === 'DELETE')) {
+    if (limited('av|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const gid = String(url.searchParams.get('g') || '');
+    const grp = gid ? gOf(gid) : null;
+    if (gid && !inGroup(grp, me)) return fail(res, 403, 'Bu grupta değilsin.');
+    const key = grp ? 'g_' + grp.id : me;
+    const holder = grp || db.users[me];
+    if (method === 'DELETE') {
+      holder.av = 0; fs.unlink(avPath(key), () => {});
+    } else {
+      let buf;
+      try { buf = await readRaw(req, 400 * 1024); } catch (e) { return fail(res, 413, 'Fotoğraf çok büyük.'); }
+      if (buf.length < 100 || !AV_MAGIC(buf)) return fail(res, 400, 'Geçersiz fotoğraf.');
+      try { fs.mkdirSync(UP_DIR, { recursive: true }); fs.writeFileSync(avPath(key), buf); } catch (e) { return fail(res, 500, 'Kaydedilemedi.'); }
+      holder.av = Date.now();
+    }
+    save();
+    if (grp) { toGroup(grp, 'group', { group: pubGroup(grp) }); }
+    else announceProfile(me);
+    return json(res, 200, { ok: true, av: holder.av });
+  }
+
+  // ---- gruplar
+  if (route === '/api/group/create' && method === 'POST') {
+    if (limited('gc|' + me, 10, 600 * 1000)) return fail(res, 429, 'Çok fazla grup oluşturdun.');
+    const b = await readBody(req);
+    const name = cleanText(b.name, 40);
+    if (!name) return fail(res, 400, 'Grup adı yaz.');
+    const set = new Set([me]);
+    (Array.isArray(b.members) ? b.members : []).slice(0, 40).forEach((u) => { u = String(u).toLowerCase(); if (db.users[u]) set.add(u); });
+    if (set.size < 2) return fail(res, 400, 'En az bir kişi seç.');
+    if (set.size > 30) return fail(res, 400, 'Bir grupta en fazla 30 kişi olabilir.');
+    const g = { id: crypto.randomBytes(5).toString('hex'), name, owner: me, members: [...set], created: Date.now(), av: 0 };
+    db.groups[g.id] = g;
+    save();
+    toGroup(g, 'group', { group: pubGroup(g) });
+    sysMsg(g, me, db.users[me].name + ' grubu oluşturdu');
+    return json(res, 200, { group: pubGroup(g) });
+  }
+  if (route === '/api/group/update' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const myName = db.users[me].name;
+    if (b.leave) {
+      g.members = g.members.filter((u) => u !== me);
+      pushTo(me, 'group', { removed: g.id });
+      if (!g.members.length) { delete db.groups[g.id]; db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; }); fs.unlink(avPath('g_' + g.id), () => {}); save(); return json(res, 200, { ok: true }); }
+      if (g.owner === me) g.owner = g.members[0];
+      save();
+      toGroup(g, 'group', { group: pubGroup(g) });
+      sysMsg(g, me, myName + ' gruptan ayrıldı');
+      return json(res, 200, { ok: true });
+    }
+    if (typeof b.name === 'string') {
+      const n = cleanText(b.name, 40);
+      if (n && n !== g.name) { g.name = n; sysMsg(g, me, myName + ' grup adını "' + n + '" yaptı'); }
+    }
+    const added = [];
+    (Array.isArray(b.add) ? b.add : []).slice(0, 30).forEach((u) => {
+      u = String(u).toLowerCase();
+      if (db.users[u] && !g.members.includes(u) && g.members.length < 30) { g.members.push(u); added.push(u); }
+    });
+    const removed = [];
+    if (g.owner === me) (Array.isArray(b.remove) ? b.remove : []).slice(0, 30).forEach((u) => {
+      u = String(u).toLowerCase();
+      if (u !== me && g.members.includes(u)) { g.members = g.members.filter((x) => x !== u); removed.push(u); }
+    });
+    save();
+    removed.forEach((u) => pushTo(u, 'group', { removed: g.id }));
+    toGroup(g, 'group', { group: pubGroup(g) });
+    if (added.length) sysMsg(g, me, myName + ' ekledi: ' + added.map((u) => db.users[u].name).join(', '));
+    if (removed.length) sysMsg(g, me, myName + ' çıkardı: ' + removed.map((u) => (db.users[u] ? db.users[u].name : u)).join(', '));
+    return json(res, 200, { group: pubGroup(g) });
+  }
+  if (route === '/api/ghistory' && method === 'GET') {
+    const g = gOf(url.searchParams.get('g'));
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const list = [];
+    for (const m of db.gmsgs) if (m.g === g.id && !hiddenFor(m, me)) list.push(pubG(m));
+    return json(res, 200, { messages: list.slice(-400), group: pubGroup(g) });
+  }
+  if (route === '/api/gsend' && method === 'POST') {
+    if (limited('send|' + me, 120, 60 * 1000)) return fail(res, 429, 'Çok hızlı mesaj gönderiyorsun.');
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const text = String(b.text == null ? '' : b.text).replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
+    if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
+    let file = null;
+    if (b.gif && typeof b.gif.url === 'string') {
+      try {
+        const u = new URL(b.gif.url);
+        if (u.protocol === 'https:' && /(^|\.)giphy\.com$/.test(u.hostname)) file = { url: u.href, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
+      } catch (e) { /* */ }
+      if (!file) return fail(res, 400, 'Geçersiz GIF.');
+    }
+    if (!text && !file) return fail(res, 400, 'Mesaj boş.');
+    const m = { id: crypto.randomBytes(8).toString('hex'), cid: String(b.cid || '').slice(0, 40), g: g.id, from: me, text, kind: file ? 'image' : 'text', ts: Date.now(), rb: [] };
+    if (file) m.file = file;
+    addGmsg(g, m);
+    return json(res, 200, { msg: pubG(m) });
+  }
+  if (route === '/api/gread' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const ids = [];
+    for (let i = db.gmsgs.length - 1; i >= 0; i--) {
+      const m = db.gmsgs[i];
+      if (m.g !== g.id || m.from === me || m.kind === 'sys') continue;
+      m.rb = m.rb || [];
+      if (!m.rb.includes(me)) { m.rb.push(me); ids.push(m.id); }
+    }
+    if (ids.length) { save(); toGroup(g, 'gread', { g: g.id, ids, user: me }, me); }
+    pushTo(me, 'readsync', { with: 'g:' + g.id });
+    return json(res, 200, { ok: true });
+  }
+  if (route === '/api/gdelete' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const ids = new Set((Array.isArray(b.ids) ? b.ids : []).slice(0, 100).map(String));
+    const scope = b.scope === 'all' ? 'all' : 'me';
+    const done = [];
+    for (const m of db.gmsgs) {
+      if (m.g !== g.id || !ids.has(m.id) || m.kind === 'sys') continue;
+      if (scope === 'all') {
+        if (m.from !== me && g.owner !== me) continue;
+        if (m.deleted) continue;
+        wipeFile(m); m.deleted = true; m.text = ''; m.kind = 'deleted'; delete m.file;
+      } else { m.hid = m.hid || []; if (!m.hid.includes(me)) m.hid.push(me); }
+      done.push(m.id);
+    }
+    save();
+    if (done.length) {
+      if (scope === 'all') toGroup(g, 'gdeleted', { g: g.id, ids: done, scope });
+      else pushTo(me, 'gdeleted', { g: g.id, ids: done, scope });
+    }
+    return json(res, 200, { ok: true, count: done.length });
+  }
+  if (route === '/api/gtyping' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (inGroup(g, me)) toGroup(g, 'gtyping', { g: g.id, from: me, name: db.users[me].name }, me);
+    return json(res, 200, { ok: true });
   }
 
   if (route === '/api/read' && method === 'POST') {
@@ -773,6 +1032,12 @@ async function handleApi(req, res, url) {
       if (!g) { g = { user: m.from, name: db.users[m.from] ? db.users[m.from].name : m.from, count: 0, text: '' }; groups.set(m.from, g); }
       g.count++;
       g.text = previewOf(m).slice(0, 140);
+    }
+    for (const g of Object.values(db.groups)) {
+      if (!inGroup(g, me)) continue;
+      let n = 0, last = null;
+      for (const m of db.gmsgs) if (m.g === g.id && m.from !== me && m.kind !== 'sys' && !m.deleted && !(m.rb || []).includes(me) && !hiddenFor(m, me)) { n++; last = m; }
+      if (n) groups.set('g:' + g.id, { user: 'g:' + g.id, name: g.name, count: n, text: ((db.users[last.from] ? db.users[last.from].name : last.from) + ': ' + previewOf(last)).slice(0, 140) });
     }
     const pc = freshPending(me);
     const call = pc ? { from: pc.from, name: db.users[pc.from] ? db.users[pc.from].name : pc.from, type: pc.type } : null;
