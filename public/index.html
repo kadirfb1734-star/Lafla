@@ -475,6 +475,59 @@
     #msgs{padding:12px 10px}
     .b{max-width:88%}
   }
+
+  /* ---- grup araması ---- */
+  #gcall{position:fixed;inset:0;z-index:55;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px calc(8px + env(safe-area-inset-bottom));
+    background:radial-gradient(120% 90% at 20% 10%,#164e63 0,transparent 55%),radial-gradient(90% 80% at 90% 90%,#4c1d95 0,transparent 55%),#0a0f24}
+  .gc-top{padding:12px 8px 8px}.gc-top b{display:block;font-size:17px}.gc-top small{opacity:.75}
+  #gcBody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  #gcGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px}
+  #gcMain,#gcStrip{display:none}
+  #gcBody.pinned #gcGrid{display:none}
+  #gcBody.pinned #gcMain{display:flex;flex:1;min-height:0}
+  #gcBody.pinned #gcStrip{display:flex;gap:8px;overflow-x:auto;height:112px;flex:none}
+  #gcStrip .gt{width:164px;flex:none}
+  #gcMain .gt{flex:1}
+  .gt{position:relative;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08);border:2px solid transparent;cursor:pointer;min-height:0;transition:border-color .15s,box-shadow .15s}
+  .gt.sp{border-color:#25d366;box-shadow:0 0 0 3px rgba(37,211,102,.35)}
+  .gt.scr.sp{border-color:transparent;box-shadow:none}
+  .gt-media{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .gt-media video{width:100%;height:100%;object-fit:cover;background:#000}
+  .gt-media video.scrv{object-fit:contain}
+  .gt-media video.mir{transform:scaleX(-1)}
+  .gt-av .avatar{width:clamp(52px,16vmin,112px);height:clamp(52px,16vmin,112px);font-size:clamp(22px,7vmin,46px)}
+  .gt-av .avatar .dot{display:none}
+  .gt-nm{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.55);font-size:13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .gt-nm .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gt-nm .bad{color:#ff6b7a;display:flex}
+  .gt-st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font-size:13px;pointer-events:none;text-align:center;padding:6px}
+  .gt-btns{position:absolute;right:6px;top:6px;display:flex;gap:6px;opacity:0;transition:opacity .15s}
+  .gt:hover .gt-btns{opacity:1}
+  @media (hover:none){.gt-btns{opacity:1}}
+  .gt-btns button{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center}
+  #gcStrip .gt-btns{display:none}
+  #gcStrip .gt-av .avatar{width:44px;height:44px;font-size:19px}
+  #gcStrip .gt-nm{font-size:11.5px;padding:3px 8px;left:5px;bottom:5px}
+  @media (max-width:600px){#gcGrid{grid-template-columns:repeat(var(--colsm,2),minmax(0,1fr))}#gcStrip .gt{width:128px}#gcBody.pinned #gcStrip{height:92px}}
+  #gcBar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:12px 0 4px}
+  #gcBar .cb,#gcMini .cb,#gring .cb{width:54px;height:54px;font-size:23px}
+  .cb.off{background:#e53935 !important;color:#fff !important;border:0}
+  .cb.sm{width:42px !important;height:42px !important;font-size:19px !important}
+  #gcMini{display:none}
+  #gcall.mini{inset:auto;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));padding:10px 12px;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  #gcall.mini .gc-top,#gcall.mini #gcBody,#gcall.mini #gcBar{display:none}
+  #gcall.mini #gcMini{display:flex;align-items:center;gap:10px}
+  .gm-who{display:flex}.gm-who .avatar{width:34px;height:34px;font-size:14px;margin-left:-8px;border:2px solid #0a0f24}.gm-who .avatar:first-child{margin-left:0}
+  .gm-av.sp{box-shadow:0 0 0 2px #25d366}.gm-who .avatar .dot{display:none}
+  .gm-info{flex:1;min-width:0;cursor:pointer}.gm-info b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gm-info small{opacity:.75;font-size:12px}
+  #gring{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:80;width:min(430px,94vw);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(14,18,40,.94);color:#fff;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:ringIn .3s ease}
+  #gring .grow{flex:1;min-width:0}#gring b{display:block}#gring small{opacity:.8;font-size:12.5px}
+  @keyframes ringIn{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+  #gbanner{display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(135deg,#16c79a,#3b82f6);color:#fff;font-size:14px}
+  #gbanner .grow{flex:1}
+  #gbanner button{background:#fff;color:#0a3d35;border-radius:14px;padding:5px 16px;font-weight:700;font-size:13.5px}
+  .glive{color:#16c79a;display:flex;font-size:15px}
+  .vrow2{display:flex;align-items:center;gap:10px;margin:14px 2px}.vrow2 span:first-child{min-width:92px}.vrow2 input{flex:1;accent-color:#16c79a}.vrow2 span:last-child{min-width:40px;text-align:right}
 </style>
 </head>
 <body>
@@ -540,6 +593,7 @@
         <button class="ibtn" id="vidBtn" title="Görüntülü ara">🎥</button>
         <button class="ibtn" id="audBtn" title="Sesli ara">📞</button>
       </div>
+      <div id="gbanner" class="hidden"></div>
       <div id="msgs"></div>
       <div id="emoji" class="hidden">
         <div id="emojiTabs"></div>
@@ -598,6 +652,17 @@
   <div id="fxSet" class="hidden"></div>
   <div id="miniBar"></div>
 </div>
+
+<!-- ======== GRUP ARAMASI ======== -->
+<div id="gcall" class="hidden">
+  <div class="gc-top"><div><b id="gcName"></b><small id="gcStat"></small></div></div>
+  <div id="gcBody"><div id="gcMain"></div><div id="gcGrid"></div><div id="gcStrip"></div></div>
+  <div id="gcBar"></div>
+  <div id="gcMini"></div>
+  <div id="gcSet" class="hidden"></div>
+  <div id="gcAudio" style="display:none"></div>
+</div>
+<div id="gring" class="hidden"></div>
 
 <div id="sheet" class="hidden"><div class="sheetbg" id="sheetBg"></div><div class="sheetbox" id="sheetBox"></div></div>
 <div id="toast"></div>
@@ -905,6 +970,8 @@ function switchTo(a){ doLogout(false); loginWith(a); }
 function addAccount(){ doLogout(false); setMode('login'); }
 
 function doLogout(silent){
+  if(gc) gLeave(false);
+  if(gRingIn) gRingDismiss();
   if(call) endCall('', true);
   if(incoming) dismissIncoming('');
   unsubscribePush();
@@ -1306,6 +1373,9 @@ function connect(){
   es.addEventListener('deleted', function(ev){ onDeleted(JSON.parse(ev.data)); });
   es.addEventListener('gmsg', function(ev){ onGMsg(JSON.parse(ev.data)); });
   es.addEventListener('group', function(ev){ onGroupEvt(JSON.parse(ev.data)); });
+  es.addEventListener('gcall', function(ev){ onGCall(JSON.parse(ev.data)); });
+  es.addEventListener('gring', function(ev){ onGRing(JSON.parse(ev.data)); });
+  es.addEventListener('gsignal', function(ev){ onGSignal(JSON.parse(ev.data)); });
   es.addEventListener('gread', function(ev){ onGRead(JSON.parse(ev.data)); });
   es.addEventListener('gdeleted', function(ev){ var p = JSON.parse(ev.data); onDeleted({ids:p.ids, scope:p.scope, with:'g:' + p.g}); });
   es.addEventListener('gtyping', function(ev){ var p = JSON.parse(ev.data); typingWho['g:' + p.g] = p.name; onTyping({from:'g:' + p.g}); });
@@ -1366,7 +1436,7 @@ function dropGroup(id){
   renderList(); updateTitle();
 }
 function onGroupEvt(p){
-  if(p.removed) dropGroup(p.removed);
+  if(p.removed){ if(gc && gc.gid === p.removed) gLeave(true); if(gRingIn && gRingIn.g === p.removed) gRingDismiss(); dropGroup(p.removed); }
   else if(p.group) applyGroup(p.group);
 }
 function onGMsg(p){
@@ -1580,7 +1650,7 @@ function renderList(){
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
       avatar(c.name, c.user, c.online),
       h('div', {class:'mid'},
-        h('div', {class:'row1'}, h('div', {class:'nm', text:c.name}), c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
+        h('div', {class:'row1'}, h('div', {class:'nm', text:c.name}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
         row2));
     box.appendChild(el);
   });
@@ -1677,7 +1747,7 @@ function updateHeader(){
   $('hName').textContent = c.name;
   var s = $('hStat');
   var isT = typing.has(current), grp = isG(current);
-  $('vidBtn').classList.toggle('hidden', grp); $('audBtn').classList.toggle('hidden', grp); $('gSrchBtn').classList.toggle('hidden', !grp);
+  $('gSrchBtn').classList.toggle('hidden', !grp); $('vidBtn').title = grp ? 'Grup görüntülü arama' : 'Görüntülü ara'; $('audBtn').title = grp ? 'Grup sesli arama' : 'Sesli ara'; gUpdateBanner();
   var hdr = $('hName').parentNode;
   hdr.style.cursor = grp ? 'pointer' : ''; $('hAv').style.cursor = grp ? 'pointer' : '';
   if(grp){
@@ -3373,6 +3443,7 @@ function newCall(base, stream, ice){
 }
 
 function startCall(type){
+  if(gc){ toast('Önce grup aramasından çık.'); return; }
   if(call || incoming || !current) return;
   var peer = current;
   var stream;
@@ -3401,8 +3472,732 @@ function startCall(type){
     toast(err.message);
   });
 }
-$('audBtn').onclick = function(){ startCall('audio'); };
-$('vidBtn').onclick = function(){ startCall('video'); };
+
+/* ================= GRUP ARAMASI: sesli / görüntülü / ekran paylaşma ================= */
+/* Herkes herkesle doğrudan bağlanır (mesh WebRTC); ses ve görüntü sunucudan geçmez. En fazla 8 kişi. */
+var gc = null;        // katıldığım grup araması
+var gRingIn = null;   // gelen grup araması çağrısı
+ICONS.headphones = '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>';
+ICONS.expand = '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
+ICONS.pin = '<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/>';
+
+function gVolOf(user){ var v = parseFloat(store.get('gvol:' + user)); return (v >= 0 && v <= 1) ? v : 1; }
+function stopStream(s){ if(s) s.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); }
+
+function gSig(to, data){
+  var c = gc; if(!c) return;
+  c.chain = c.chain.then(function(){ return api('/api/gcall/signal', {body:{g:c.gid, to:to, data:data}, noRedirect:true}); }).catch(function(){});
+}
+function gBroadcastMedia(){
+  var c = gc; if(!c) return;
+  Object.keys(c.peers).forEach(function(u){ gSendMedia(u); });
+}
+function gSendMedia(u){
+  var c = gc; if(!c) return;
+  gSig(u, {type:'media', cam:!!c.camTrack, screen:!!c.screenTrack, sa:!!c.screenAudioTrack, muted:!!(c.muted || !c.audioTrack), deaf:!!c.deaf});
+}
+
+/* ---- katıl / ayrıl ---- */
+function gJoin(gid, type){
+  var g = GROUPS[gid]; if(!g) return;
+  if(gc){ if(gc.gid === gid){ gShow(); } else toast('Önce şu anki grup aramasından çık.'); return; }
+  if(call || incoming){ toast('Önce devam eden aramayı bitir.'); return; }
+  if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection){
+    toast('Arama için sayfa https:// ile açılmalı (ya da localhost).'); return;
+  }
+  if(gRingIn) gRingDismiss();
+  var c = gc = {gid:gid, type:type, peers:{}, early:{}, chain:Promise.resolve(), vids:{}, tiles:{}, muted:false, deaf:false,
+    facing:'user', startedAt:Date.now(), joined:false, pin:undefined, mini:false};
+  var stream = null;
+  getMedia(type).catch(function(){
+    if(type === 'video') return getMedia('audio').then(function(s){ toast('Kamera açılamadı, sadece sesle katıldın.'); return s; });
+    throw new Error('x');
+  }).catch(function(){
+    toast('Mikrofon izni yok. Sadece dinleyerek katıldın (mikrofon düğmesine basıp tekrar deneyebilirsin).');
+    return null;
+  }).then(function(s){
+    stream = s;
+    if(gc !== c){ stopStream(s); throw 'cancel'; }
+    return loadCfg();
+  }).then(function(conf){
+    c.ice = conf.iceServers;
+    if(stream){
+      c.stream = stream;
+      c.micTrack = stream.getAudioTracks()[0] || null;
+      c.audioTrack = c.micTrack;
+      c.camTrack = stream.getVideoTracks()[0] || null;
+      if(c.camTrack){ c.camStream = new MediaStream([c.camTrack]); c.camTrack.onended = function(){ if(gc === c && c.camTrack){ c.camTrack = null; c.camStream = null; gPushAll(c); gBroadcastMedia(); gRender(); } }; }
+    }
+    return api('/api/gcall/join', {body:{g:gid, device:DEVICE, type:type}});
+  }).then(function(r){
+    if(gc !== c){ api('/api/gcall/leave', {body:{g:gid}}).catch(function(){}); return; }
+    c.joined = true;
+    if(r.call && r.call.started) c.startedAt = r.call.started;
+    lockScreen();
+    playConnected();
+    gApplyMic(c);
+    gStartSpeak(c);
+    c.ping = setInterval(function(){
+      api('/api/gcall/ping', {body:{g:gid, device:DEVICE}, noRedirect:true}).then(function(x){
+        if(gc === c && x && x.in === false){ toast('Aramadan düşürüldün.'); gLeave(true); }
+      }).catch(function(){});
+    }, 10000);
+    c.timer = setInterval(function(){ gStat(); }, 1000);
+    r.peers.forEach(function(u){ var P = gMakePeer(c, u); gOffer(c, P); });
+    gShow(); gRender(); gUpdateBanner(); renderList();
+  }).catch(function(e){
+    if(e === 'cancel') return;
+    if(gc === c){ gTeardown(c); gc = null; }
+    toast(e && e.message ? e.message : 'Aramaya katılınamadı.');
+    gUpdateBanner();
+  });
+  gUpdateBanner();
+}
+
+function gTeardown(c){
+  clearInterval(c.ping); clearInterval(c.timer); clearInterval(c.speakIv); cancelAnimationFrame(c.rq);
+  Object.keys(c.peers).forEach(function(u){ gDropPeer(c, u, true); });
+  gStopNs(c);
+  [c.stream && c.stream.getTracks(), [c.micTrack, c.camTrack, c.screenTrack, c.screenAudioTrack]].forEach(function(list){
+    (list || []).forEach(function(t){ try{ if(t){ t.onended = null; t.stop(); } }catch(e){} });
+  });
+  try{ if(c.actx) c.actx.close(); }catch(e){}
+  Object.keys(c.vids).forEach(function(k){ try{ c.vids[k].srcObject = null; }catch(e){} });
+  unlockScreen();
+}
+function gLeave(skipApi){
+  var c = gc; if(!c) return;
+  gc = null;
+  gTeardown(c);
+  playEnded();
+  var ov = $('gcall');
+  ov.classList.add('hidden'); ov.classList.remove('mini');
+  clear($('gcGrid')); clear($('gcMain')); clear($('gcStrip')); clear($('gcBar')); clear($('gcMini'));
+  $('gcSet').classList.add('hidden');
+  if(!skipApi) api('/api/gcall/leave', {body:{g:c.gid}}).catch(function(){});
+  gUpdateBanner(); renderList();
+}
+window.addEventListener('pagehide', function(){
+  if(gc && token){
+    try{ fetch('/api/gcall/leave', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token}, body:JSON.stringify({g:gc.gid})}); }catch(e){}
+  }
+});
+
+/* ---- bağlantılar ---- */
+function gMakePeer(c, user){
+  if(c.peers[user]) gDropPeer(c, user, true);
+  var P = {user:user, pc:new RTCPeerConnection({iceServers:c.ice}), pendingIce:[], media:{}, trs:[], snd:{}, state:'connecting', vol:gVolOf(user), svol:1};
+  c.peers[user] = P;
+  var pc = P.pc;
+  pc.onicecandidate = function(e){
+    if(e.candidate && gc === c && c.peers[user] === P) gSig(user, {type:'ice', candidate:e.candidate.toJSON ? e.candidate.toJSON() : e.candidate});
+  };
+  pc.ontrack = function(e){ gOnTrack(c, P, pc.getTransceivers().indexOf(e.transceiver), e.track); };
+  pc.onconnectionstatechange = function(){
+    if(gc !== c || c.peers[user] !== P) return;
+    var s = pc.connectionState;
+    clearTimeout(P.dcTimer);
+    if(s === 'connected'){
+      if(P.state !== 'connected'){ P.state = 'connected'; if(!P.hello){ P.hello = true; note(660, 0, 0.14, 0.12); } gSendMedia(user); gParams(c, P); gRender(); }
+    } else if(s === 'failed'){
+      P.state = 'failed'; gRender(); gRetry(c, P);
+    } else if(s === 'disconnected'){
+      P.state = 'connecting'; gRender();
+      P.dcTimer = setTimeout(function(){ if(gc === c && c.peers[user] === P && pc.connectionState !== 'connected') gRetry(c, P); }, document.hidden ? 60000 : 15000);
+    }
+  };
+  return P;
+}
+// iki taraftan küçük kullanıcı adı olan yeniden teklif gönderir
+function gRetry(c, P){
+  if(gc !== c || c.peers[P.user] !== P) return;
+  if(me.username < P.user){
+    setTimeout(function(){ if(gc === c && c.peers[P.user] === P){ var np = gMakePeer(c, P.user); gOffer(c, np); gRender(); } }, 1000);
+  }
+}
+function gDropPeer(c, user, silent){
+  var P = c.peers[user]; if(!P) return;
+  delete c.peers[user];
+  clearTimeout(P.dcTimer);
+  try{ P.pc.onconnectionstatechange = null; P.pc.ontrack = null; P.pc.onicecandidate = null; P.pc.close(); }catch(e){}
+  [P.audioEl, P.saEl].forEach(function(a){ if(a){ try{ a.srcObject = null; a.remove(); }catch(e){} } });
+  delete c.vids[user]; delete c.vids[user + ':screen'];
+  if(c.analysers){ delete c.analysers[user]; }
+  if(c.pin === user || c.pin === user + ':screen') c.pin = undefined;
+  if(!silent){ note(440, 0, 0.18, 0.12); }
+}
+function gAssign(c, P){
+  var trs = P.pc.getTransceivers();
+  P.trs = trs;
+  trs.forEach(function(t){ try{ t.direction = 'sendrecv'; }catch(e){} });
+  P.snd = {mic:trs[0] && trs[0].sender, cam:trs[1] && trs[1].sender, scr:trs[2] && trs[2].sender, sa:trs[3] && trs[3].sender};
+  gPushPeer(c, P);
+}
+function gPushPeer(c, P){
+  function put(s, t){ if(s){ try{ s.replaceTrack(t || null).catch(function(){}); }catch(e){} } }
+  put(P.snd.mic, c.audioTrack); put(P.snd.cam, c.camTrack); put(P.snd.scr, c.screenTrack); put(P.snd.sa, c.screenAudioTrack);
+}
+function gPushAll(c){
+  Object.keys(c.peers).forEach(function(u){ gPushPeer(c, c.peers[u]); gParams(c, c.peers[u]); });
+}
+// kişi sayısına göre gönderim kalitesini ayarla (herkes herkese gönderdiği için bant genişliği bölünür)
+function gParams(c, P){
+  var n = Math.max(1, Object.keys(c.peers).length);
+  function set(sender, enc, deg){
+    if(!sender) return;
+    try{
+      var p = sender.getParameters();
+      if(!p.encodings || !p.encodings.length) p.encodings = [{}];
+      for(var k in enc) p.encodings[0][k] = enc[k];
+      if(deg) p.degradationPreference = deg;
+      sender.setParameters(p).catch(function(){});
+    }catch(e){}
+  }
+  var q = SHARE_Q[sharePrefs.q] || SHARE_Q['1080p30'];
+  set(P.snd.mic, {maxBitrate:64000});
+  set(P.snd.cam, {maxBitrate:n > 4 ? 600000 : 1200000, maxFramerate:30});
+  set(P.snd.scr, {maxBitrate:Math.max(1500000, Math.min(q.br, 14e6 / n)), maxFramerate:n > 2 ? Math.min(q.fps, 30) : q.fps}, sharePrefs.motion ? 'maintain-framerate' : 'maintain-resolution');
+  set(P.snd.sa, {maxBitrate:96000});
+}
+function gTune(sdp){
+  try{
+    var parts = sdp.split(/\r\nm=/);
+    // 0 başlık, 1 mikrofon, 2 kamera, 3 ekran, 4 ekran sesi
+    if(parts[4] && parts[4].indexOf('audio') === 0){
+      var m = /a=rtpmap:(\d+) opus\/48000\/2/.exec(parts[4]);
+      if(m){
+        var pt = m[1], re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)'), extra = 'stereo=1;sprop-stereo=1;maxaveragebitrate=96000;useinbandfec=1';
+        if(re.test(parts[4])) parts[4] = parts[4].replace(re, function(all, f){ f = f.replace(/;?(stereo|sprop-stereo|maxaveragebitrate)=\d+/g, '').replace(/^;/, ''); return 'a=fmtp:' + pt + ' ' + (f ? f + ';' : '') + extra; });
+        else parts[4] = parts[4].replace(m[0], m[0] + '\r\na=fmtp:' + pt + ' ' + extra);
+      }
+    }
+    [2, 3].forEach(function(i){
+      if(parts[i] && parts[i].indexOf('video') === 0){
+        parts[i] = parts[i].replace(/a=fmtp:\d+ [^\r\n]*/g, function(l){ return /apt=|x-google-start-bitrate/.test(l) ? l : l + ';x-google-start-bitrate=1200'; });
+      }
+    });
+    return parts.join('\r\nm=');
+  }catch(e){ return sdp; }
+}
+function gCodecs(P){
+  return Promise.all([1, 2].map(function(i){ return P.trs[i] ? applyCodecPrefs({videoTr:P.trs[i]}) : null; }));
+}
+// yeni katılan herkese teklif gönderir: 0 mikrofon, 1 kamera, 2 ekran, 3 ekran sesi
+function gOffer(c, P){
+  var pc = P.pc;
+  ['audio', 'video', 'video', 'audio'].forEach(function(k){ pc.addTransceiver(k, {direction:'sendrecv'}); });
+  gAssign(c, P);
+  gCodecs(P).then(function(){ return pc.createOffer(); }).then(function(o){
+    return pc.setLocalDescription({type:o.type, sdp:gTune(o.sdp)});
+  }).then(function(){
+    gSig(P.user, {type:'offer', sdp:pc.localDescription.sdp});
+  }).catch(function(){ if(gc === c && c.peers[P.user] === P) gRetry(c, P); });
+}
+function gOnOffer(c, from, d){
+  var P = gMakePeer(c, from), pc = P.pc;
+  pc.setRemoteDescription({type:'offer', sdp:d.sdp}).then(function(){
+    gAssign(c, P);
+    var pend = (c.early[from] || []).concat(P.pendingIce); c.early[from] = []; P.pendingIce = [];
+    pend.forEach(function(x){ pc.addIceCandidate(x).catch(function(){}); });
+    return gCodecs(P);
+  }).then(function(){ return pc.createAnswer(); }).then(function(a){
+    return pc.setLocalDescription({type:a.type, sdp:gTune(a.sdp)});
+  }).then(function(){
+    gSig(from, {type:'answer', sdp:pc.localDescription.sdp});
+    gRender();
+  }).catch(function(){ if(gc === c && c.peers[from] === P){ P.state = 'failed'; gRender(); } });
+}
+function onGSignal(p){
+  var c = gc;
+  if(!c || c.gid !== p.g || !p.data || !p.from) return;
+  var d = p.data, from = p.from;
+  if(d.type === 'left'){ var had = !!c.peers[from]; gDropPeer(c, from); if(had) gRender(); return; }
+  if(d.type === 'offer'){ gOnOffer(c, from, d); return; }
+  var P = c.peers[from];
+  if(!P){ if(d.type === 'ice'){ (c.early[from] = c.early[from] || []).push(d.candidate); } return; }
+  if(d.type === 'answer'){
+    if(P.answered) return;
+    P.answered = true;
+    P.pc.setRemoteDescription({type:'answer', sdp:d.sdp}).then(function(){
+      P.pendingIce.forEach(function(x){ P.pc.addIceCandidate(x).catch(function(){}); }); P.pendingIce = [];
+    }).catch(function(){ P.state = 'failed'; gRender(); gRetry(c, P); });
+  } else if(d.type === 'ice'){
+    if(P.pc.remoteDescription) P.pc.addIceCandidate(d.candidate).catch(function(){});
+    else P.pendingIce.push(d.candidate);
+  } else if(d.type === 'media'){
+    var hadScr = !!P.media.screen;
+    P.media = {cam:!!d.cam, screen:!!d.screen, sa:!!d.sa, muted:!!d.muted, deaf:!!d.deaf};
+    if(P.media.screen && !hadScr && c.pin === null) c.pin = undefined;
+    gApplyDeaf(c);
+    gRender();
+  }
+}
+function gOnTrack(c, P, i, track){
+  if(gc !== c || c.peers[P.user] !== P) return;
+  if(i === 0 || i === 3){
+    var key = i === 0 ? 'audioEl' : 'saEl';
+    if(P[key]){ try{ P[key].srcObject = null; P[key].remove(); }catch(e){} }
+    var a = h('audio', {autoplay:'autoplay'});
+    a.srcObject = new MediaStream([track]);
+    a.volume = i === 0 ? P.vol : P.svol;
+    a.muted = c.deaf;
+    $('gcAudio').appendChild(a);
+    var pr = a.play(); if(pr && pr.catch) pr.catch(function(){});
+    P[key] = a;
+    if(i === 0) gWatch(c, P.user, track);
+  } else if(i === 1){
+    P.camStream = new MediaStream([track]);
+  } else if(i === 2){
+    P.scrStream = new MediaStream([track]);
+  }
+  gRender();
+}
+function gApplyDeaf(c){
+  Object.keys(c.peers).forEach(function(u){
+    var P = c.peers[u];
+    if(P.audioEl) P.audioEl.muted = c.deaf;
+    if(P.saEl) P.saEl.muted = c.deaf;
+  });
+}
+
+/* ---- mikrofon, gürültü engelleme, konuşma göstergesi ---- */
+function gUseAudio(c, t){
+  c.audioTrack = t || null;
+  if(t) t.enabled = !(c.muted || c.deaf);
+  Object.keys(c.peers).forEach(function(u){ var s = c.peers[u].snd.mic; if(s){ try{ s.replaceTrack(t || null).catch(function(){}); }catch(e){} } });
+}
+function gApplyMic(c){
+  if(!c.micTrack) return Promise.resolve();
+  var want = wantStrong(c);
+  var p = c.micTrack.applyConstraints ? c.micTrack.applyConstraints(audioConstraints(c)).catch(function(){}) : Promise.resolve();
+  return p.then(function(){
+    if(gc !== c) return;
+    if(want){
+      return gStartNs(c).then(function(t){ if(gc === c) gUseAudio(c, t); }, function(){
+        if(gc !== c) return;
+        c.strongFailed = true;
+        toast('Güçlü gürültü engelleme bu cihazda çalışmadı, standart filtre kullanılıyor.');
+        return gApplyMic(c);
+      });
+    }
+    gStopNs(c);
+    gUseAudio(c, c.micTrack);
+  });
+}
+function gStartNs(c){
+  if(c.gns) return Promise.resolve(c.gns.track);
+  if(c.nsBusy) return c.nsBusy;
+  var ctx = null;
+  c.nsBusy = loadRnnoiseBin().then(function(bin){
+    ctx = new AudioContext({sampleRate:48000, latencyHint:'interactive'});
+    return ctx.audioWorklet.addModule('/vendor/rnnoise-worklet.js').then(function(){ return bin; });
+  }).then(function(bin){
+    if(gc !== c || !c.micTrack || c.micTrack.readyState !== 'live') throw new Error('ended');
+    var src = ctx.createMediaStreamSource(new MediaStream([c.micTrack]));
+    var node = new AudioWorkletNode(ctx, '@sapphi-red/web-noise-suppressor/rnnoise', {
+      numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1, channelCountMode:'explicit',
+      processorOptions:{maxChannels:1, wasmBinary:bin}
+    });
+    var dest = ctx.createMediaStreamDestination();
+    src.connect(node); node.connect(dest);
+    if(ctx.state === 'suspended') ctx.resume();
+    c.gns = {ctx:ctx, node:node, src:src, track:dest.stream.getAudioTracks()[0]};
+    return c.gns.track;
+  }).then(function(t){ c.nsBusy = null; return t; }, function(err){
+    c.nsBusy = null;
+    try{ if(ctx) ctx.close(); }catch(e){}
+    throw err;
+  });
+  return c.nsBusy;
+}
+function gStopNs(c){
+  var n = c.gns; if(!n) return;
+  c.gns = null;
+  try{ n.node.port.postMessage('destroy'); }catch(e){}
+  try{ n.src.disconnect(); n.node.disconnect(); }catch(e){}
+  try{ n.track.stop(); }catch(e){}
+  try{ n.ctx.close(); }catch(e){}
+}
+function gWatch(c, key, track){
+  try{
+    if(!c.actx) c.actx = new (window.AudioContext || window.webkitAudioContext)();
+    if(c.actx.state === 'suspended') c.actx.resume().catch(function(){});
+    if(!c.analysers) c.analysers = {};
+    var src = c.actx.createMediaStreamSource(new MediaStream([track]));
+    var an = c.actx.createAnalyser(); an.fftSize = 512; src.connect(an);
+    c.analysers[key] = {an:an, buf:new Uint8Array(an.fftSize), on:false, last:0};
+  }catch(e){}
+}
+function gStartSpeak(c){
+  if(c.micTrack) gWatch(c, '__me', c.micTrack);
+  c.speakIv = setInterval(function(){
+    if(gc !== c || !c.analysers) return;
+    var now = Date.now();
+    Object.keys(c.analysers).forEach(function(k){
+      var a = c.analysers[k];
+      a.an.getByteTimeDomainData(a.buf);
+      var s = 0; for(var i = 0; i < a.buf.length; i++){ var v = (a.buf[i] - 128) / 128; s += v * v; }
+      var lvl = Math.sqrt(s / a.buf.length);
+      var talking = lvl > 0.03 && !(k === '__me' && (c.muted || c.deaf));
+      if(talking) a.last = now;
+      var on = now - a.last < 350;
+      if(on !== a.on){
+        a.on = on;
+        var u = k === '__me' ? me.username : k;
+        var els = $('gcall').querySelectorAll('.gt[data-u="' + u + '"]');
+        for(var j = 0; j < els.length; j++) if(!els[j].classList.contains('scr')) els[j].classList.toggle('sp', on);
+        gMiniSpeak();
+      }
+    });
+  }, 120);
+}
+function gSpeaking(c, user){ var a = c.analysers && c.analysers[user === me.username ? '__me' : user]; return !!(a && a.on); }
+
+/* ---- kontroller ---- */
+function gToggleMute(){
+  var c = gc; if(!c) return;
+  if(!c.micTrack){
+    navigator.mediaDevices.getUserMedia({audio:audioConstraints(c)}).then(function(s){
+      if(gc !== c){ stopStream(s); return; }
+      c.stream = c.stream || new MediaStream(); s.getAudioTracks().forEach(function(t){ c.stream.addTrack(t); });
+      c.micTrack = s.getAudioTracks()[0]; c.audioTrack = c.micTrack; c.muted = false;
+      gApplyMic(c).then(function(){ gWatch(c, '__me', c.micTrack); gBroadcastMedia(); gRender(); });
+    }).catch(function(){ toast('Mikrofon izni verilmedi.'); });
+    return;
+  }
+  if(c.deaf){ c.deaf = false; gApplyDeaf(c); c.muted = false; }
+  else c.muted = !c.muted;
+  if(c.audioTrack) c.audioTrack.enabled = !(c.muted || c.deaf);
+  gBroadcastMedia(); gRender();
+}
+function gToggleDeaf(){
+  var c = gc; if(!c) return;
+  c.deaf = !c.deaf;
+  gApplyDeaf(c);
+  if(c.audioTrack) c.audioTrack.enabled = !(c.muted || c.deaf);
+  gBroadcastMedia(); gRender();
+}
+function gToggleCam(){
+  var c = gc; if(!c || c.camBusy) return;
+  if(c.camTrack){
+    var t = c.camTrack; c.camTrack = null; c.camStream = null;
+    try{ t.onended = null; t.stop(); }catch(e){}
+    gPushAll(c); gBroadcastMedia(); gRender(); return;
+  }
+  gStartCam(c, c.facing);
+}
+function gStartCam(c, facing){
+  c.camBusy = true;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}, width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30}}}).then(function(s){
+    c.camBusy = false;
+    if(gc !== c){ stopStream(s); return; }
+    var old = c.camTrack;
+    var t = s.getVideoTracks()[0];
+    if(old){ try{ old.onended = null; old.stop(); }catch(e){} }
+    c.facing = facing; c.camTrack = t; c.camStream = new MediaStream([t]);
+    t.onended = function(){ if(gc === c && c.camTrack === t){ c.camTrack = null; c.camStream = null; gPushAll(c); gBroadcastMedia(); gRender(); } };
+    gPushAll(c); gBroadcastMedia(); gRender();
+  }).catch(function(){ c.camBusy = false; toast('Kamera açılamadı ya da izin verilmedi.'); });
+}
+function gFlipCam(){ var c = gc; if(c && c.camTrack && !c.camBusy) gStartCam(c, c.facing === 'user' ? 'environment' : 'user'); }
+function gToggleScreen(){
+  var c = gc; if(!c) return;
+  if(c.screenTrack){ gStopScreen(c); return; }
+  if(c.sharing) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ toast('Bu tarayıcı ekran paylaşmayı desteklemiyor. Bilgisayardaki tarayıcıyı ya da masaüstü uygulamasını kullan.'); return; }
+  c.sharing = true;
+  getDisplay().then(function(s){
+    c.sharing = false;
+    if(gc !== c){ stopStream(s); return; }
+    var t = s.getVideoTracks()[0], a = s.getAudioTracks()[0] || null;
+    try{ t.contentHint = sharePrefs.motion ? 'motion' : 'detail'; }catch(e){}
+    c.screenTrack = t; c.scrStream = new MediaStream([t]);
+    t.onended = function(){ if(gc === c && c.screenTrack === t) gStopScreen(c); };
+    if(a){
+      try{ a.contentHint = 'music'; }catch(e){}
+      c.screenAudioTrack = a;
+      a.onended = function(){ if(gc === c && c.screenAudioTrack === a){ c.screenAudioTrack = null; gPushAll(c); gBroadcastMedia(); gRender(); } };
+    } else if(sharePrefs.audio){
+      toast('Ses paylaşılmadı. Ses için "Tüm ekran" veya "Sekme" seçip "Sistem sesini paylaş" kutusunu işaretle (pencere paylaşımında ses olmaz).');
+    }
+    gPushAll(c); gBroadcastMedia(); gRender();
+  }).catch(function(){ c.sharing = false; });
+}
+function gStopScreen(c){
+  var t = c.screenTrack, a = c.screenAudioTrack;
+  c.screenTrack = null; c.scrStream = null; c.screenAudioTrack = null;
+  [t, a].forEach(function(x){ try{ if(x){ x.onended = null; x.stop(); } }catch(e){} });
+  gPushAll(c); gBroadcastMedia(); gRender();
+}
+function openGSettings(){
+  var c = gc; if(!c) return;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Arama ayarları'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    function savea(){ store.set('audioPrefs', JSON.stringify(audioPrefs)); if(gc){ gApplyMic(gc); } }
+    var sec = h('section', null, h('h4', null, 'Ses'));
+    sec.appendChild(toggleRow('Gürültü engelleme', 'Arka plan gürültüsünü azaltır', audioPrefs.ns, function(v){ audioPrefs.ns = v; savea(); }));
+    if(strongCapable()) sec.appendChild(toggleRow('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser', audioPrefs.strong, function(v){ audioPrefs.strong = v; savea(); }));
+    sec.appendChild(toggleRow('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs.ec, function(v){ audioPrefs.ec = v; savea(); }));
+    sec.appendChild(toggleRow('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs.agc, function(v){ audioPrefs.agc = v; savea(); }));
+    box.appendChild(sec);
+    if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
+      var s2 = h('section', null, h('h4', null, 'Ekran paylaşımı'));
+      var chips = h('div', {class:'chips'});
+      function drawChips(){
+        clear(chips);
+        Object.keys(SHARE_Q).forEach(function(k){
+          chips.appendChild(h('button', {type:'button', class:sharePrefs.q === k ? 'on' : '', onclick:function(){
+            sharePrefs.q = k; store.set('sharePrefs', JSON.stringify(sharePrefs)); drawChips();
+            if(gc && gc.screenTrack){
+              var q = SHARE_Q[k];
+              try{ gc.screenTrack.applyConstraints({width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:q.fps, max:q.fps}}).catch(function(){}); }catch(e){}
+              gPushAll(gc);
+            }
+          }}, SHARE_Q[k].label));
+        });
+      }
+      drawChips();
+      s2.appendChild(chips);
+      s2.appendChild(h('p', {class:'note'}, 'Grup aramasında herkes herkese ayrı gönderir; kişi sayısı arttıkça kalite otomatik düşürülür.'));
+      s2.appendChild(toggleRow('Ekran sesini paylaş', 'Bilgisayarının sesini de gönderir (bir sonraki paylaşımda geçerli)', sharePrefs.audio, function(v){ sharePrefs.audio = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); }));
+      s2.appendChild(toggleRow('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs.motion, function(v){ sharePrefs.motion = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); if(gc){ if(gc.screenTrack){ try{ gc.screenTrack.contentHint = v ? 'motion' : 'detail'; }catch(e){} } gPushAll(gc); } }));
+      box.appendChild(s2);
+    }
+  });
+}
+function openGPeerMenu(user){
+  var c = gc; var P = c && c.peers[user]; if(!P) return;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, nameOf(user)), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    function slider(label, get, set){
+      var val = h('span', null, Math.round(get() * 100) + '%');
+      var r = h('input', {type:'range', min:'0', max:'1', step:'0.01', value:String(get())});
+      r.addEventListener('input', function(){ set(parseFloat(r.value)); val.textContent = Math.round(parseFloat(r.value) * 100) + '%'; });
+      return h('div', {class:'vrow2'}, h('span', null, label), r, val);
+    }
+    box.appendChild(slider('Ses seviyesi', function(){ return P.vol; }, function(v){ P.vol = v; store.set('gvol:' + user, String(v)); if(P.audioEl) P.audioEl.volume = v; }));
+    if(P.saEl) box.appendChild(slider('Ekran sesi', function(){ return P.svol; }, function(v){ P.svol = v; if(P.saEl) P.saEl.volume = v; }));
+    box.appendChild(h('p', {class:'note'}, 'Bu ayar sadece senin duyduğunu değiştirir.'));
+  });
+}
+
+/* ---- ekran ---- */
+function gShow(){
+  var c = gc; if(!c) return;
+  c.mini = false;
+  $('gcall').classList.remove('hidden', 'mini');
+  gRender(); gStat();
+}
+function gStat(){
+  var c = gc; if(!c) return;
+  var n = Object.keys(c.peers).length + 1;
+  var s = fmtDur(Math.max(0, Math.round((Date.now() - c.startedAt) / 1000)));
+  $('gcStat').textContent = n + ' kişi · ' + s;
+  var ms = $('gcMiniStat'); if(ms) ms.textContent = n + ' kişi · ' + s;
+}
+function gRender(){
+  var c = gc; if(!c || c.rq) return;
+  c.rq = requestAnimationFrame(function(){ c.rq = 0; if(gc === c) gDraw(c); });
+}
+function gTiles(c){
+  var list = [], meName = me.name || me.username;
+  list.push({key:me.username, user:me.username, label:meName + ' (sen)', local:true, stream:c.camStream, video:!!c.camTrack, muted:!!(c.muted || !c.audioTrack), deaf:c.deaf, state:'connected', mirror:c.facing === 'user'});
+  if(c.screenTrack) list.push({key:me.username + ':screen', user:me.username, label:meName + ' · ekranın', local:true, screen:true, stream:c.scrStream, video:true, state:'connected'});
+  Object.keys(c.peers).forEach(function(u){
+    var P = c.peers[u], st = P.state;
+    list.push({key:u, user:u, label:nameOf(u), stream:P.camStream, video:!!(P.media.cam && P.camStream), muted:!!P.media.muted, deaf:!!P.media.deaf, state:st});
+    if(P.media.screen && P.scrStream) list.push({key:u + ':screen', user:u, label:nameOf(u) + ' · ekran', screen:true, stream:P.scrStream, video:true, state:st, sa:!!P.media.sa});
+  });
+  return list;
+}
+function gTileEl(c, t){
+  var el = c.tiles[t.key];
+  if(!el){
+    el = h('div', {class:'gt', 'data-key':t.key, 'data-u':t.user});
+    el.appendChild(h('div', {class:'gt-media'}));
+    el._nm = h('div', {class:'gt-nm'});
+    el.appendChild(el._nm);
+    el.addEventListener('click', function(){
+      c.pin = (c.pin === t.key || (c.pin === undefined && c.autoPinned === t.key)) ? null : t.key;
+      c.autoPinned = null;
+      gRender();
+    });
+    c.tiles[t.key] = el;
+  }
+  el.classList.toggle('scr', !!t.screen);
+  el.classList.toggle('sp', !t.screen && gSpeaking(c, t.user));
+  el.classList.toggle('conn', t.state !== 'connected');
+  var media = el.firstChild;
+  var mode = t.video && t.stream ? 'v' : 'a';
+  if(el._mode !== mode || el._stream !== t.stream){
+    clear(media);
+    if(mode === 'v'){
+      var v = c.vids[t.key];
+      if(!v){ v = h('video', {autoplay:'autoplay', playsinline:'playsinline', muted:'muted'}); v.muted = true; c.vids[t.key] = v; }
+      if(v.srcObject !== t.stream) v.srcObject = t.stream;
+      v.className = (t.screen ? 'scrv' : '') + (t.mirror ? ' mir' : '');
+      media.appendChild(v);
+      var pr = v.play(); if(pr && pr.catch) pr.catch(function(){});
+    } else {
+      var av = avatar(t.label, t.user, false);
+      media.appendChild(h('div', {class:'gt-av'}, av));
+    }
+    el._mode = mode; el._stream = t.stream;
+  } else if(mode === 'v'){
+    var v2 = c.vids[t.key]; v2.className = (t.screen ? 'scrv' : '') + (t.mirror ? ' mir' : '');
+  }
+  var nm = el._nm; clear(nm);
+  if(t.screen) nm.appendChild(ic('screen'));
+  nm.appendChild(h('span', {class:'nt', text:t.label}));
+  if(!t.screen && t.deaf) nm.appendChild(h('span', {class:'bad', title:'Sesi kapalı'}, ic('headphones')));
+  else if(!t.screen && t.muted) nm.appendChild(h('span', {class:'bad', title:'Mikrofon kapalı'}, ic('micOff')));
+  var old = el.querySelector('.gt-st'); if(old) old.remove();
+  var old2 = el.querySelector('.gt-btns'); if(old2) old2.remove();
+  if(t.state !== 'connected') el.appendChild(h('div', {class:'gt-st', text:t.state === 'failed' ? 'Bağlanamadı, yeniden deneniyor...' : 'Bağlanıyor...'}));
+  var btns = h('div', {class:'gt-btns'});
+  if(t.video) btns.appendChild(h('button', {type:'button', title:'Tam ekran', onclick:function(e){
+    e.stopPropagation();
+    var v3 = c.vids[t.key];
+    var target = el;
+    try{ if(document.fullscreenElement) document.exitFullscreen(); else if(target.requestFullscreen) target.requestFullscreen(); else if(v3 && v3.webkitEnterFullscreen) v3.webkitEnterFullscreen(); }catch(err){}
+  }}, ic('expand')));
+  if(!t.local) btns.appendChild(h('button', {type:'button', title:'Ses ayarı', onclick:function(e){ e.stopPropagation(); openGPeerMenu(t.user); }}, ic('sliders')));
+  if(btns.firstChild) el.appendChild(btns);
+  return el;
+}
+function gPlace(box, els){
+  els.forEach(function(el, i){ if(box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  while(box.children.length > els.length) box.removeChild(box.lastChild);
+}
+function gDraw(c){
+  var list = gTiles(c);
+  // sabitlenen kutu: elle seçilen, yoksa karşıdan gelen ekran paylaşımı
+  var pinKey = c.pin;
+  if(pinKey !== null){
+    if(pinKey !== undefined && !list.some(function(t){ return t.key === pinKey; })){ c.pin = pinKey = undefined; }
+    if(pinKey === undefined){
+      var scr = list.filter(function(t){ return t.screen && !t.local; })[0] || list.filter(function(t){ return t.screen; })[0];
+      pinKey = scr ? scr.key : null;
+      c.autoPinned = pinKey;
+    }
+  }
+  var els = {}; list.forEach(function(t){ els[t.key] = gTileEl(c, t); });
+  Object.keys(c.tiles).forEach(function(k){ if(!els[k]){ delete c.tiles[k]; if(c.vids[k]){ try{ c.vids[k].srcObject = null; }catch(e){} delete c.vids[k]; } } });
+  var wrap = $('gcBody');
+  var pinned = pinKey && els[pinKey];
+  wrap.classList.toggle('pinned', !!pinned);
+  list.forEach(function(t){ els[t.key].classList.toggle('pin', !!pinned && t.key === pinKey); });
+  if(pinned){
+    gPlace($('gcMain'), [els[pinKey]]);
+    gPlace($('gcStrip'), list.filter(function(t){ return t.key !== pinKey; }).map(function(t){ return els[t.key]; }));
+    clear($('gcGrid'));
+  } else {
+    var n = list.length;
+    $('gcGrid').style.setProperty('--cols', String(n <= 1 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4));
+    $('gcGrid').style.setProperty('--colsm', String(n <= 2 ? 1 : 2));
+    gPlace($('gcGrid'), list.map(function(t){ return els[t.key]; }));
+    clear($('gcMain')); clear($('gcStrip'));
+  }
+  list.forEach(function(t){ var v = c.vids[t.key]; if(v && v.paused){ var pr = v.play(); if(pr && pr.catch) pr.catch(function(){}); } });
+  var g = GROUPS[c.gid];
+  $('gcName').textContent = g ? g.name : 'Grup araması';
+  gStat();
+  gBar(c);
+  gMiniDraw(c);
+  $('gcall').classList.toggle('mini', !!c.mini);
+}
+function gBtn(cls, icon, title, fn){
+  return h('button', {type:'button', class:'cb ' + cls, title:title, 'aria-label':title, onclick:fn}, ic(icon));
+}
+function gBar(c){
+  var b = $('gcBar'); clear(b);
+  var effMuted = c.muted || c.deaf || !c.audioTrack;
+  b.appendChild(gBtn(effMuted ? 'off' : '', effMuted ? 'micOff' : 'mic', effMuted ? 'Mikrofonu aç' : 'Sustur', gToggleMute));
+  b.appendChild(gBtn(c.deaf ? 'off' : '', 'headphones', c.deaf ? 'Sesi aç' : 'Sağırlaştır (hiçbir şey duyma)', gToggleDeaf));
+  b.appendChild(gBtn(c.camTrack ? 'on' : '', c.camTrack ? 'video' : 'videoOff', c.camTrack ? 'Kamerayı kapat' : 'Kamerayı aç', gToggleCam));
+  if(c.camTrack && isTouch()) b.appendChild(gBtn('', 'flip', 'Kamerayı çevir', gFlipCam));
+  if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) b.appendChild(gBtn(c.screenTrack ? 'on' : '', 'screen', c.screenTrack ? 'Paylaşımı durdur' : 'Ekranını paylaş', gToggleScreen));
+  b.appendChild(gBtn('', 'sliders', 'Ayarlar', openGSettings));
+  b.appendChild(gBtn('', 'down', 'Küçült', function(){ gMinimize(true); }));
+  b.appendChild(gBtn('red', 'hangup', 'Aramadan ayrıl', function(){ gLeave(false); }));
+}
+function gMinimize(on){
+  var c = gc; if(!c) return;
+  c.mini = on;
+  $('gcall').classList.toggle('mini', on);
+  if(!on) gRender();
+}
+function gMiniDraw(c){
+  var m = $('gcMini'); clear(m);
+  var g = GROUPS[c.gid];
+  var info = h('div', {class:'gm-info', onclick:function(){ gMinimize(false); }}, h('b', null, g ? g.name : 'Grup araması'), h('small', {id:'gcMiniStat'}));
+  var who = h('div', {class:'gm-who'});
+  [me.username].concat(Object.keys(c.peers)).slice(0, 4).forEach(function(u){ var a = avatar(nameOf(u), u, false); a.setAttribute('data-u', u); a.classList.add('gm-av'); who.appendChild(a); });
+  m.appendChild(who); m.appendChild(info);
+  var effMuted = c.muted || c.deaf || !c.audioTrack;
+  m.appendChild(gBtn((effMuted ? 'off ' : '') + 'sm', effMuted ? 'micOff' : 'mic', 'Mikrofon', gToggleMute));
+  m.appendChild(gBtn('sm', 'expand', 'Büyüt', function(){ gMinimize(false); }));
+  m.appendChild(gBtn('red sm', 'hangup', 'Ayrıl', function(){ gLeave(false); }));
+  gStat();
+}
+function gMiniSpeak(){
+  var c = gc; if(!c || !c.mini) return;
+  var els = $('gcMini').querySelectorAll('.gm-av');
+  for(var i = 0; i < els.length; i++) els[i].classList.toggle('sp', gSpeaking(c, els[i].getAttribute('data-u')));
+}
+
+/* ---- sohbet içinde şerit, liste göstergesi, gelen arama ---- */
+function gUpdateBanner(){
+  var b = $('gbanner');
+  if(!current || !isG(current)){ b.classList.add('hidden'); return; }
+  var gid = current.slice(2), g = GROUPS[gid];
+  var info = g && g.call;
+  if(!info && !(gc && gc.gid === gid)){ b.classList.add('hidden'); return; }
+  clear(b);
+  var inCall = !!(gc && gc.gid === gid);
+  var n = info ? info.users.length : (gc ? Object.keys(gc.peers).length + 1 : 1);
+  b.appendChild(ic('phone'));
+  b.appendChild(h('span', {class:'grow'}, inCall ? 'Aramadasın · ' + n + ' kişi' : 'Grup araması sürüyor · ' + n + ' kişi'));
+  b.appendChild(h('button', {type:'button', onclick:function(){ if(inCall) gShow(); else gJoin(gid, 'audio'); }}, inCall ? 'Aç' : 'Katıl'));
+  b.classList.remove('hidden');
+}
+function onGCall(p){
+  var g = GROUPS[p.g];
+  if(g) g.call = p.call;
+  var ch = chats.get('g:' + p.g); if(ch && ch.group) ch.group.call = p.call;
+  renderList();
+  gUpdateBanner();
+  if(gRingIn && gRingIn.g === p.g && (!p.call || p.call.users.indexOf(me.username) >= 0)) gRingDismiss();
+  if(gc && gc.gid === p.g){
+    if(!p.call && gc.joined){ gLeave(true); return; }
+    gRender();
+  }
+}
+function onGRing(p){
+  if(gc || call || incoming || gRingIn) return;
+  var g = GROUPS[p.g]; if(!g) return;
+  gRingIn = p;
+  clear($('gring'));
+  var r = $('gring');
+  r.appendChild(avatar(g.name, 'g:' + p.g, false));
+  r.appendChild(h('div', {class:'grow'}, h('b', null, g.name), h('small', null, p.byName + ' ' + (p.type === 'video' ? 'görüntülü ' : 'sesli ') + 'grup araması başlattı')));
+  r.appendChild(gBtn('red sm', 'hangup', 'Reddet', function(){ gRingDismiss(); }));
+  r.appendChild(gBtn('grn sm', 'phone', 'Katıl', function(){ var id = p.g; gRingDismiss(); gJoin(id, 'audio'); }));
+  r.classList.remove('hidden');
+  startRing();
+  if('Notification' in window && Notification.permission === 'granted' && document.hidden){
+    try{ var n = new Notification(g.name, {body:p.byName + ' grup araması başlattı', tag:'call', icon:'/icon-192.png'}); n.onclick = function(){ window.focus(); openChat('g:' + p.g); n.close(); }; }catch(e){}
+  }
+  p._t = setTimeout(function(){ if(gRingIn === p) gRingDismiss(); }, 40000);
+}
+function gRingDismiss(){
+  if(!gRingIn) return;
+  clearTimeout(gRingIn._t); gRingIn = null;
+  stopRing();
+  $('gring').classList.add('hidden');
+}
+$('audBtn').onclick = function(){ if(current && isG(current)) gJoin(current.slice(2), 'audio'); else startCall('audio'); };
+$('vidBtn').onclick = function(){ if(current && isG(current)) gJoin(current.slice(2), 'video'); else startCall('video'); };
 
 function endCall(reason, notify, outcome){
   var c = call;
@@ -3478,7 +4273,7 @@ function onSignal(p){
 }
 
 function onOffer(from, d){
-  if(call || incoming){
+  if(call || incoming || gc){
     if(incoming && incoming.id === d.callId) return; // aynı arama tekrar geldi
     sendSignal(from, {type:'busy', callId:d.callId});
     return;

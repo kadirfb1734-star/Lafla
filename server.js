@@ -208,13 +208,50 @@ function wipeFile(m) {
 }
 
 
+/* ------------------------------------------------- grup aramaları (bellekte) */
+// gid -> { started, by, type, parts: Map(user -> {device, ts}) }  (mesh WebRTC: ses/görüntü sunucudan geçmez)
+const gcalls = new Map();
+const GCALL_MAX = 8;
+const gring = new Map(); // kullanıcı -> son grup arama çağrısı (arka plan bildirimi için)
+function gcallInfo(gid) {
+  const c = gcalls.get(gid);
+  if (!c) return null;
+  return { by: c.by, started: c.started, type: c.type, users: [...c.parts.keys()] };
+}
+function gcallPush(g) { toGroup(g, 'gcall', { g: g.id, call: gcallInfo(g.id) }); }
+function fmtMin(ms) {
+  const s = Math.max(1, Math.round(ms / 1000));
+  return s >= 3600 ? Math.floor(s / 3600) + ' sa ' + Math.floor((s % 3600) / 60) + ' dk' : s >= 60 ? Math.floor(s / 60) + ' dk ' + (s % 60) + ' sn' : s + ' sn';
+}
+function gcallLeave(g, u) {
+  const c = gcalls.get(g.id);
+  if (!c || !c.parts.has(u)) return;
+  c.parts.delete(u);
+  for (const other of c.parts.keys()) pushTo(other, 'gsignal', { g: g.id, from: u, data: { type: 'left' } });
+  if (!c.parts.size) {
+    gcalls.delete(g.id);
+    for (const [k, v] of gring) if (v.g === g.id) gring.delete(k);
+    sysMsg(g, c.by, 'Grup araması bitti · ' + fmtMin(Date.now() - c.started));
+  }
+  gcallPush(g);
+}
+// bağlantısı kopan ya da sekmesi kapanan katılımcıyı düşür
+setInterval(() => {
+  for (const [gid, c] of [...gcalls]) {
+    const g = db.groups[gid];
+    if (!g) { gcalls.delete(gid); continue; }
+    for (const [u, p] of [...c.parts]) if (Date.now() - p.ts > 35000) gcallLeave(g, u);
+  }
+  for (const [u, r] of [...gring]) if (Date.now() - r.ts > 45000) gring.delete(u);
+}, 8000).unref();
+
 /* ------------------------------------------------------------- gruplar */
 const GID_RE = /^[a-f0-9]{10}$/;
 function gOf(id) { return GID_RE.test(String(id)) ? db.groups[id] || null : null; }
 function inGroup(g, u) { return !!g && g.members.includes(u); }
 function pubGroup(g) {
   return {
-    g: g.id, name: g.name, owner: g.owner, av: g.av || 0,
+    g: g.id, name: g.name, owner: g.owner, av: g.av || 0, call: gcallInfo(g.id),
     members: g.members.map((u) => ({ u, name: db.users[u] ? db.users[u].name : u, av: db.users[u] ? db.users[u].av || 0 : 0 })),
   };
 }
@@ -870,6 +907,7 @@ async function handleApi(req, res, url) {
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
     const myName = db.users[me].name;
     if (b.leave) {
+      gcallLeave(g, me);
       g.members = g.members.filter((u) => u !== me);
       pushTo(me, 'group', { removed: g.id });
       if (!g.members.length) { delete db.groups[g.id]; db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; }); fs.unlink(avPath('g_' + g.id), () => {}); save(); return json(res, 200, { ok: true }); }
@@ -894,12 +932,69 @@ async function handleApi(req, res, url) {
       if (u !== me && g.members.includes(u)) { g.members = g.members.filter((x) => x !== u); removed.push(u); }
     });
     save();
+    removed.forEach((u) => gcallLeave(g, u));
     removed.forEach((u) => pushTo(u, 'group', { removed: g.id }));
     toGroup(g, 'group', { group: pubGroup(g) });
     if (added.length) sysMsg(g, me, myName + ' ekledi: ' + added.map((u) => db.users[u].name).join(', '));
     if (removed.length) sysMsg(g, me, myName + ' çıkardı: ' + removed.map((u) => (db.users[u] ? db.users[u].name : u)).join(', '));
     return json(res, 200, { group: pubGroup(g) });
   }
+  // ---- grup araması (sesli / görüntülü / ekran paylaşma)
+  if (route === '/api/gcall/join' && method === 'POST') {
+    if (limited('gcj|' + me, 40, 60 * 1000)) return fail(res, 429, 'Çok fazla deneme.');
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const device = String(b.device || '').slice(0, 20);
+    let c = gcalls.get(g.id), fresh = false;
+    if (!c) { c = { started: Date.now(), by: me, type: b.type === 'video' ? 'video' : 'audio', parts: new Map() }; gcalls.set(g.id, c); fresh = true; }
+    const ex = c.parts.get(me);
+    if (ex && ex.device !== device && Date.now() - ex.ts < 25000) return fail(res, 409, 'Bu aramaya zaten başka cihazından katılmışsın.');
+    if (!ex && c.parts.size >= GCALL_MAX) return fail(res, 400, 'Arama dolu (en fazla ' + GCALL_MAX + ' kişi).');
+    const peers = [...c.parts.keys()].filter((u) => u !== me);
+    c.parts.set(me, { device, ts: Date.now() });
+    if (fresh) {
+      sysMsg(g, me, db.users[me].name + ' grup aramasını başlattı');
+      const ring = { g: g.id, gname: g.name, by: me, byName: db.users[me].name, type: c.type, ts: Date.now() };
+      for (const u of g.members) {
+        if (u === me) continue;
+        gring.set(u, ring);
+        pushTo(u, 'gring', ring);
+        if (!hasVisible(u)) pushUser(u, 'call');
+      }
+    } else if (!ex) {
+      gring.delete(me);
+    }
+    gcallPush(g);
+    return json(res, 200, { peers, call: gcallInfo(g.id), max: GCALL_MAX });
+  }
+  if (route === '/api/gcall/leave' && method === 'POST') {
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    if (g && inGroup(g, me)) gcallLeave(g, me);
+    return json(res, 200, { ok: true });
+  }
+  if (route === '/api/gcall/ping' && method === 'POST') {
+    const b = await readBody(req);
+    const c = gcalls.get(String(b.g || ''));
+    const p = c && c.parts.get(me);
+    if (!p || p.device !== String(b.device || '').slice(0, 20)) return json(res, 200, { in: false });
+    p.ts = Date.now();
+    return json(res, 200, { in: true, users: [...c.parts.keys()] });
+  }
+  if (route === '/api/gcall/signal' && method === 'POST') {
+    if (limited('gcs|' + me, 1500, 60 * 1000)) return fail(res, 429, 'Çok fazla istek.');
+    const b = await readBody(req);
+    const c = gcalls.get(String(b.g || ''));
+    const to = String(b.to || '').toLowerCase();
+    const d = b.data;
+    if (!c || !c.parts.has(me) || !c.parts.has(to) || to === me) return fail(res, 400, 'Aramada değilsin.');
+    if (!d || ['offer', 'answer', 'ice', 'media'].indexOf(d.type) < 0) return fail(res, 400, 'Geçersiz sinyal.');
+    if (JSON.stringify(d).length > 30000) return fail(res, 400, 'Sinyal çok büyük.');
+    pushTo(to, 'gsignal', { g: String(b.g), from: me, data: d });
+    return json(res, 200, { ok: true });
+  }
+
   // grubu sil: sadece kuran kişi (yönetici)
   if (route === '/api/group/delete' && method === 'POST') {
     const b = await readBody(req);
@@ -907,6 +1002,7 @@ async function handleApi(req, res, url) {
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
     if (g.owner !== me) return fail(res, 403, 'Grubu sadece kuran kişi silebilir.');
     const members = g.members.slice();
+    gcalls.delete(g.id);
     delete db.groups[g.id];
     db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; });
     fs.unlink(avPath('g_' + g.id), () => {});
@@ -1091,7 +1187,10 @@ async function handleApi(req, res, url) {
       for (const m of db.gmsgs) if (m.g === g.id && m.from !== me && m.kind !== 'sys' && !m.deleted && !(m.rb || []).includes(me) && !hiddenFor(m, me)) { n++; last = m; }
       if (n) groups.set('g:' + g.id, { user: 'g:' + g.id, name: g.name, count: n, text: ((db.users[last.from] ? db.users[last.from].name : last.from) + ': ' + previewOf(last)).slice(0, 140) });
     }
+    const gr = gring.get(me);
+    const grc = gr && Date.now() - gr.ts < 45000 && gcalls.has(gr.g) && !gcalls.get(gr.g).parts.has(me) ? gr : null;
     const pc = freshPending(me);
+    if (!pc && grc) return json(res, 200, { items: [], call: { from: 'g:' + grc.g, name: grc.gname + ' · ' + grc.byName, type: grc.type } });
     const call = pc ? { from: pc.from, name: db.users[pc.from] ? db.users[pc.from].name : pc.from, type: pc.type } : null;
     return json(res, 200, { items: [...groups.values()].slice(0, 5), call });
   }
