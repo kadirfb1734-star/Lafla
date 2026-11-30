@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, friends: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null };
 try {
   const raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   db.users = raw.users || {};
@@ -36,15 +36,6 @@ try {
   db.files = raw.files || {};
   db.push = raw.push || {};
   db.vapid = raw.vapid || null;
-  db.groups = raw.groups || {};
-  db.friends = raw.friends || {};
-  // migrate old users: ensure new fields
-  for (const u of Object.keys(db.users)) {
-    const usr = db.users[u];
-    if (usr.status == null) usr.status = '';
-    if (usr.avatar == null) usr.avatar = '';
-    if (usr.created == null) usr.created = Date.now();
-  }
 } catch (e) { /* ilk çalıştırma */ }
 
 let saveTimer = null;
@@ -231,62 +222,24 @@ function previewOf(m) {
 function chatsFor(u) {
   const map = new Map();
   for (const m of db.messages) {
-    // normal 1:1
-    if (m.from === u || m.to === u) {
-      const o = m.from === u ? m.to : m.from;
-      if (o.startsWith('g') && db.groups[o]) {
-        // group message — handled below via members
-      } else {
-        let c = map.get(o);
-        if (!c) { c = { user: o, last: null, unread: 0, isGroup: false }; map.set(o, c); }
-        if (hiddenFor(m, u)) continue;
-        c.last = m;
-        if (m.to === u && m.status !== 'read' && !m.deleted) c.unread++;
-      }
-    }
-    // group messages
-    if (m.to && m.to.startsWith('g') && db.groups[m.to] && db.groups[m.to].members.includes(u)) {
-      const o = m.to;
-      let c = map.get(o);
-      if (!c) { c = { user: o, last: null, unread: 0, isGroup: true }; map.set(o, c); }
-      if (hiddenFor(m, u)) continue;
-      c.last = m;
-      if (m.from !== u && m.status !== 'read' && !m.deleted) c.unread++;
-    }
-  }
-  // also include empty groups the user is in
-  for (const gid of Object.keys(db.groups)) {
-    const g = db.groups[gid];
-    if (g.members.includes(u) && !map.has(gid)) {
-      map.set(gid, { user: gid, last: null, unread: 0, isGroup: true });
-    }
+    if (m.from !== u && m.to !== u) continue;
+    const o = m.from === u ? m.to : m.from;
+    let c = map.get(o);
+    if (!c) { c = { user: o, last: null, unread: 0 }; map.set(o, c); }
+    if (hiddenFor(m, u)) continue;
+    c.last = m;
+    if (m.to === u && m.status !== 'read' && !m.deleted) c.unread++;
   }
   return [...map.values()].map((c) => {
-    if (c.isGroup || (c.user.startsWith('g') && db.groups[c.user])) {
-      const g = db.groups[c.user];
-      return {
-        user: c.user,
-        name: g ? g.title : c.user,
-        online: false,
-        lastSeen: 0,
-        last: c.last ? pub(c.last) : null,
-        unread: c.unread,
-        isGroup: true,
-        members: g ? g.members.length : 0,
-      };
-    }
     const usr = db.users[c.user];
     const p = presence(c.user);
     return {
       user: c.user,
       name: usr ? usr.name : c.user,
-      status: usr ? (usr.status || '') : '',
-      avatar: usr ? (usr.avatar || '') : '',
       online: p.online,
       lastSeen: p.lastSeen,
       last: c.last ? pub(c.last) : null,
       unread: c.unread,
-      isGroup: false,
     };
   });
 }
@@ -560,24 +513,15 @@ function receiveUpload(req, res, me, url) {
   });
 }
 
-// mesajı kaydet, ilgili taraflara ilet, gerekirse bildirim gönder
+// mesajı kaydet, iki tarafa da ilet, gerekirse bildirim gönder
 function deliver(m) {
   db.messages.push(m);
   link(m.from, m.to);
   save();
-  const fromName = db.users[m.from] ? db.users[m.from].name : m.from;
-  const payload = { msg: pub(m), name: fromName };
-  if (m.to && m.to.startsWith('g') && db.groups[m.to]) {
-    const g = db.groups[m.to];
-    for (const mem of g.members) {
-      pushTo(mem, 'msg', payload);
-      if (mem !== m.from && !hasVisible(mem)) pushUser(mem, 'msg');
-    }
-  } else {
-    pushTo(m.to, 'msg', payload);
-    pushTo(m.from, 'msg', payload);
-    if (!hasVisible(m.to)) pushUser(m.to, 'msg');
-  }
+  const payload = { msg: pub(m), name: db.users[m.from].name };
+  pushTo(m.to, 'msg', payload);
+  pushTo(m.from, 'msg', payload);
+  if (!hasVisible(m.to)) pushUser(m.to, 'msg');
 }
 
 /* ------------------------------------------------------ API işleyici */
@@ -602,10 +546,7 @@ async function handleApi(req, res, url) {
       hash: hashPassword(password, salt),
       created: Date.now(),
       lastSeen: 0,
-      status: '',
-      avatar: '',
     };
-    if (!db.friends[username]) db.friends[username] = [];
     save();
     return json(res, 200, { token: newSession(username) });
   }
@@ -640,17 +581,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, {
-      user: {
-        username: me,
-        name: u.name,
-        status: u.status || '',
-        avatar: u.avatar || '',
-        created: u.created || 0,
-      },
-      chats: chatsFor(me),
-      friends: db.friends[me] || [],
-    });
+    return json(res, 200, { user: { username: me, name: u.name }, chats: chatsFor(me) });
   }
 
   if (route === '/api/user' && method === 'GET') {
@@ -658,107 +589,7 @@ async function handleApi(req, res, url) {
     const u = db.users[name];
     if (!u) return fail(res, 404, 'Kullanıcı bulunamadı.');
     const p = presence(name);
-    return json(res, 200, {
-      username: name,
-      name: u.name,
-      status: u.status || '',
-      avatar: u.avatar || '',
-      created: u.created || 0,
-      online: p.online,
-      lastSeen: p.lastSeen,
-    });
-  }
-
-  // ---- profil güncelle (takma ad, durum, avatar)
-  if (route === '/api/profile' && method === 'POST') {
-    const b = await readBody(req);
-    const u = db.users[me];
-    if (b.name != null) {
-      const n = cleanText(b.name, 30);
-      if (n) u.name = n;
-    }
-    if (b.status != null) {
-      u.status = cleanText(b.status, 80);
-    }
-    // küçük avatar: data:image/...;base64,... (max ~80KB)
-    if (b.avatar != null) {
-      const av = String(b.avatar || '');
-      if (av === '') {
-        u.avatar = '';
-      } else if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,/.test(av) && av.length < 120000) {
-        u.avatar = av;
-      }
-    }
-    save();
-    // diğer cihazlara bildir
-    pushTo(me, 'profile', { username: me, name: u.name, status: u.status, avatar: u.avatar || '' });
-    return json(res, 200, { user: { username: me, name: u.name, status: u.status || '', avatar: u.avatar || '', created: u.created || 0 } });
-  }
-
-  // ---- arkadaş ekle / çıkar
-  if (route === '/api/friend' && method === 'POST') {
-    const b = await readBody(req);
-    const other = String(b.user || '').trim().toLowerCase();
-    if (!db.users[other] || other === me) return fail(res, 400, 'Kullanıcı bulunamadı.');
-    if (!db.friends[me]) db.friends[me] = [];
-    if (!db.friends[other]) db.friends[other] = [];
-    const act = b.action === 'remove' ? 'remove' : 'add';
-    if (act === 'add') {
-      if (!db.friends[me].includes(other)) db.friends[me].push(other);
-      if (!db.friends[other].includes(me)) db.friends[other].push(me);
-    } else {
-      db.friends[me] = db.friends[me].filter((x) => x !== other);
-      db.friends[other] = db.friends[other].filter((x) => x !== me);
-    }
-    save();
-    return json(res, 200, { friends: db.friends[me] });
-  }
-
-  // ---- grup oluştur
-  if (route === '/api/group' && method === 'POST') {
-    const b = await readBody(req);
-    const title = cleanText(b.title, 40) || 'Grup';
-    const members = Array.isArray(b.members) ? b.members.map((x) => String(x).toLowerCase()).filter((x) => db.users[x] && x !== me) : [];
-    if (members.length < 1) return fail(res, 400, 'En az bir kişi seç.');
-    const id = 'g' + crypto.randomBytes(8).toString('hex');
-    const all = [me, ...members];
-    db.groups[id] = { id, title, members: all, owner: me, created: Date.now() };
-    // her üyeyi birbirine bağla (sohbet listesi için)
-    for (const a of all) for (const b of all) if (a !== b) link(a, id);
-    // sistem mesajı
-    const m = {
-      id: crypto.randomBytes(12).toString('hex'),
-      from: me,
-      to: id,
-      text: me + ' grubu oluşturdu: ' + title,
-      kind: 'system',
-      ts: Date.now(),
-      status: 'delivered',
-    };
-    db.messages.push(m);
-    save();
-    for (const mem of all) {
-      pushTo(mem, 'message', { msg: pub(m), name: title });
-      pushTo(mem, 'chats', {});
-    }
-    return json(res, 200, { group: db.groups[id] });
-  }
-
-  // ---- grup bilgisi
-  if (route === '/api/group' && method === 'GET') {
-    const id = String(url.searchParams.get('id') || '');
-    const g = db.groups[id];
-    if (!g || !g.members.includes(me)) return fail(res, 404, 'Grup bulunamadı.');
-    return json(res, 200, {
-      id: g.id,
-      title: g.title,
-      members: g.members.map((u) => {
-        const usr = db.users[u];
-        return { username: u, name: usr ? usr.name : u, avatar: usr ? (usr.avatar || '') : '' };
-      }),
-      owner: g.owner,
-      created: g.created,
-    });
+    return json(res, 200, { username: name, name: u.name, online: p.online, lastSeen: p.lastSeen });
   }
 
   if (route === '/api/search' && method === 'GET') {
@@ -777,13 +608,8 @@ async function handleApi(req, res, url) {
   if (route === '/api/history' && method === 'GET') {
     const w = String(url.searchParams.get('with') || '').toLowerCase();
     const list = [];
-    const isGroup = !!(w.startsWith('g') && db.groups[w] && db.groups[w].members.includes(me));
     for (const m of db.messages) {
-      if (isGroup) {
-        if (m.to === w && !hiddenFor(m, me)) list.push(pub(m));
-      } else if (((m.from === me && m.to === w) || (m.from === w && m.to === me)) && !hiddenFor(m, me)) {
-        list.push(pub(m));
-      }
+      if (((m.from === me && m.to === w) || (m.from === w && m.to === me)) && !hiddenFor(m, me)) list.push(pub(m));
     }
     return json(res, 200, { messages: list.slice(-400) });
   }
@@ -792,12 +618,7 @@ async function handleApi(req, res, url) {
     if (limited('send|' + me, 120, 60 * 1000)) return fail(res, 429, 'Çok hızlı mesaj gönderiyorsun.');
     const b = await readBody(req);
     const to = String(b.to || '').toLowerCase();
-    const isGroup = !!(to.startsWith('g') && db.groups[to]);
-    if (isGroup) {
-      if (!db.groups[to].members.includes(me)) return fail(res, 403, 'Bu gruba üye değilsin.');
-    } else if (!db.users[to] || to === me) {
-      return fail(res, 400, 'Alıcı bulunamadı.');
-    }
+    if (!db.users[to] || to === me) return fail(res, 400, 'Alıcı bulunamadı.');
     const text = String(b.text == null ? '' : b.text).replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
     if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
 
@@ -813,13 +634,6 @@ async function handleApi(req, res, url) {
     }
     if (!text && !file) return fail(res, 400, 'Mesaj boş.');
 
-    let status = 'sent';
-    if (isGroup) {
-      status = db.groups[to].members.some((mem) => mem !== me && isOnline(mem)) ? 'delivered' : 'sent';
-    } else {
-      status = isOnline(to) ? 'delivered' : 'sent';
-    }
-
     const m = {
       id: crypto.randomBytes(8).toString('hex'),
       cid: String(b.cid || '').slice(0, 40),
@@ -828,7 +642,7 @@ async function handleApi(req, res, url) {
       text,
       kind: file ? 'image' : (b.kind === 'call' ? 'call' : 'text'),
       ts: Date.now(),
-      status,
+      status: isOnline(to) ? 'delivered' : 'sent',
     };
     if (file) m.file = file;
     deliver(m);
@@ -843,10 +657,7 @@ async function handleApi(req, res, url) {
   if (route.startsWith('/api/file/') && (method === 'GET' || method === 'HEAD')) {
     const id = route.slice('/api/file/'.length);
     const rec = /^[a-f0-9]{24}$/.test(id) ? db.files[id] : null;
-    if (!rec) return fail(res, 404, 'Dosya bulunamadı.');
-    const allowed = rec.from === me || rec.to === me ||
-      (rec.to && rec.to.startsWith('g') && db.groups[rec.to] && db.groups[rec.to].members.includes(me));
-    if (!allowed) return fail(res, 404, 'Dosya bulunamadı.');
+    if (!rec || (rec.from !== me && rec.to !== me)) return fail(res, 404, 'Dosya bulunamadı.');
     return serveUploaded(req, res, rec, id);
   }
 
