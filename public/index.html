@@ -2097,7 +2097,7 @@ function renderCall(c){
     b.appendChild(cbtn(c.camTrack ? 'on' : '', c.camTrack ? 'video' : 'videoOff', c.camTrack ? 'Kamerayı kapat' : 'Kamerayı aç', toggleCamera));
     if(c.camTrack && !c.screenTrack && c.multiCam) b.appendChild(cbtn(c.facing === 'environment' ? 'on' : '', 'flip', 'Ön/arka kamera', switchCamera));
     if(c.camTrack && !c.screenTrack && c.caps && c.caps.torch) b.appendChild(cbtn(c.torchOn ? 'on' : '', 'flash', 'Flaş', toggleTorch));
-    if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !isTouch()) b.appendChild(cbtn(c.screenTrack ? 'on' : '', 'screen', 'Ekran paylaş', toggleScreen));
+    if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) b.appendChild(cbtn(c.screenTrack ? 'on' : '', 'screen', 'Ekran paylaş', toggleScreen));
     b.appendChild(cbtn(c.showFx ? 'on' : '', 'sparkle', 'Efektler ve filtreler', function(){ c.showFx = !c.showFx; if(c.showFx) c.showSet = false; renderCall(c); }));
     b.appendChild(cbtn(c.showSet ? 'on' : '', 'sliders', 'Ses ayarları', function(){ c.showSet = !c.showSet; if(c.showSet) c.showFx = false; renderCall(c); }));
     b.appendChild(cbtn('', 'down', 'Küçült (mesaj yazabilirsin)', function(){ c.mini = true; c.showSet = false; renderCall(c); }));
@@ -2154,7 +2154,7 @@ function buildCallSettings(c){
   box.appendChild(row('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs, 'agc', applyAudioPrefs));
   if(sup.voiceIsolation) box.appendChild(row('Ses yalıtımı', 'Sadece sesini bırakır (destekleyen cihazlarda)', audioPrefs, 'vi', applyAudioPrefs));
 
-  if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !isTouch()){
+  if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
     box.appendChild(h('h3', {class:'sub'}, 'Ekran paylaşımı'));
     var chips = h('div', {class:'chips'});
     Object.keys(SHARE_Q).forEach(function(k){
