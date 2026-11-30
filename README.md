@@ -130,3 +130,16 @@ Not: sunucu zaten uyuyorsa kendi kendini uyandıramaz. Ek güvence için ücrets
 
 Sınırlar: Yüklenen fotoğraf/video/dosya ve profil fotoğrafları (`uploads/`) yedeğe girmez; onlar için kalıcı disk gerekir.
 Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını sen yönetiyorsun).
+
+## Yeni: Arkadaşa takma isim
+- Bir sohbetin üstündeki isme (ya da fotoğrafa) dokun → "Kişi bilgisi" açılır. "Bu kişiye verdiğin isim" kutusuna istediğini yaz, **Kaydet**.
+- İsim sohbet listesinde, sohbet başlığında, grup mesajlarında, aramada ve bildirimlerde görünür; listedeki aramada da bulunur.
+- Sadece sende görünür, karşı taraf kendi adını görmeye devam eder. Hesaba bağlı olduğu için tüm cihazlarında aynıdır ve Gist yedeğine dahildir.
+- "Gerçek isme dön" ile kaldırılır.
+
+## Yeni: Temalar, saydamlık, renkler, sesler, kamera çevirme
+- **Ayarlar → Görünüm:** 8 tema (iOS 27 Cam, Aurora, Gün Batımı, Okyanus, Orman, Lavanta, Şeker, Grafit), Açık/Koyu mod,
+  vurgu rengi (hazır renkler + "+" ile kendi rengin), **Saydamlık** ve **Bulanıklık** çubukları. "Görünümü varsayılana döndür" ile sıfırlanır.
+  Seçimler tarayıcıda saklanır, her cihazda ayrı ayarlanır.
+- **Sesler:** 18 mesaj sesi, 15 arama zil sesi (Ayarlar → Sesler). Dokununca önizlemesi çalar.
+- **Kamera çevirme:** Düğme artık dönen oklu kamera simgesi, altında hangi kameranın açık olduğunu gösteren **Ön / Arka** etiketi var; çevirince ekranda "Ön kamera / Arka kamera" yazar.

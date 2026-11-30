@@ -528,6 +528,70 @@
   #gbanner button{background:#fff;color:#0a3d35;border-radius:14px;padding:5px 16px;font-weight:700;font-size:13.5px}
   .glive{color:#16c79a;display:flex;font-size:15px}
   .vrow2{display:flex;align-items:center;gap:10px;margin:14px 2px}.vrow2 span:first-child{min-width:92px}.vrow2 input{flex:1;accent-color:#16c79a}.vrow2 span:last-child{min-width:40px;text-align:right}
+
+  /* =====================================================================
+     v3: temalar, iOS 27 "sıvı cam", saydamlık/bulanıklık, vurgu rengi
+     ===================================================================== */
+  body::before{background:var(--aurora,
+      radial-gradient(38% 38% at 18% 22%,rgba(22,199,154,.40),transparent 62%),
+      radial-gradient(34% 34% at 82% 14%,rgba(108,140,255,.42),transparent 62%),
+      radial-gradient(40% 40% at 72% 86%,rgba(255,110,196,.30),transparent 62%),
+      radial-gradient(30% 30% at 12% 82%,rgba(255,186,80,.24),transparent 62%))}
+  .tchip.on,.tag{background:var(--outbg)}
+  .vrow2 input,.vrow input{accent-color:var(--acc)}
+  .pbtn{background:var(--outbg)}
+  .tsw.on{background:var(--acc)}
+
+  /* sabit yeşil/mavi geçişleri temanın vurgu rengine bağla */
+  .logo,#empty .big,.primary,#notifBar button,.badge,#sendBtn,#gbanner,.tsw.on,.sw.on{background:var(--outbg)}
+  .logo,#empty .big{box-shadow:0 10px 30px var(--accglow,rgba(60,120,255,.45))}
+  .primary,#sendBtn{box-shadow:0 8px 22px var(--accglow,rgba(40,130,230,.35))}
+  .badge{box-shadow:0 3px 10px var(--accglow,rgba(50,130,230,.4))}
+  .glive{color:var(--acc)}
+
+  /* ayar ekranı: görünüm bölümü */
+  .seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--panel2);border:1px solid var(--line)}
+  .seg button{flex:1;padding:9px 8px;border-radius:12px;font-size:14px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+  .seg button.on{background:var(--outbg);color:#fff;box-shadow:0 4px 14px var(--accglow,rgba(0,0,0,.2))}
+  .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;padding:2px 4px}
+  .skin{position:relative;height:74px;border-radius:18px;overflow:hidden;border:2px solid transparent;text-align:left;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.12);transition:transform .15s}
+  .skin:active{transform:scale(.96)}
+  .skin.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--accglow,rgba(0,0,0,.2))}
+  .skin i{position:absolute;inset:0}
+  .skin b{position:absolute;left:8px;right:8px;bottom:6px;padding:4px 8px;border-radius:10px;font-size:12px;font-weight:700;color:#fff;background:rgba(0,0,0,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px;padding:2px 6px}
+  .csw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px rgba(0,0,0,.15),0 3px 10px rgba(0,0,0,.18);position:relative;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:800}
+  .csw.on{box-shadow:0 0 0 3px var(--text),0 3px 10px rgba(0,0,0,.2)}
+  .csw.auto{background:conic-gradient(#ff3b30,#ff9500,#ffcc00,#34c759,#0a84ff,#bf5af2,#ff3b30)}
+  .csw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0;border:0}
+  .lrow{display:flex;align-items:center;gap:12px;padding:6px 8px;color:var(--muted);font-size:13.5px}
+  .lrow span:first-child{min-width:78px}.lrow input{flex:1;accent-color:var(--acc)}.lrow span:last-child{min-width:42px;text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+
+  /* kamera çevirme düğmesi: kamera + dönen oklar, altında Ön/Arka etiketi */
+  .cb{position:relative}
+  .fbadge{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:1px 7px;border-radius:9px;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:1.5;background:var(--acc);color:#fff;border:1.5px solid rgba(255,255,255,.85);white-space:nowrap;pointer-events:none}
+
+  /* ---------- iOS 27 sıvı cam teması ---------- */
+  html[data-skin="ios27"] body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.005em}
+  html[data-skin="ios27"] #side,html[data-skin="ios27"] #main{border-radius:36px;border:1px solid var(--edge);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 22px rgba(255,255,255,.06),0 24px 70px rgba(20,30,90,.26)}
+  html[data-skin="ios27"][data-theme="dark"] #side,html[data-skin="ios27"][data-theme="dark"] #main{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 70px rgba(0,0,0,.55)}
+  html[data-skin="ios27"] #composer{border-radius:34px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.1),0 12px 34px rgba(20,30,90,.2)}
+  html[data-skin="ios27"] #text{background:transparent}
+  html[data-skin="ios27"] .b{border-radius:22px}
+  html[data-skin="ios27"] .b.out{border-top-right-radius:22px;border-bottom-right-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px var(--accglow,rgba(10,132,255,.3))}
+  html[data-skin="ios27"] .b.in{border-top-left-radius:22px;border-bottom-left-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(20,30,90,.10)}
+  html[data-skin="ios27"] .item{border-radius:24px}
+  html[data-skin="ios27"] .item.sel{box-shadow:inset 0 1px 0 rgba(255,255,255,.5);background:var(--sel)}
+  html[data-skin="ios27"] .avatar{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 4px 12px rgba(20,30,90,.2)}
+  html[data-skin="ios27"] .cb{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.28)}
+  html[data-skin="ios27"] .msgmenu,html[data-skin="ios27"] .sheetbox,html[data-skin="ios27"] #attachMenu,html[data-skin="ios27"] #emoji,html[data-skin="ios27"] #gifPanel{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 20px 60px rgba(10,20,70,.3)}
+  html[data-skin="ios27"] .sheetbox{border-radius:34px 34px 0 0}
+  html[data-skin="ios27"] .pbtn,html[data-skin="ios27"] .seg,html[data-skin="ios27"] .seg button{border-radius:999px}
+  html[data-skin="ios27"] .pbtn{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 22px var(--accglow,rgba(10,132,255,.3))}
+  html[data-skin="ios27"] .tchip{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  html[data-skin="ios27"] .auth-card{border-radius:38px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 30px 80px rgba(20,30,90,.28)}
+  html[data-skin="ios27"] #toast{border-radius:999px}
 </style>
 </head>
 <body>
@@ -765,7 +829,7 @@ var ICONS = {
   down:'<path d="M6 9l6 6 6-6"/>',
   up:'<path d="M6 15l6-6 6 6"/>',
   sparkle:'<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
-  flip:'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><path d="M9 13.5a3 3 0 0 1 5.2-1.8M15 13.5a3 3 0 0 1-5.2 1.8"/>',
+  flip:'<path d="M9 5.5h6l1.4 2H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5h3.6z"/><path d="M15.6 11.6a3.8 3.8 0 0 0-6.7-.9"/><path d="M9 8.4v2.4h2.4"/><path d="M8.4 14.4a3.8 3.8 0 0 0 6.7.9"/><path d="M15 17.6v-2.4h-2.4"/>',
   flash:'<path d="M13 2L5 13.5h6L10 22l8-11.5h-6z"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>'
 };
@@ -1058,6 +1122,8 @@ function openSettings(){
     if(!findAcct(me.username)) sec.appendChild(h('p', {class:'note'}, 'Bu hesap bu cihazda hatırlanmıyor. Çıkış yapıp "Bu cihazda hatırla" kutusuyla tekrar girersen hatırlanır.'));
     sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ closeSheet(); addAccount(); }}, ic('userplus'), 'Hesap ekle / başka hesapla gir'));
     box.appendChild(sec);
+
+    openLookSection(box);
 
     var snd = h('section', null, h('h4', null, 'Sesler'));
     snd.appendChild(toggleRow('Bildirim ve arama sesleri', 'Mesaj, zil ve arama sesleri', sndPrefs.on, function(v){ sndPrefs.on = v; saveSnd(); if(v) playMsgTone(); }));
@@ -2356,18 +2422,59 @@ function pop(t0, f1, f2, dur, vol){
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
   }catch(e){}
 }
+function sweep(t0, f1, f2, dur, vol, type){
+  var ac = getAudio(); if(!ac || !sndPrefs.on) return;
+  try{
+    var t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    var v = Math.max(vol * sndPrefs.vol, 0.0002);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + Math.min(0.02, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.03);
+  }catch(e){}
+}
+function seq(freqs, gap, dur, vol, type){ freqs.forEach(function(f, i){ if(f) note(f, i * gap, dur, vol, type); }); }
 var MSG_TONES = {
   damla:    function(){ note(1318.5, 0, 0.5, 0.2); note(1760, 0.11, 0.65, 0.18); },
   baloncuk: function(){ pop(0, 380, 980, 0.12, 0.3); pop(0.1, 520, 1250, 0.1, 0.22); },
-  zil:      function(){ note(1046.5, 0, 0.4, 0.17); note(1318.5, 0.09, 0.4, 0.17); note(1568, 0.18, 0.6, 0.17); }
+  zil:      function(){ note(1046.5, 0, 0.4, 0.17); note(1318.5, 0.09, 0.4, 0.17); note(1568, 0.18, 0.6, 0.17); },
+  kristal:  function(){ seq([2093, 2637, 3136], 0.08, 0.7, 0.1); },
+  ping:     function(){ note(1500, 0, 0.45, 0.24); },
+  tik:      function(){ pop(0, 1800, 900, 0.05, 0.3); pop(0.08, 1800, 900, 0.05, 0.3); },
+  marimba:  function(){ seq([659.3, 880, 1174.7], 0.12, 0.35, 0.2, 'triangle'); },
+  kus:      function(){ sweep(0, 2200, 3600, 0.07, 0.12); sweep(0.1, 2400, 3800, 0.07, 0.12); sweep(0.2, 2000, 3400, 0.1, 0.12); },
+  uzay:     function(){ sweep(0, 300, 1900, 0.4, 0.14, 'triangle'); note(1900, 0.38, 0.4, 0.08); },
+  sihir:    function(){ seq([1318.5, 1568, 1976, 2637, 3136], 0.06, 0.45, 0.085); },
+  nazik:    function(){ note(523.3, 0, 0.8, 0.14); note(659.3, 0.14, 1, 0.12); },
+  robot:    function(){ sweep(0, 200, 420, 0.09, 0.1, 'square'); sweep(0.11, 420, 210, 0.11, 0.09, 'square'); },
+  kalp:     function(){ pop(0, 160, 60, 0.15, 0.6); pop(0.18, 140, 55, 0.2, 0.6); },
+  su:       function(){ pop(0, 950, 260, 0.1, 0.4); pop(0.15, 1250, 300, 0.14, 0.3); },
+  sms:      function(){ seq([1175, 1175, 1568], 0.14, 0.12, 0.16, 'triangle'); },
+  gong:     function(){ note(196, 0, 1.5, 0.28); note(293.7, 0, 1.2, 0.1); },
+  arp:      function(){ seq([523.3, 659.3, 784, 1046.5, 1318.5], 0.07, 0.8, 0.1); },
+  yildiz:   function(){ seq([1568, 2093, 2637], 0.1, 0.55, 0.1, 'triangle'); note(3136, 0.34, 0.9, 0.06); }
 };
 var RING_TONES = {
   klasik: {every:2600, play:function(){ [659.3, 784, 659.3, 784, 659.3].forEach(function(f, i){ note(f, i * 0.2, 0.3, 0.2); }); }},
   melodi: {every:3400, play:function(){ [523.3, 659.3, 784, 1046.5, 784, 659.3, 784, 523.3].forEach(function(f, i){ note(f, i * 0.22, 0.55, 0.17); }); }},
-  dijital:{every:2000, play:function(){ [0, 0.18, 0.5, 0.68].forEach(function(t0, i){ note(i % 2 ? 1175 : 880, t0, 0.14, 0.17, 'triangle'); }); }}
+  dijital:{every:2000, play:function(){ [0, 0.18, 0.5, 0.68].forEach(function(t0, i){ note(i % 2 ? 1175 : 880, t0, 0.14, 0.17, 'triangle'); }); }},
+  sabah:  {every:3800, play:function(){ seq([523.3, 587.3, 659.3, 784, 659.3, 784, 1046.5], 0.22, 0.6, 0.16); }},
+  retro:  {every:2500, play:function(){ for(var i = 0; i < 14; i++) note(i % 2 ? 1400 : 1000, i * 0.055, 0.07, 0.12, 'square'); }},
+  okyanus:{every:4200, play:function(){ note(392, 0, 1.4, 0.15); note(523.3, 0.5, 1.4, 0.14); note(659.3, 1, 1.6, 0.13); note(784, 1.5, 1.8, 0.11); }},
+  arpej:  {every:2300, play:function(){ seq([440, 554.4, 659.3, 880, 659.3, 554.4, 440], 0.13, 0.4, 0.17, 'triangle'); }},
+  sonar:  {every:2700, play:function(){ note(1000, 0, 0.7, 0.2); note(1000, 0.95, 0.7, 0.1); }},
+  vals:   {every:2600, play:function(){ [523.3, 659.3, 784, 523.3, 659.3, 784].forEach(function(f, i){ note(f, i * 0.25, 0.35, i % 3 ? 0.11 : 0.2); }); }},
+  oyun:   {every:2900, play:function(){ seq([659.3, 659.3, 0, 659.3, 0, 523.3, 659.3, 0, 784], 0.13, 0.12, 0.12, 'square'); }},
+  huzur:  {every:4200, play:function(){ [392, 494, 587, 740].forEach(function(f, i){ note(f, i * 0.32, 1.8, 0.12); }); }},
+  uzay:   {every:2800, play:function(){ sweep(0, 400, 1700, 0.7, 0.14, 'triangle'); sweep(0.8, 1700, 500, 0.7, 0.11, 'triangle'); }},
+  neon:   {every:2000, play:function(){ seq([1319, 1568, 1976, 1568, 1319], 0.12, 0.3, 0.13, 'triangle'); }},
+  alarm:  {every:1700, play:function(){ for(var i = 0; i < 3; i++) note(1500, i * 0.22, 0.14, 0.14, 'square'); }},
+  kus:    {every:3200, play:function(){ for(var i = 0; i < 6; i++) sweep(i * 0.16, 2200 + (i % 3) * 300, 3600, 0.09, 0.12); }}
 };
-var TONE_NAMES = {damla:'Damla', baloncuk:'Baloncuk', zil:'Zil', klasik:'Klasik', melodi:'Melodi', dijital:'Dijital'};
-function playMsgTone(name){ var f = MSG_TONES[name || sndPrefs.msg]; if(f) f(); }
+var TONE_NAMES = {damla:'Damla', baloncuk:'Baloncuk', zil:'Zil', klasik:'Klasik', melodi:'Melodi', dijital:'Dijital',
+  kristal:'Kristal', ping:'Ping', tik:'Tik tik', marimba:'Marimba', kus:'Kuş', uzay:'Uzay', sihir:'Sihir', nazik:'Nazik', robot:'Robot',
+  kalp:'Kalp', su:'Su damlası', sms:'SMS', gong:'Gong', arp:'Arp', yildiz:'Yıldız',
+  sabah:'Sabah', retro:'Retro telefon', okyanus:'Okyanus', arpej:'Arpej', sonar:'Sonar', vals:'Vals', oyun:'Oyun', huzur:'Huzur', neon:'Neon', alarm:'Alarm'};
+function playMsgTone(name){ var f = MSG_TONES[name || sndPrefs.msg] || MSG_TONES.damla; f(); }
 function playSent(){ note(1568, 0, 0.14, 0.06); }
 function playConnected(){ note(784, 0, 0.25, 0.18); note(1175, 0.12, 0.45, 0.18); }
 function playEnded(){ note(880, 0, 0.25, 0.16); note(587.3, 0.14, 0.5, 0.16); }
@@ -2469,16 +2576,154 @@ function unsubscribePush(){
   }).catch(function(){});
 }
 
+/* ================= görünüm: tema, renk, saydamlık ================= */
+var SKINS = {
+  ios27:    {name:'iOS 27 Cam', acc:'#0a84ff', acc2:'#5e5ce6',
+    light:{bg:'#dbe6ff', pc:'255,255,255', blobs:['rgba(10,132,255,.46)','rgba(191,90,242,.40)','rgba(255,159,10,.34)','rgba(48,209,88,.30)']},
+    dark: {bg:'#04050c', pc:'30,32,50',    blobs:['rgba(10,132,255,.52)','rgba(94,92,230,.46)','rgba(255,55,95,.30)','rgba(100,210,255,.26)']}},
+  aurora:   {name:'Aurora', acc:'#16c79a', acc2:'#6c8cff',
+    light:{bg:'#e9edfb', pc:'255,255,255', blobs:['rgba(22,199,154,.40)','rgba(108,140,255,.42)','rgba(255,110,196,.30)','rgba(255,186,80,.24)']},
+    dark: {bg:'#070a17', pc:'20,25,48',    blobs:['rgba(22,199,154,.36)','rgba(108,140,255,.38)','rgba(255,110,196,.26)','rgba(255,186,80,.18)']}},
+  gunbatimi:{name:'Gün Batımı', acc:'#ff6b4a', acc2:'#ff3d81',
+    light:{bg:'#ffeadd', pc:'255,255,255', blobs:['rgba(255,107,74,.45)','rgba(255,61,129,.36)','rgba(255,200,87,.45)','rgba(150,90,255,.26)']},
+    dark: {bg:'#150a10', pc:'46,24,34',    blobs:['rgba(255,107,74,.42)','rgba(255,61,129,.36)','rgba(255,170,60,.28)','rgba(120,70,220,.28)']}},
+  okyanus:  {name:'Okyanus', acc:'#0fb5d6', acc2:'#3a6df0',
+    light:{bg:'#dcf3fb', pc:'255,255,255', blobs:['rgba(15,181,214,.46)','rgba(58,109,240,.38)','rgba(90,220,200,.38)','rgba(160,200,255,.40)']},
+    dark: {bg:'#04111a', pc:'16,36,52',    blobs:['rgba(15,181,214,.40)','rgba(58,109,240,.40)','rgba(40,200,170,.28)','rgba(90,140,255,.24)']}},
+  orman:    {name:'Orman', acc:'#2fb36b', acc2:'#1c8f8f',
+    light:{bg:'#e2f4e6', pc:'255,255,255', blobs:['rgba(47,179,107,.44)','rgba(28,143,143,.34)','rgba(190,230,90,.42)','rgba(120,200,160,.36)']},
+    dark: {bg:'#050f0a', pc:'20,40,30',    blobs:['rgba(47,179,107,.38)','rgba(28,143,143,.34)','rgba(150,210,70,.24)','rgba(60,170,120,.26)']}},
+  lavanta:  {name:'Lavanta', acc:'#8b5cf6', acc2:'#ec6ad0',
+    light:{bg:'#ece6ff', pc:'255,255,255', blobs:['rgba(139,92,246,.44)','rgba(236,106,208,.36)','rgba(120,160,255,.38)','rgba(255,190,230,.40)']},
+    dark: {bg:'#0b0716', pc:'34,24,58',    blobs:['rgba(139,92,246,.46)','rgba(236,106,208,.32)','rgba(90,130,255,.30)','rgba(200,120,255,.24)']}},
+  seker:    {name:'Şeker', acc:'#ff4f9a', acc2:'#ff9a3c',
+    light:{bg:'#ffe6f1', pc:'255,255,255', blobs:['rgba(255,79,154,.42)','rgba(255,154,60,.36)','rgba(120,210,255,.38)','rgba(190,150,255,.36)']},
+    dark: {bg:'#160812', pc:'48,22,40',    blobs:['rgba(255,79,154,.40)','rgba(255,154,60,.28)','rgba(80,180,240,.26)','rgba(170,120,255,.28)']}},
+  grafit:   {name:'Grafit', acc:'#7d8aa3', acc2:'#4f5b73',
+    light:{bg:'#e6e8ee', pc:'255,255,255', blobs:['rgba(140,150,175,.40)','rgba(190,195,210,.46)','rgba(110,120,145,.30)','rgba(220,224,235,.50)']},
+    dark: {bg:'#08090c', pc:'26,28,34',    blobs:['rgba(120,130,160,.30)','rgba(70,78,100,.36)','rgba(150,158,180,.18)','rgba(90,98,120,.26)']}}
+};
+var ACCENTS = ['#0a84ff','#5e5ce6','#bf5af2','#ff4f9a','#ff3b30','#ff9500','#ffcc00','#30d158','#16c79a','#64d2ff'];
+var LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26};
+try{
+  var lk = JSON.parse(store.get('look') || 'null');
+  if(lk){
+    if(SKINS[lk.skin]) LOOK.skin = lk.skin;
+    if(typeof lk.acc === 'string' && (lk.acc === 'auto' || /^#[0-9a-f]{6}$/i.test(lk.acc))) LOOK.acc = lk.acc;
+    if(typeof lk.tr === 'number' && lk.tr >= 0 && lk.tr <= 0.92) LOOK.tr = lk.tr;
+    if(typeof lk.blur === 'number' && lk.blur >= 0 && lk.blur <= 50) LOOK.blur = lk.blur;
+  }
+}catch(e){}
+function saveLook(){ store.set('look', JSON.stringify(LOOK)); }
+function hexRgb(x){ x = x.replace('#', ''); return [parseInt(x.substr(0,2),16), parseInt(x.substr(2,2),16), parseInt(x.substr(4,2),16)]; }
+function rgbHex(a){ return '#' + a.map(function(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
+function shade(hex, k){ return rgbHex(hexRgb(hex).map(function(v){ return v * k; })); }
+function applyLook(){
+  var root = document.documentElement, st = root.style;
+  var sk = SKINS[LOOK.skin] || SKINS.ios27;
+  var dark = root.getAttribute('data-theme') === 'dark';
+  var v = dark ? sk.dark : sk.light;
+  var pa = Math.max(0.06, 1 - LOOK.tr);                    // panel görünürlüğü
+  var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
+  var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : sk.acc2;
+  var ar = hexRgb(acc).join(',');
+  root.setAttribute('data-skin', LOOK.skin);
+  st.setProperty('--bg', v.bg);
+  st.setProperty('--panel', 'rgba(' + v.pc + ',' + pa.toFixed(2) + ')');
+  if(dark){
+    st.setProperty('--panel2', 'rgba(255,255,255,' + (0.025 + pa * 0.05).toFixed(3) + ')');
+    st.setProperty('--in', 'rgba(255,255,255,' + (0.04 + pa * 0.07).toFixed(3) + ')');
+    st.setProperty('--hover', 'rgba(255,255,255,.07)');
+  } else {
+    st.setProperty('--panel2', 'rgba(255,255,255,' + Math.max(0.18, pa - 0.1).toFixed(2) + ')');
+    st.setProperty('--in', 'rgba(255,255,255,' + Math.min(0.97, pa + 0.24).toFixed(2) + ')');
+    st.setProperty('--hover', 'rgba(255,255,255,' + Math.max(0.2, pa - 0.1).toFixed(2) + ')');
+  }
+  var sat = LOOK.skin === 'ios27' ? '1.9' : '1.6';
+  st.setProperty('--glass', 'blur(' + LOOK.blur + 'px) saturate(' + sat + ')');
+  var b = v.blobs;
+  st.setProperty('--aurora',
+    'radial-gradient(38% 38% at 18% 22%,' + b[0] + ',transparent 62%),radial-gradient(34% 34% at 82% 14%,' + b[1] + ',transparent 62%),' +
+    'radial-gradient(40% 40% at 72% 86%,' + b[2] + ',transparent 62%),radial-gradient(30% 30% at 12% 82%,' + b[3] + ',transparent 62%)');
+  st.setProperty('--acc', acc); st.setProperty('--acc-d', shade(acc, 0.82)); st.setProperty('--acc2', acc2);
+  st.setProperty('--out', shade(acc, 0.82));
+  st.setProperty('--outbg', 'linear-gradient(135deg,' + acc + ',' + acc2 + ')');
+  st.setProperty('--sel', 'rgba(' + ar + ',.16)');
+  st.setProperty('--accglow', 'rgba(' + ar + ',.34)');
+  var m = document.querySelector('meta[name=theme-color]');
+  if(m) m.setAttribute('content', v.bg);
+}
+function skinPreview(k){
+  var d = (document.documentElement.getAttribute('data-theme') === 'dark') ? SKINS[k].dark : SKINS[k].light, b = d.blobs;
+  return 'radial-gradient(60% 70% at 15% 20%,' + b[0] + ',transparent 70%),radial-gradient(60% 70% at 85% 25%,' + b[1] + ',transparent 70%),radial-gradient(60% 70% at 70% 95%,' + b[2] + ',transparent 70%),' + d.bg;
+}
+function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); themeIcon(); }
+function openLookSection(box){
+  var sec = h('section', null, h('h4', null, 'Görünüm'));
+  // açık / koyu
+  var seg = h('div', {class:'seg'});
+  [['light', 'sun', 'Açık'], ['dark', 'moon', 'Koyu']].forEach(function(o){
+    var bt = h('button', {type:'button', class:o[0] === theme ? 'on' : '', onclick:function(){
+      setTheme(o[0]);
+      Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
+      refreshSkins();
+    }}, ic(o[1]), o[2]);
+    seg.appendChild(bt);
+  });
+  sec.appendChild(seg);
+  // temalar
+  sec.appendChild(h('div', {class:'lab'}, 'Tema'));
+  var grid = h('div', {class:'skins'}), skBtns = {};
+  Object.keys(SKINS).forEach(function(k){
+    var bt = h('button', {type:'button', class:'skin' + (LOOK.skin === k ? ' on' : ''), onclick:function(){
+      LOOK.skin = k; saveLook(); applyLook();
+      Object.keys(skBtns).forEach(function(x){ skBtns[x].classList.toggle('on', x === k); });
+    }}, h('i', {style:'background:' + skinPreview(k)}), h('b', null, SKINS[k].name));
+    skBtns[k] = bt; grid.appendChild(bt);
+  });
+  function refreshSkins(){ Object.keys(skBtns).forEach(function(k){ skBtns[k].firstChild.style.background = skinPreview(k); }); }
+  sec.appendChild(grid);
+  // vurgu rengi
+  sec.appendChild(h('div', {class:'lab'}, 'Vurgu rengi'));
+  var sw = h('div', {class:'swatches'}), swBtns = [];
+  function markAcc(){ swBtns.forEach(function(o){ o.el.classList.toggle('on', o.v === LOOK.acc); }); }
+  function addSw(val, label){
+    var bt = h('button', {type:'button', class:'csw' + (val === 'auto' ? ' auto' : ''), title:label, 'aria-label':label,
+      style: val === 'auto' ? '' : 'background:' + val, onclick:function(){ LOOK.acc = val; saveLook(); applyLook(); markAcc(); }}, val === 'auto' ? 'A' : '');
+    swBtns.push({el:bt, v:val}); sw.appendChild(bt);
+  }
+  addSw('auto', 'Temanın rengi');
+  ACCENTS.forEach(function(c){ addSw(c, c); });
+  var cust = h('button', {type:'button', class:'csw', title:'Kendi rengin', style:'background:#fff;color:#333'}, '+');
+  var ci = h('input', {type:'color', value:LOOK.acc !== 'auto' ? LOOK.acc : '#0a84ff'});
+  ci.addEventListener('input', function(){ LOOK.acc = ci.value; saveLook(); applyLook(); markAcc(); });
+  cust.appendChild(ci); sw.appendChild(cust);
+  sec.appendChild(sw); markAcc();
+  // saydamlık / bulanıklık
+  sec.appendChild(h('div', {class:'lab'}, 'Cam efekti'));
+  function slider(label, min, max, step, val, fmt, onSet){
+    var out = h('span', null, fmt(val));
+    var inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step), value:String(val)});
+    inp.addEventListener('input', function(){ var n = parseFloat(inp.value); out.textContent = fmt(n); onSet(n); });
+    return h('div', {class:'lrow'}, h('span', null, label), inp, out);
+  }
+  sec.appendChild(slider('Saydamlık', 0, 92, 1, Math.round(LOOK.tr * 100), function(n){ return '%' + n; }, function(n){ LOOK.tr = n / 100; saveLook(); applyLook(); }));
+  sec.appendChild(slider('Bulanıklık', 0, 50, 1, LOOK.blur, function(n){ return n + ' px'; }, function(n){ LOOK.blur = n; saveLook(); applyLook(); }));
+  sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
+    LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26}; saveLook(); applyLook(); openSettings();
+  }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
+  box.appendChild(sec);
+}
+
 /* ================= tema ================= */
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
-  var m = document.querySelector('meta[name=theme-color]');
-  if(m) m.setAttribute('content', t === 'dark' ? '#0b1020' : '#e9edfb');
+  applyLook();
 }
 var theme = store.get('theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 applyTheme(theme);
 function themeIcon(){ clear($('themeBtn')); $('themeBtn').appendChild(ic(theme === 'dark' ? 'sun' : 'moon')); }
-$('themeBtn').onclick = function(){ theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); applyTheme(theme); themeIcon(); };
+$('themeBtn').onclick = function(){ setTheme(theme === 'dark' ? 'light' : 'dark'); };
 
 /* ================= sesli / görüntülü arama ================= */
 var call = null;
@@ -2636,7 +2881,11 @@ function renderCall(c){
   } else {
     b.appendChild(cbtn(c.muted ? 'on' : '', c.muted ? 'micOff' : 'mic', 'Sessiz', toggleMute));
     b.appendChild(cbtn(c.camTrack ? 'on' : '', c.camTrack ? 'video' : 'videoOff', c.camTrack ? 'Kamerayı kapat' : 'Kamerayı aç', toggleCamera));
-    if(c.camTrack && !c.screenTrack && c.multiCam) b.appendChild(cbtn(c.facing === 'environment' ? 'on' : '', 'flip', 'Ön/arka kamera', switchCamera));
+    if(c.camTrack && !c.screenTrack && c.multiCam){
+      var fb = cbtn(c.facing === 'environment' ? 'on' : '', 'flip', c.facing === 'environment' ? 'Arka kamera açık, ön kameraya geç' : 'Ön kamera açık, arka kameraya geç', switchCamera);
+      fb.appendChild(h('span', {class:'fbadge', text:c.facing === 'environment' ? 'Arka' : 'Ön'}));
+      b.appendChild(fb);
+    }
     if(c.camTrack && !c.screenTrack && c.caps && c.caps.torch) b.appendChild(cbtn(c.torchOn ? 'on' : '', 'flash', 'Flaş', toggleTorch));
     if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) b.appendChild(cbtn(c.screenTrack ? 'on' : '', 'screen', 'Ekran paylaş', toggleScreen));
     b.appendChild(cbtn(c.showFx ? 'on' : '', 'sparkle', 'Efektler ve filtreler', function(){ c.showFx = !c.showFx; if(c.showFx) c.showSet = false; renderCall(c); }));
@@ -2880,7 +3129,7 @@ function switchCamera(){
   var next = c.facing === 'environment' ? 'user' : 'environment';
   var old = c.camTrack;
   try{ old.stop(); }catch(e){}   // bazı telefonlarda ikinci kamera için ilkini bırakmak gerekir
-  startCamera(c, next).catch(function(){
+  startCamera(c, next).then(function(){ toast(next === 'environment' ? 'Arka kamera' : 'Ön kamera'); }).catch(function(){
     toast('Kamera değiştirilemedi.');
     startCamera(c, c.facing || 'user').catch(function(){ c.camTrack = null; pushOutTrack(c); renderCall(c); });
   });
@@ -3924,6 +4173,7 @@ function gStartCam(c, facing){
     var t = s.getVideoTracks()[0];
     if(old){ try{ old.onended = null; old.stop(); }catch(e){} }
     c.facing = facing; c.camTrack = t; c.camStream = new MediaStream([t]);
+    toast(facing === 'environment' ? 'Arka kamera' : 'Ön kamera');
     t.onended = function(){ if(gc === c && c.camTrack === t){ c.camTrack = null; c.camStream = null; gPushAll(c); gBroadcastMedia(); gRender(); } };
     gPushAll(c); gBroadcastMedia(); gRender();
   }).catch(function(){ c.camBusy = false; toast('Kamera açılamadı ya da izin verilmedi.'); });
@@ -4144,7 +4394,11 @@ function gBar(c){
   b.appendChild(gBtn(effMuted ? 'off' : '', effMuted ? 'micOff' : 'mic', effMuted ? 'Mikrofonu aç' : 'Sustur', gToggleMute));
   b.appendChild(gBtn(c.deaf ? 'off' : '', 'headphones', c.deaf ? 'Sesi aç' : 'Sağırlaştır (hiçbir şey duyma)', gToggleDeaf));
   b.appendChild(gBtn(c.camTrack ? 'on' : '', c.camTrack ? 'video' : 'videoOff', c.camTrack ? 'Kamerayı kapat' : 'Kamerayı aç', gToggleCam));
-  if(c.camTrack && isTouch()) b.appendChild(gBtn('', 'flip', 'Kamerayı çevir', gFlipCam));
+  if(c.camTrack && isTouch()){
+    var gfb = gBtn(c.facing === 'environment' ? 'on' : '', 'flip', c.facing === 'environment' ? 'Arka kamera açık, ön kameraya geç' : 'Ön kamera açık, arka kameraya geç', gFlipCam);
+    gfb.appendChild(h('span', {class:'fbadge', text:c.facing === 'environment' ? 'Arka' : 'Ön'}));
+    b.appendChild(gfb);
+  }
   if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) b.appendChild(gBtn(c.screenTrack ? 'on' : '', 'screen', c.screenTrack ? 'Paylaşımı durdur' : 'Ekranını paylaş', gToggleScreen));
   b.appendChild(gBtn('', 'sliders', 'Ayarlar', openGSettings));
   b.appendChild(gBtn('', 'down', 'Küçült', function(){ gMinimize(true); }));
