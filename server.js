@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, mygifs: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -42,6 +42,7 @@ function applyRaw(raw) {
   db.freq = Array.isArray(raw.freq) ? raw.freq : [];
   db.dis = raw.dis || {};
   db.mutes = raw.mutes || {};
+  db.mygifs = raw.mygifs || {};
 }
 try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
 
@@ -367,6 +368,36 @@ function readRaw(req, max) {
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
+}
+
+/* ------------------------------------------------ GIF paketi + kendi GIF'lerim */
+const MAX_MYGIF = 5 * 1024 * 1024;   // tek GIF en fazla 5 MB
+const MAX_MYGIF_COUNT = 80;          // kişi başı en fazla 80 GIF
+function gifMime(b) {
+  if (b.length < 12) return '';
+  if (b.slice(0, 4).toString() === 'GIF8') return 'image/gif';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') return 'image/webp';
+  return '';
+}
+// sunucuyla gelen hazır paket (public/gifpack/xxx.gif)
+function builtinGif(u) {
+  if (typeof u !== 'string' || !/^\/gifpack\/[a-z0-9_-]{1,40}\.gif$/.test(u)) return '';
+  return fs.existsSync(path.join(PUBLIC_DIR, u)) ? u : '';
+}
+// "Benim GIF'lerim"den birini sohbete gönderilecek dosyaya çevirir (kopyalar, böylece mesaj silinince
+// benim koleksiyonum bozulmaz)
+function copyMyGif(me, id, to) {
+  const g = (db.mygifs[me] || []).find((x) => x.id === String(id));
+  if (!g) return null;
+  const nid = crypto.randomBytes(12).toString('hex');
+  try {
+    fs.copyFileSync(path.join(UP_DIR, g.id), path.join(UP_DIR, nid));
+    const size = fs.statSync(path.join(UP_DIR, nid)).size;
+    db.files[nid] = { from: me, to, mime: g.mime, name: g.name || 'GIF', size, ts: Date.now() };
+    return { id: nid, mime: g.mime, name: g.name || 'GIF', size, w: g.w, h: g.h };
+  } catch (e) { return null; }
 }
 const avPath = (key) => path.join(UP_DIR, 'av_' + key);
 
@@ -1000,13 +1031,20 @@ async function handleApi(req, res, url) {
     if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
 
     let file = null;
-    if (b.gif && typeof b.gif.url === 'string') {
-      try {
-        const u = new URL(b.gif.url);
-        if (u.protocol === 'https:' && /(^|\.)giphy\.com$/.test(u.hostname)) {
-          file = { url: u.href, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
-        }
-      } catch (e) { /* */ }
+    if (b.mygif) {
+      file = copyMyGif(me, b.mygif, to);
+      if (!file) return fail(res, 400, 'GIF bulunamadı.');
+    } else if (b.gif && typeof b.gif.url === 'string') {
+      const bp = builtinGif(b.gif.url);
+      if (bp) file = { url: bp, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
+      else {
+        try {
+          const u = new URL(b.gif.url);
+          if (u.protocol === 'https:' && /(^|\.)giphy\.com$/.test(u.hostname)) {
+            file = { url: u.href, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
+          }
+        } catch (e) { /* */ }
+      }
       if (!file) return fail(res, 400, 'Geçersiz GIF.');
     }
     if (!text && !file) return fail(res, 400, 'Mesaj boş.');
@@ -1037,6 +1075,50 @@ async function handleApi(req, res, url) {
     const gOk = rec && typeof rec.to === 'string' && rec.to.startsWith('g:') && inGroup(gOf(rec.to.slice(2)), me);
     if (!rec || (rec.from !== me && rec.to !== me && !gOk)) return fail(res, 404, 'Dosya bulunamadı.');
     return serveUploaded(req, res, rec, id);
+  }
+
+  // ---- kendi GIF'lerim (kişiye özel koleksiyon, her cihazdan görünür)
+  if (route === '/api/mygifs' && method === 'GET') {
+    const list = (db.mygifs[me] || []).filter((g) => fs.existsSync(path.join(UP_DIR, g.id)));
+    return json(res, 200, { gifs: list.map((g) => ({ id: g.id, w: g.w, h: g.h, name: g.name })) });
+  }
+  if (route === '/api/mygif' && method === 'POST') {
+    if (limited('mg|' + me, 30, 600 * 1000)) return fail(res, 429, 'Çok sık GIF ekliyorsun.');
+    const list = db.mygifs[me] || (db.mygifs[me] = []);
+    if (list.length >= MAX_MYGIF_COUNT) return fail(res, 400, 'En fazla ' + MAX_MYGIF_COUNT + ' GIF ekleyebilirsin. Birkaçını sil.');
+    let buf;
+    try { buf = await readRaw(req, MAX_MYGIF); } catch (e) { return fail(res, 413, 'GIF çok büyük (en fazla 5 MB).'); }
+    const mime = gifMime(buf);
+    if (!mime) return fail(res, 400, 'Sadece GIF, WebP, PNG ya da JPG eklenebilir.');
+    const id = crypto.randomBytes(12).toString('hex');
+    try { fs.mkdirSync(UP_DIR, { recursive: true }); fs.writeFileSync(path.join(UP_DIR, id), buf); } catch (e) { return fail(res, 500, 'Kaydedilemedi.'); }
+    const g = { id, mime, name: cleanText(url.searchParams.get('name'), 60) || 'GIF', w: toInt(url.searchParams.get('w'), 5000), h: toInt(url.searchParams.get('h'), 5000), ts: Date.now() };
+    list.push(g);
+    save();
+    return json(res, 200, { gif: { id: g.id, w: g.w, h: g.h, name: g.name } });
+  }
+  if (route.startsWith('/api/mygif/') && (method === 'GET' || method === 'HEAD')) {
+    const id = route.slice('/api/mygif/'.length);
+    const g = /^[a-f0-9]{24}$/.test(id) ? (db.mygifs[me] || []).find((x) => x.id === id) : null;
+    if (!g) return fail(res, 404, 'GIF bulunamadı.');
+    const fp = path.join(UP_DIR, id);
+    return fs.stat(fp, (err, st) => {
+      if (err || !st.isFile()) return fail(res, 404, 'GIF bulunamadı.');
+      res.writeHead(200, { 'Content-Type': g.mime, 'Content-Length': st.size, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      if (method === 'HEAD') return res.end();
+      fs.createReadStream(fp).on('error', () => res.destroy()).pipe(res);
+    });
+  }
+  if (route === '/api/mygif/delete' && method === 'POST') {
+    const b = await readBody(req);
+    const list = db.mygifs[me] || [];
+    const i = list.findIndex((x) => x.id === String(b.id));
+    if (i < 0) return fail(res, 404, 'GIF bulunamadı.');
+    const [g] = list.splice(i, 1);
+    fs.unlink(path.join(UP_DIR, g.id), () => {});
+    if (!list.length) delete db.mygifs[me];
+    save();
+    return json(res, 200, { ok: true });
   }
 
   if (route === '/api/gifs' && method === 'GET') {
@@ -1319,11 +1401,18 @@ async function handleApi(req, res, url) {
     const text = String(b.text == null ? '' : b.text).replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
     if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
     let file = null;
-    if (b.gif && typeof b.gif.url === 'string') {
-      try {
-        const u = new URL(b.gif.url);
-        if (u.protocol === 'https:' && /(^|\.)giphy\.com$/.test(u.hostname)) file = { url: u.href, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
-      } catch (e) { /* */ }
+    if (b.mygif) {
+      file = copyMyGif(me, b.mygif, 'g:' + g.id);
+      if (!file) return fail(res, 400, 'GIF bulunamadı.');
+    } else if (b.gif && typeof b.gif.url === 'string') {
+      const bp = builtinGif(b.gif.url);
+      if (bp) file = { url: bp, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
+      else {
+        try {
+          const u = new URL(b.gif.url);
+          if (u.protocol === 'https:' && /(^|\.)giphy\.com$/.test(u.hostname)) file = { url: u.href, mime: 'image/gif', name: 'GIF', size: 0, w: toInt(b.gif.w, 5000), h: toInt(b.gif.h, 5000) };
+        } catch (e) { /* */ }
+      }
       if (!file) return fail(res, 400, 'Geçersiz GIF.');
     }
     if (!text && !file) return fail(res, 400, 'Mesaj boş.');
@@ -1500,6 +1589,8 @@ const MIME = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
