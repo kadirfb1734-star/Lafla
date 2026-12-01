@@ -287,6 +287,29 @@
   .srange{display:flex;align-items:center;gap:10px}
   .srange input{flex:1;min-width:0}
   .sval{min-width:44px;text-align:right;font-size:13px;opacity:.8}
+  html[data-perf] *,html[data-perf] *::before,html[data-perf] *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;animation:none !important}
+  html[data-perf] body::before{inset:0 !important;filter:none !important}
+  html[data-perf] #side,html[data-perf] #main,html[data-perf] #composer,html[data-perf] .auth-card,html[data-perf] .sheetbox,html[data-perf] .msgmenu,html[data-perf] .b,html[data-perf] .item{box-shadow:none !important}
+  html[data-perf] #call::before{filter:none !important}
+  #updBar{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:200;width:min(460px,94vw);display:flex;align-items:center;gap:10px;padding:10px 12px 10px 16px;border-radius:18px;background:#18222b;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14.5px}
+  #updBusy{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,12,24,.94);color:#fff;text-align:center}
+  #updBusy b{font-size:18px}
+  #updBusy small{opacity:.7;font-size:13.5px}
+  .updspin{width:38px;height:38px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;animation:updrot .9s linear infinite !important}
+  @keyframes updrot{to{transform:rotate(360deg)}}
+  #updBar span{flex:1;line-height:1.25}
+  #updBar button{padding:8px 12px;border-radius:12px;font-weight:600;font-size:13.5px;background:rgba(255,255,255,.14);white-space:nowrap}
+  #updBar button.go{background:var(--acc)}
+  .avatar .dot.dnd{background:#ff453a !important}
+  #hStat.dnd{color:#ff453a}
+  .stlist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+  .stm{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--panel2);border:2px solid transparent;text-align:left}
+  .stm.on{border-color:var(--acc)}
+  .stm b{display:block;font-size:14.5px}
+  .stm small{display:block;opacity:.65;font-size:12px;margin-top:1px}
+  .sdot{width:12px;height:12px;border-radius:50%;flex:none;background:#25d366}
+  .sdot.dnd{background:#ff453a}
+  .sdot.off{background:#8e8e93}
   #wall{position:fixed;inset:0;z-index:-1;display:none;background-size:cover;background-position:center;background-repeat:no-repeat}
   #wall::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--wdim,.25))}
   html[data-wall] #wall{display:block}
@@ -819,6 +842,10 @@ function dayLabel(ts){
   return new Date(ts).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
 }
 function listTime(ts){ return isToday(ts) ? hm(ts) : isYesterday(ts) ? 'Dün' : dmy(ts); }
+function presenceText(c){
+  var base = c.online ? (c.mode === 'dnd' ? 'rahatsız etme' : 'çevrimiçi') : seenText(c.lastSeen);
+  return c.text ? base + ' · ' + c.text : base;
+}
 function seenText(ts){
   if(!ts) return 'çevrimdışı';
   if(isToday(ts)) return 'son görülme bugün ' + hm(ts);
@@ -849,13 +876,13 @@ function avUrl(user){
   var v = AV[user]; if(!v) return '';
   return '/api/avatar/' + (isG(user) ? 'g_' + user.slice(2) : user) + '?v=' + v;
 }
-function avatar(name, user, online){
+function avatar(name, user, online, mode){
   var hu = hue(user || name), grp = isG(user);
   var a = h('div', {class:'avatar' + (grp ? ' grp' : ''), style:'background:linear-gradient(140deg,hsl(' + hu + ',68%,56%),hsl(' + ((hu + 42) % 360) + ',66%,44%))'});
   if(grp) a.appendChild(ic('users')); else a.appendChild(document.createTextNode((name || '?').trim().charAt(0).toUpperCase() || '?'));
   var u = avUrl(user);
   if(u){ var im = h('img', {class:'avimg', src:u, alt:'', draggable:'false'}); im.addEventListener('error', function(){ im.remove(); }); a.appendChild(im); }
-  if(online) a.appendChild(h('span', {class:'dot'}));
+  if(online) a.appendChild(h('span', {class:'dot' + (mode === 'dnd' ? ' dnd' : '')}));
   return a;
 }
 var ICONS = {
@@ -1161,6 +1188,7 @@ function openSettings(){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Ayarlar'), h('button', {type:'button', class:'ibtn', title:'Kapat', onclick:closeSheet}, ic('x'))));
 
     openProfileSection(box);
+    statusSection(box);
     var sec = h('section', null, h('h4', null, 'Hesaplar'));
     sec.appendChild(h('div', {class:'acct cur'}, avatar(me.name, me.username, false),
       h('div', {class:'grow'}, h('b', null, me.name), h('small', null, '@' + me.username + ' · şu an bu hesaptasın')),
@@ -1461,6 +1489,33 @@ function openAddMembers(gid){
     };
   });
 }
+var STATUS_MODES = [['online', 'Çevrimiçi', 'Herkes seni çevrimiçi görür'], ['dnd', 'Rahatsız etme', 'Mesaj sesi ve bildirimi susar, karşıdakiler kırmızı nokta görür'], ['off', 'Çevrimdışı görün', 'Bağlıyken bile çevrimdışı görünürsün']];
+var STATUS_QUICK = ['Müsait', 'Meşgul', 'Toplantıda', 'Yolda', 'Uyuyor', 'Zirve'];
+function statusSection(box){
+  var sec = h('section', null, h('h4', null, 'Durumum'));
+  var mode = me.mode || 'online', list = h('div', {class:'stlist'});
+  function save(){
+    var txt = inp.value.trim().slice(0, 60);
+    api('/api/status', {body:{mode:mode, text:txt}}).then(function(r){ me.mode = r.mode; me.text = r.text; renderMe(); toast('Durum güncellendi.'); }).catch(function(e){ toast(e.message); });
+  }
+  function drawModes(){
+    clear(list);
+    STATUS_MODES.forEach(function(m){
+      list.appendChild(h('button', {type:'button', class:'stm' + (mode === m[0] ? ' on' : ''), onclick:function(){ mode = m[0]; drawModes(); save(); }},
+        h('i', {class:'sdot ' + m[0]}), h('span', null, h('b', null, m[1]), h('small', null, m[2]))));
+    });
+  }
+  var inp = h('input', {type:'text', maxlength:'60', placeholder:'Durum yaz (örn. zirve)', value:me.text || ''});
+  inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); inp.blur(); save(); } });
+  drawModes();
+  sec.appendChild(list);
+  sec.appendChild(h('div', {class:'nrow'}, inp, h('button', {type:'button', onclick:save}, 'Kaydet')));
+  var chips = h('div', {class:'chips'});
+  STATUS_QUICK.forEach(function(t){ chips.appendChild(h('button', {type:'button', onclick:function(){ inp.value = t; save(); }}, t)); });
+  chips.appendChild(h('button', {type:'button', onclick:function(){ inp.value = ''; save(); }}, 'Temizle'));
+  sec.appendChild(chips);
+  box.appendChild(sec);
+}
 function openProfileSection(box){
   var sec = photoSection(me.username, me.name, true, openSettings, function(v){
     api('/api/profile', {body:{name:v}}).then(function(){ me.name = v; NAMES[me.username] = v; renderMe(); toast('İsim güncellendi.'); openSettings(); }).catch(function(e){ toast(e.message); });
@@ -1486,6 +1541,7 @@ function connect(){
   es.addEventListener('msg', function(ev){ onMsg(JSON.parse(ev.data)); });
   es.addEventListener('status', function(ev){ onStatus(JSON.parse(ev.data)); });
   es.addEventListener('presence', function(ev){ onPresence(JSON.parse(ev.data)); });
+  es.addEventListener('mystatus', function(ev){ var d = JSON.parse(ev.data); me.mode = d.mode; me.text = d.text; renderMe(); });
   es.addEventListener('typing', function(ev){ onTyping(JSON.parse(ev.data)); });
   es.addEventListener('readsync', function(ev){ onReadSync(JSON.parse(ev.data)); });
   es.addEventListener('signal', function(ev){ onSignal(JSON.parse(ev.data)); });
@@ -1519,9 +1575,9 @@ function refreshAll(){
 /* ================= sohbet verisi ================= */
 window.__app = {av:function(){ return AV; }, groups:function(){ return GROUPS; }, names:function(){ return NAMES; }, msgs:function(){ return msgs; }, cur:function(){ return current; }};
 function renderMe(){
-  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, false));
+  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, me.mode === 'dnd', me.mode));
   $('meName').textContent = me.name;
-  $('meUser').textContent = '@' + me.username;
+  $('meUser').textContent = '@' + me.username + (me.text ? ' · ' + me.text : '');
 }
 $('meAv').style.cursor = 'pointer';
 $('meAv').onclick = function(){ openSettings(); };
@@ -1636,7 +1692,7 @@ function ensureChat(user, name){
   chats.set(user, c);
   if(isG(user)){ refreshAll(); return c; }
   api('/api/user?u=' + encodeURIComponent(user)).then(function(u){
-    c.name = u.name; c.online = u.online; c.lastSeen = u.lastSeen; c.av = u.av; AV[user] = u.av || 0; NAMES[user] = u.name;
+    c.name = u.name; c.online = u.online; c.lastSeen = u.lastSeen; c.mode = u.mode; c.text = u.text; c.av = u.av; AV[user] = u.av || 0; NAMES[user] = u.name;
     renderList(); if(current === user) updateHeader();
   }).catch(function(){});
   return c;
@@ -1688,7 +1744,7 @@ function onStatus(p){
 function onPresence(p){
   var c = chats.get(p.user);
   if(!c) return;
-  c.online = p.online; c.lastSeen = p.lastSeen;
+  c.online = p.online; c.lastSeen = p.lastSeen; c.mode = p.mode; c.text = p.text;
   if(p.online === false) typing.delete(p.user);
   renderList();
   if(current === p.user) updateHeader();
@@ -1768,7 +1824,7 @@ function renderList(){
     }
     var row2 = h('div', {class:'row2'}, pv, c.unread ? h('span', {class:'badge'}, String(c.unread > 99 ? '99+' : c.unread)) : null);
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
-      avatar(shown(c.user, c.name), c.user, c.online),
+      avatar(shown(c.user, c.name), c.user, c.online, c.mode),
       h('div', {class:'mid'},
         h('div', {class:'row1'}, h('div', {class:'nm', text:shown(c.user, c.name)}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
         row2));
@@ -1783,10 +1839,10 @@ function renderList(){
     found.forEach(function(u){
       box.appendChild(h('div', {class:'item', onclick: function(){
         var c = ensureChat(u.username, u.name);
-        c.name = u.name; c.online = u.online; c.lastSeen = u.lastSeen;
+        c.name = u.name; c.online = u.online; c.lastSeen = u.lastSeen; c.mode = u.mode; c.text = u.text;
         $('search').value = ''; searchResults = [];
         openChat(u.username);
-      }}, avatar(u.name, u.username, u.online),
+      }}, avatar(u.name, u.username, u.online, u.mode),
          h('div', {class:'mid'}, h('div', {class:'nm', text:u.name}), h('div', {class:'pv', text:'@' + u.username}))));
     });
   }
@@ -1838,7 +1894,7 @@ function openChat(user){
   loadHistory(user).then(function(){ if(current === user && !document.hidden) markRead(user); });
   if(!isG(user)) api('/api/user?u=' + encodeURIComponent(user)).then(function(u){
     var cc = chats.get(user); if(!cc) return;
-    cc.online = u.online; cc.lastSeen = u.lastSeen; cc.name = u.name; cc.av = u.av; AV[user] = u.av || 0;
+    cc.online = u.online; cc.lastSeen = u.lastSeen; cc.mode = u.mode; cc.text = u.text; cc.name = u.name; cc.av = u.av; AV[user] = u.av || 0;
     if(current === user) updateHeader();
     renderList();
   }).catch(function(){});
@@ -1890,7 +1946,7 @@ $('hAv').addEventListener('click', hdrClick);
 function updateHeader(){
   if(!current) return;
   var c = chats.get(current); if(!c) return;
-  clear($('hAv')); $('hAv').appendChild(avatar(shown(c.user, c.name), c.user, c.online));
+  clear($('hAv')); $('hAv').appendChild(avatar(shown(c.user, c.name), c.user, c.online, c.mode));
   $('hName').textContent = shown(c.user, c.name);
   var s = $('hStat');
   var isT = typing.has(current), grp = isG(current);
@@ -1903,8 +1959,8 @@ function updateHeader(){
     s.className = isT ? 'green' : '';
     return;
   }
-  s.textContent = isT ? 'yazıyor...' : c.online ? 'çevrimiçi' : seenText(c.lastSeen);
-  s.className = (isT || c.online) ? 'green' : '';
+  s.textContent = isT ? 'yazıyor...' : presenceText(c);
+  s.className = isT ? 'green' : c.online ? (c.mode === 'dnd' ? 'dnd' : 'green') : '';
 }
 
 function linkify(text){
@@ -2532,6 +2588,7 @@ function playConnected(){ note(784, 0, 0.25, 0.18); note(1175, 0.12, 0.45, 0.18)
 function playEnded(){ note(880, 0, 0.25, 0.16); note(587.3, 0.14, 0.5, 0.16); }
 function beep(freq, dur, vol){ note(freq, 0, dur, vol || 0.12); }
 function alertNew(chat, m){
+  if(me && me.mode === 'dnd') return;
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{
@@ -2656,6 +2713,22 @@ var SKINS = {
     dark: {bg:'#08090c', pc:'26,28,34',    blobs:['rgba(120,130,160,.30)','rgba(70,78,100,.36)','rgba(150,158,180,.18)','rgba(90,98,120,.26)']}}
 };
 var ACCENTS = ['#0a84ff','#5e5ce6','#bf5af2','#ff4f9a','#ff3b30','#ff9500','#ffcc00','#30d158','#16c79a','#64d2ff'];
+/* performans modu: Android ve zayıf cihazlarda cam bulanıklığı, canlı animasyon ve gölgeleri kapatır */
+var perfMode = store.get('perf') || 'auto';   // auto | on | off
+function perfAuto(){
+  try{
+    if(/Android/i.test(navigator.userAgent)) return true;
+    if(navigator.deviceMemory && navigator.deviceMemory <= 3) return true;
+    if(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 && /Mobi/i.test(navigator.userAgent)) return true;
+  }catch(e){}
+  return false;
+}
+function perfOn(){ return perfMode === 'on' || (perfMode === 'auto' && perfAuto()); }
+function applyPerf(){
+  var on = perfOn();
+  if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
+}
+applyPerf();
 var LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
@@ -2676,6 +2749,7 @@ function applyLook(){
   var dark = root.getAttribute('data-theme') === 'dark';
   var v = dark ? sk.dark : sk.light;
   var pa = Math.max(0.06, 1 - LOOK.tr);                    // panel görünürlüğü
+  if(perfOn()) pa = Math.max(pa, 0.86);                    // bulanıklık kapalıyken panel daha dolgun olsun
   var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
   var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : sk.acc2;
   var ar = hexRgb(acc).join(',');
@@ -2761,6 +2835,18 @@ function openLookSection(box){
   }
   sec.appendChild(slider('Saydamlık', 0, 92, 1, Math.round(LOOK.tr * 100), function(n){ return '%' + n; }, function(n){ LOOK.tr = n / 100; saveLook(); applyLook(); }));
   sec.appendChild(slider('Bulanıklık', 0, 50, 1, LOOK.blur, function(n){ return n + ' px'; }, function(n){ LOOK.blur = n; saveLook(); applyLook(); }));
+  // performans
+  sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
+  var pseg = h('div', {class:'seg'});
+  [['auto', 'Otomatik'], ['on', 'Açık'], ['off', 'Kapalı']].forEach(function(o){
+    var bt = h('button', {type:'button', class:o[0] === perfMode ? 'on' : '', onclick:function(){
+      perfMode = o[0]; store.set('perf', perfMode); applyPerf(); applyLook();
+      Array.prototype.forEach.call(pseg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
+    }}, o[1]);
+    pseg.appendChild(bt);
+  });
+  sec.appendChild(pseg);
+  sec.appendChild(h('p', {class:'note'}, 'Takılma varsa aç: bulanıklık ve hareketli efektleri kapatır, pil de harcamaz. Otomatik: Android ve zayıf cihazlarda açılır.'));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
     LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26}; saveLook(); applyLook(); openSettings();
   }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
@@ -2885,6 +2971,52 @@ function wallSection(box){
   sec.appendChild(h('p', {class:'note'}, 'Görseller bu cihazda saklanır, çıkış yapsan da silinmez. Telefon ve bilgisayar için ayrı ayrı seçebilirsin.'));
   box.appendChild(sec);
 }
+
+/* ================= yeni sürüm bildirimi: şimdi güncelle / daha sonra ================= */
+var upd = {base:null, newer:false, last:null, dismissed:null, busy:false};
+function hashStr(t){ var x = 2166136261; for(var i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return (x >>> 0).toString(36) + ':' + t.length; }
+function fetchBuild(){
+  return fetch('/?v=' + Date.now(), {cache:'no-store', credentials:'omit'}).then(function(r){
+    if(!r.ok) throw new Error('x'); return r.text();
+  }).then(hashStr);
+}
+function updBar(){
+  var el = $('updBar');
+  if(el) return el;
+  el = h('div', {id:'updBar', class:'hidden', role:'status'},
+    h('span', null, 'Yeni sürüm hazır.'),
+    h('button', {type:'button', onclick:function(){ upd.dismissed = upd.last; el.classList.add('hidden'); }}, 'Daha sonra'),
+    h('button', {type:'button', class:'go', onclick:updateNow}, 'Şimdi güncelle'));
+  document.body.appendChild(el);
+  return el;
+}
+function updateNow(){
+  var t = $('text');
+  if(t && t.value && t.value.trim() && !window.confirm('Yazdığın mesaj henüz gönderilmedi, güncellenince silinir. Yine de güncellensin mi?')) return;
+  var bar = $('updBar'); if(bar) bar.classList.add('hidden');
+  var ov = h('div', {id:'updBusy'}, h('div', {class:'updspin'}), h('b', null, 'Güncelleme uygulanıyor...'), h('small', null, 'Uygulama birazdan yeniden başlayacak'));
+  document.body.appendChild(ov);
+  try{ if(es) es.close(); }catch(e){}
+  try{
+    if(navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.update(); }).catch(function(){});
+  }catch(e){}
+  setTimeout(function(){ location.reload(); }, 1500);
+}
+function checkUpdate(){
+  if(upd.busy || document.hidden || !navigator.onLine) return;
+  upd.busy = true;
+  fetchBuild().then(function(hs){
+    upd.busy = false;
+    if(upd.base === null){ upd.base = hs; return; }
+    if(hs !== upd.base){ upd.newer = true; upd.last = hs; }
+    // "Daha sonra" denen sürüm için tekrar sorma; görüşme sırasında da çıkma
+    if(upd.newer && upd.last !== upd.dismissed && !call && !gc && !incoming) updBar().classList.remove('hidden');
+  }).catch(function(){ upd.busy = false; });
+}
+checkUpdate();
+setInterval(checkUpdate, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
+window.addEventListener('online', checkUpdate);
 
 /* ================= tema ================= */
 function applyTheme(t){

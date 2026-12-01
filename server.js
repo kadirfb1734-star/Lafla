@@ -181,9 +181,17 @@ function hasVisible(u) {
   for (const c of s) if (c.visible) return true;
   return false;
 }
+// durum: usr.pm = 'online' (varsayılan) | 'dnd' (rahatsız etme) | 'off' (çevrimdışı görün); usr.stx = serbest metin
 function presence(u) {
   const usr = db.users[u];
-  return { online: announced.has(u), lastSeen: usr ? usr.lastSeen || 0 : 0 };
+  const pm = (usr && usr.pm) || 'online';
+  const hide = pm === 'off';
+  return {
+    online: announced.has(u) && !hide,
+    lastSeen: hide ? 0 : (usr ? usr.lastSeen || 0 : 0),
+    mode: pm === 'dnd' ? 'dnd' : 'online',   // 'off' başkalarına hiç söylenmez
+    text: (usr && usr.stx) || '',
+  };
 }
 function writeTo(conn, event, data) {
   try { conn.res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n'); } catch (e) { /* kapanmış */ }
@@ -197,7 +205,7 @@ function broadcastPresence(u) {
   const p = presence(u);
   const set = contactIdx.get(u);
   if (!set) return;
-  for (const other of set) pushTo(other, 'presence', { user: u, online: p.online, lastSeen: p.lastSeen });
+  for (const other of set) pushTo(other, 'presence', { user: u, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text });
 }
 
 function pub(m) {
@@ -356,6 +364,8 @@ function chatsFor(u) {
       name: usr ? usr.name : c.user,
       online: p.online,
       lastSeen: p.lastSeen,
+      mode: p.mode,
+      text: p.text,
       last: c.last ? pub(c.last) : null,
       unread: c.unread,
       av: usr ? usr.av || 0 : 0,
@@ -421,6 +431,7 @@ const pushLast = new Map();
 function pushUser(user, kind) {
   const subs = db.push[user];
   if (!subs || !subs.length) return;
+  if (kind === 'msg' && db.users[user] && db.users[user].pm === 'dnd') return;   // rahatsız etme
   const k = user + '|' + kind;
   const now = Date.now();
   if (now - (pushLast.get(k) || 0) < 1500) return;
@@ -724,7 +735,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0 }, chats: chatsFor(me), nicks: db.nicks[me] || {} });
+    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, chats: chatsFor(me), nicks: db.nicks[me] || {} });
   }
 
   if (route === '/api/nick' && method === 'POST') {
@@ -745,7 +756,7 @@ async function handleApi(req, res, url) {
     const u = db.users[name];
     if (!u) return fail(res, 404, 'Kullanıcı bulunamadı.');
     const p = presence(name);
-    return json(res, 200, { username: name, name: u.name, av: u.av || 0, online: p.online, lastSeen: p.lastSeen });
+    return json(res, 200, { username: name, name: u.name, av: u.av || 0, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text });
   }
 
   if (route === '/api/search' && method === 'GET') {
@@ -755,7 +766,7 @@ async function handleApi(req, res, url) {
     for (const name of Object.keys(db.users)) {
       if (name === me || !name.startsWith(q)) continue;
       const p = presence(name);
-      out.push({ username: name, name: db.users[name].name, av: db.users[name].av || 0, online: p.online, lastSeen: p.lastSeen });
+      out.push({ username: name, name: db.users[name].name, av: db.users[name].av || 0, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text });
       if (out.length >= 10) break;
     }
     return json(res, 200, { users: out });
@@ -873,6 +884,21 @@ async function handleApi(req, res, url) {
 
 
   // ---- profil: ad + fotoğraf
+  if (route === '/api/status' && method === 'POST') {
+    if (limited('st|' + me, 30, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const pm = ['online', 'dnd', 'off'].includes(b.mode) ? b.mode : 'online';
+    const stx = cleanText(b.text, 60);
+    const u = db.users[me];
+    if (pm === 'online') delete u.pm; else u.pm = pm;
+    if (stx) u.stx = stx; else delete u.stx;
+    if (pm !== 'off' && isOnline(me)) announced.add(me);
+    save();
+    broadcastPresence(me);
+    pushTo(me, 'mystatus', { mode: pm, text: stx });
+    return json(res, 200, { ok: true, mode: pm, text: stx });
+  }
+
   if (route === '/api/profile' && method === 'POST') {
     const b = await readBody(req);
     const n = cleanText(b.name, 30);
