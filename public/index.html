@@ -283,6 +283,11 @@
   .srow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.1);font-size:14.5px}
   .srow span{flex:1}
   .srow small{display:block;opacity:.6;font-size:12px}
+  .srow.col{flex-direction:column;align-items:stretch;gap:4px}
+  .srange{display:flex;align-items:center;gap:10px}
+  .srange input{flex:1;min-width:0}
+  .sval{min-width:44px;text-align:right;font-size:13px;opacity:.8}
+  #proxShade{position:fixed;inset:0;z-index:99999;background:#000;touch-action:none}
   .sw{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);position:relative;flex:none}
   .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
   .sw.on{background:#25d366}
@@ -2768,8 +2773,26 @@ var sigChain = Promise.resolve();
 var ringIv = null;
 var wakeLock = null;
 
-var audioPrefs = {ns:true, ec:true, agc:true, vi:false, strong:true};
-try{ var sp = JSON.parse(store.get('audioPrefs') || 'null'); if(sp){ for(var pk in audioPrefs){ if(typeof sp[pk] === 'boolean') audioPrefs[pk] = sp[pk]; } } }catch(e){}
+var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// boost: mikrofon yükseltme çarpanı (1 = kapalı). iPhone mikrofonu kısık gittiği için iPhone'da varsayılan 2x
+var audioPrefs = {ns:true, ec:true, agc:true, vi:false, strong:true, boost:IS_IOS ? 2 : 1};
+try{
+  var sp = JSON.parse(store.get('audioPrefs') || 'null');
+  if(sp){
+    for(var pk in audioPrefs){ if(pk !== 'boost' && typeof sp[pk] === 'boolean') audioPrefs[pk] = sp[pk]; }
+    if(typeof sp.boost === 'number' && sp.boost >= 1 && sp.boost <= 4) audioPrefs.boost = sp.boost;
+  }
+}catch(e){}
+// çıkış: karşı tarafın sesi (0-3x), hoparlör modu, kulağa dayayınca ekranı karart
+var outPrefs = {vol:1, speaker:false, prox:false};
+try{
+  var op = JSON.parse(store.get('outPrefs') || 'null');
+  if(op){
+    if(typeof op.vol === 'number' && op.vol >= 0 && op.vol <= 3) outPrefs.vol = op.vol;
+    if(typeof op.prox === 'boolean') outPrefs.prox = op.prox;
+  }
+}catch(e){}
+function saveOut(){ store.set('outPrefs', JSON.stringify({vol:outPrefs.vol, prox:outPrefs.prox})); }
 
 function sendSignal(to, data){
   sigChain = sigChain.then(function(){ return api('/api/signal', {body:{to:to, data:data}}); }).catch(function(){});
@@ -2803,6 +2826,35 @@ function strongCapable(){
 }
 function wantStrong(c){
   return !!(audioPrefs.ns && audioPrefs.strong && strongCapable() && !(c && c.strongFailed));
+}
+// ham mikrofon -> (RNNoise) -> yükseltme -> sınırlayıcı -> gönderilen ses. Yükseltme açıksa ya da RNNoise isteniyorsa hat kurulur
+function wantPipe(c){
+  return wantStrong(c) || (audioPrefs.boost > 1.01 && !!(window.isSecureContext && (window.AudioContext || window.webkitAudioContext)));
+}
+function buildMicGraph(ctx, track, strong, bin){
+  var src = ctx.createMediaStreamSource(new MediaStream([track]));
+  var node = null, last = src;
+  if(strong){
+    node = new AudioWorkletNode(ctx, '@sapphi-red/web-noise-suppressor/rnnoise', {
+      numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1, channelCountMode:'explicit',
+      processorOptions:{maxChannels:1, wasmBinary:bin}
+    });
+    src.connect(node); last = node;
+  }
+  var gain = ctx.createGain(); gain.gain.value = audioPrefs.boost;
+  // yükseltince sesin patlamaması için yumuşak sınırlayıcı
+  var lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -8; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.12;
+  var dest = ctx.createMediaStreamDestination();
+  last.connect(gain); gain.connect(lim); lim.connect(dest);
+  if(ctx.state === 'suspended') ctx.resume();
+  return {ctx:ctx, node:node, src:src, gain:gain, lim:lim, dest:dest, strong:strong, track:dest.stream.getAudioTracks()[0]};
+}
+function destroyMicGraph(n){
+  try{ if(n.node) n.node.port.postMessage('destroy'); }catch(e){}
+  try{ n.src.disconnect(); if(n.node) n.node.disconnect(); n.gain.disconnect(); n.lim.disconnect(); }catch(e){}
+  try{ n.track.stop(); }catch(e){}
+  try{ n.ctx.close(); }catch(e){}
 }
 
 function audioConstraints(c){
@@ -2926,6 +2978,7 @@ function renderCall(c){
     if(c.camTrack && !c.screenTrack && c.caps && c.caps.torch) b.appendChild(cbtn(c.torchOn ? 'on' : '', 'flash', 'Flaş', toggleTorch));
     b.appendChild(cbtn((c.screenTrack ? 'on' : '') + (canShareScreen() ? '' : ' dis'), 'screen', canShareScreen() ? 'Ekran paylaş' : 'Ekran paylaş (bu tarayıcıda desteklenmiyor)', toggleScreen));
     b.appendChild(cbtn(c.showFx ? 'on' : '', 'sparkle', 'Efektler ve filtreler', function(){ c.showFx = !c.showFx; if(c.showFx) c.showSet = false; renderCall(c); }));
+    if(speakerSupported()) b.appendChild(cbtn(outPrefs.speaker ? 'on' : '', 'volume', outPrefs.speaker ? 'Hoparlör açık, ahizeye geç' : 'Ahize modu, hoparlöre geç', function(){ setSpeaker(c, !outPrefs.speaker); }));
     b.appendChild(cbtn(c.showSet ? 'on' : '', 'sliders', 'Ses ayarları', function(){ c.showSet = !c.showSet; if(c.showSet) c.showFx = false; renderCall(c); }));
     b.appendChild(cbtn('', 'down', 'Küçült (mesaj yazabilirsin)', function(){ c.mini = true; c.showSet = false; renderCall(c); }));
     b.appendChild(cbtn('big red', 'hangup', 'Kapat', function(){ endCall('', true); }));
@@ -3019,6 +3072,12 @@ function buildCallSettings(c){
   if(strongCapable()) box.appendChild(row('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser. Çok hafif, işlemciyi az kullanır', audioPrefs, 'strong', applyAudioPrefs));
   box.appendChild(row('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs, 'ec', applyAudioPrefs));
   box.appendChild(row('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs, 'agc', applyAudioPrefs));
+  box.appendChild(boostSlider(function(){ applyAudioPrefs(c, true); }));
+  box.appendChild(h('h3', {class:'sub'}, 'Duyduğun ses'));
+  box.appendChild(outVolSlider());
+  if(speakerSupported()) box.appendChild(row('Hoparlör', 'Kapalıyken ses ahizeden (kulaklık hoparlörü) gelir', outPrefs, 'speaker', function(){ setSpeaker(c, outPrefs.speaker); }));
+  if(c.type !== 'video') box.appendChild(row('Kulağa dayayınca ekranı karart', 'Ön kamerayla ekranın kapandığını algılar (kamera izni ister). Görüntü hiçbir yere gönderilmez', outPrefs, 'prox', function(){ saveOut(); if(outPrefs.prox) startProx(c); else stopProx(c); renderCall(c); }));
+  if(c.type !== 'video') box.appendChild(h('div', {class:'chips'}, h('button', {type:'button', onclick:function(){ c.showSet = false; renderCall(c); proxShow(c, true); }}, 'Ekranı şimdi karart')));
   if(sup.voiceIsolation) box.appendChild(row('Ses yalıtımı', 'Sadece sesini bırakır (destekleyen cihazlarda)', audioPrefs, 'vi', applyAudioPrefs));
 
   if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
@@ -3047,11 +3106,155 @@ function applyShareChange(c){
   renderCall(c);
 }
 
-function applyAudioPrefs(c){
+function applyAudioPrefs(c, noRender){
   store.set('audioPrefs', JSON.stringify(audioPrefs));
   c.strongFailed = false;
   applyMic(c);
+  if(!noRender) renderCall(c);
+}
+
+/* ---- kaydırıcılar ---- */
+function boostSlider(onChange){
+  var val = h('span', {class:'sval'}, Math.round(audioPrefs.boost * 100) + '%');
+  var r = h('input', {type:'range', min:'1', max:'4', step:'0.1', value:String(audioPrefs.boost)});
+  r.addEventListener('input', function(){ audioPrefs.boost = parseFloat(r.value); val.textContent = Math.round(audioPrefs.boost * 100) + '%'; });
+  r.addEventListener('change', function(){ onChange(); });
+  return h('div', {class:'srow col'}, h('span', null, 'Mikrofon yükseltme', h('small', null, 'Sesin karşıya az gidiyorsa artır. 100% = kapalı')), h('div', {class:'srange'}, r, val));
+}
+function outVolSlider(){
+  var val = h('span', {class:'sval'}, Math.round(outPrefs.vol * 100) + '%');
+  var r = h('input', {type:'range', min:'0', max:'3', step:'0.05', value:String(outPrefs.vol)});
+  r.addEventListener('input', function(){ outPrefs.vol = parseFloat(r.value); val.textContent = Math.round(outPrefs.vol * 100) + '%'; applyOutVol(call); });
+  r.addEventListener('change', saveOut);
+  return h('div', {class:'srow col'}, h('span', null, 'Karşı tarafın sesi', h('small', null, '100%\'ün üstü sesi büyütür')), h('div', {class:'srange'}, r, val));
+}
+
+/* ---- çıkış sesi: WebAudio kazancı (iPhone'da <video>.volume çalışmaz, bu yüzden) ---- */
+function applyOutVol(c){
+  if(!c) return;
+  var o = c.out;
+  if(o && o.ctx.state === 'running'){ o.gain.gain.value = outPrefs.vol; }
+  else { try{ $('remoteVideo').volume = Math.min(1, outPrefs.vol); }catch(e){} }
+}
+function attachOutGain(c, track){
+  if(c.out || !(window.AudioContext || window.webkitAudioContext)) return;
+  var rv = $('remoteVideo');
+  try{
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var src = ctx.createMediaStreamSource(new MediaStream([track]));
+    var gain = ctx.createGain(); gain.gain.value = outPrefs.vol;
+    src.connect(gain); gain.connect(ctx.destination);
+    var o = c.out = {ctx:ctx, src:src, gain:gain};
+    function sync(){
+      if(call !== c || c.out !== o) return;
+      // WebAudio çalışıyorsa elementi sustur (çift ses olmasın); çalışmıyorsa element doğrudan çalsın
+      if(ctx.state === 'running'){ rv.muted = true; gain.gain.value = outPrefs.vol; }
+      else { rv.muted = false; try{ rv.volume = Math.min(1, outPrefs.vol); }catch(e){} }
+    }
+    ctx.onstatechange = sync;
+    ctx.resume().then(sync, sync);
+    sync();
+  }catch(e){ c.out = null; rv.muted = false; }
+}
+function resumeOut(){
+  var c = call;
+  if(c && c.out && c.out.ctx.state === 'suspended') c.out.ctx.resume().catch(function(){});
+}
+function stopOut(c){
+  var o = c && c.out; if(!o) return;
+  c.out = null;
+  try{ o.src.disconnect(); o.gain.disconnect(); }catch(e){}
+  try{ o.ctx.close(); }catch(e){}
+  try{ $('remoteVideo').muted = false; }catch(e){}
+}
+document.addEventListener('pointerdown', resumeOut, true);
+
+/* ---- hoparlör / ahize (iPhone: navigator.audioSession) ---- */
+function speakerSupported(){ return !!(navigator.audioSession && 'type' in navigator.audioSession); }
+function setSpeaker(c, on){
+  outPrefs.speaker = on;
+  if(!speakerSupported()) return;
+  try{ navigator.audioSession.type = on ? 'playback' : 'play-and-record'; }catch(e){}
+  // 'playback' bazı sürümlerde mikrofonu keser; öyleyse geri al
+  if(on && c && c.micTrack){
+    setTimeout(function(){
+      if(call !== c) return;
+      if(c.micTrack.muted || c.micTrack.readyState !== 'live'){
+        outPrefs.speaker = false;
+        try{ navigator.audioSession.type = 'play-and-record'; }catch(e){}
+        toast('Bu iPhone hoparlöre geçerken mikrofonu kapatıyor, ahize modunda kaldı.');
+        renderCall(c);
+      }
+    }, 900);
+  }
   renderCall(c);
+}
+
+/* ---- kulağa dayayınca ekranı karart (ön kamera ışığı ile) ---- */
+function proxEl(){
+  var el = $('proxShade');
+  if(!el){
+    el = h('div', {id:'proxShade', class:'hidden'});
+    var taps = [];
+    el.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      var now = Date.now();
+      taps = taps.filter(function(t){ return now - t < 900; }); taps.push(now);
+      if(taps.length >= 3){ taps = []; if(call){ call.proxHold = Date.now() + 15000; proxShow(call, false); } }
+    });
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function proxShow(c, on){
+  var el = proxEl();
+  el.classList.toggle('hidden', !on);
+  if(c) c.proxDark = on;
+}
+function startProx(c){
+  if(!c || c.prox || c.type === 'video' || c.camTrack || c.screenTrack) return;
+  if(!outPrefs.prox || c.state !== 'connected') return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  var P = c.prox = {stream:null, iv:null, base:null, dark:0, light:0};
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:64}, height:{ideal:48}, frameRate:{ideal:6}}}).then(function(st){
+    if(call !== c || c.prox !== P){ st.getTracks().forEach(function(t){ t.stop(); }); return; }
+    P.stream = st;
+    var v = P.video = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.srcObject = st;
+    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(v);
+    var pr = v.play(); if(pr && pr.catch) pr.catch(function(){});
+    var cv = document.createElement('canvas'); cv.width = 16; cv.height = 12;
+    var g = cv.getContext('2d', {willReadFrequently:true});
+    P.iv = setInterval(function(){
+      if(call !== c || c.prox !== P){ return; }
+      if(c.camTrack || c.screenTrack){ stopProx(c); return; }
+      if(v.readyState < 2) return;
+      var sum = 0;
+      try{ g.drawImage(v, 0, 0, 16, 12); var d = g.getImageData(0, 0, 16, 12).data; for(var i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; sum /= (d.length / 4); }catch(e){ return; }
+      if(P.base === null) P.base = Math.max(sum, 25);
+      var covered = sum < 18 && sum < P.base * 0.35;
+      if(c.proxHold && Date.now() < c.proxHold) covered = false;
+      if(covered){ P.dark++; P.light = 0; } else { P.light++; P.dark = 0; if(!c.proxDark) P.base = P.base * 0.9 + Math.max(sum, 25) * 0.1; }
+      if(!c.proxDark && P.dark >= 3) proxShow(c, true);
+      else if(c.proxDark && P.light >= 2) proxShow(c, false);
+    }, 250);
+  }).catch(function(){
+    if(c.prox === P) c.prox = null;
+    outPrefs.prox = false; saveOut();
+    toast('Kamera izni verilmedi, ekran karartma kapatıldı.');
+    if(call === c) renderCall(c);
+  });
+}
+function stopProx(c){
+  var P = c && c.prox;
+  if(P){
+    c.prox = null;
+    clearInterval(P.iv);
+    try{ if(P.stream) P.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    try{ if(P.video){ P.video.srcObject = null; P.video.remove(); } }catch(e){}
+  }
+  proxShow(c, false);
 }
 
 /* ---- mikrofon hattı: ham mikrofon -> (RNNoise) -> gönderilen ses ---- */
@@ -3069,23 +3272,19 @@ function loadRnnoiseBin(){
 }
 
 function startStrongNs(c){
-  if(c.ns) return Promise.resolve(c.ns.track);
+  var strong = wantStrong(c);
+  if(c.ns && c.ns.strong !== strong) stopStrongNs(c);
+  if(c.ns){ c.ns.gain.gain.value = audioPrefs.boost; return Promise.resolve(c.ns.track); }
   if(c.nsBusy) return c.nsBusy;
   var ctx = null;
-  c.nsBusy = loadRnnoiseBin().then(function(bin){
-    ctx = new AudioContext({sampleRate:48000, latencyHint:'interactive'});
+  c.nsBusy = (strong ? loadRnnoiseBin() : Promise.resolve(null)).then(function(bin){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    ctx = strong ? new AC({sampleRate:48000, latencyHint:'interactive'}) : new AC({latencyHint:'interactive'});
+    if(!strong) return bin;
     return ctx.audioWorklet.addModule('/vendor/rnnoise-worklet.js').then(function(){ return bin; });
   }).then(function(bin){
     if(call !== c || !c.micTrack || c.micTrack.readyState !== 'live') throw new Error('ended');
-    var src = ctx.createMediaStreamSource(new MediaStream([c.micTrack]));
-    var node = new AudioWorkletNode(ctx, '@sapphi-red/web-noise-suppressor/rnnoise', {
-      numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1, channelCountMode:'explicit',
-      processorOptions:{maxChannels:1, wasmBinary:bin}
-    });
-    var dest = ctx.createMediaStreamDestination();
-    src.connect(node); node.connect(dest);
-    if(ctx.state === 'suspended') ctx.resume();
-    c.ns = {ctx:ctx, node:node, src:src, dest:dest, track:dest.stream.getAudioTracks()[0]};
+    c.ns = buildMicGraph(ctx, c.micTrack, strong, bin);
     return c.ns.track;
   }).then(function(t){ c.nsBusy = null; return t; }, function(err){
     c.nsBusy = null;
@@ -3098,10 +3297,7 @@ function startStrongNs(c){
 function stopStrongNs(c){
   var n = c.ns; if(!n) return;
   c.ns = null;
-  try{ n.node.port.postMessage('destroy'); }catch(e){}
-  try{ n.src.disconnect(); n.node.disconnect(); }catch(e){}
-  try{ n.track.stop(); }catch(e){}
-  try{ n.ctx.close(); }catch(e){}
+  destroyMicGraph(n);
 }
 
 function useAudioTrack(c, t){
@@ -3113,7 +3309,7 @@ function useAudioTrack(c, t){
 
 function applyMic(c){
   if(!c.micTrack) return Promise.resolve();
-  var want = wantStrong(c);
+  var want = wantPipe(c);
   var p = Promise.resolve();
   if(c.micTrack.applyConstraints){
     p = c.micTrack.applyConstraints(audioConstraints(c)).catch(function(){
@@ -3127,9 +3323,13 @@ function applyMic(c){
         if(call === c) useAudioTrack(c, t);
       }, function(err){
         if(call !== c) return;
-        c.strongFailed = true;
-        toast('Güçlü gürültü engelleme bu cihazda çalışmadı, standart filtre kullanılıyor.');
-        return applyMic(c);
+        if(wantStrong(c)){
+          c.strongFailed = true;
+          toast('Güçlü gürültü engelleme bu cihazda çalışmadı, standart filtre kullanılıyor.');
+          return applyMic(c);
+        }
+        toast('Mikrofon yükseltme bu cihazda çalışmadı.');
+        stopStrongNs(c); useAudioTrack(c, c.micTrack);
       });
     }
     stopStrongNs(c);
@@ -3765,6 +3965,7 @@ function makePc(c){
     if(!has) c.remoteStream.addTrack(e.track);
     var rv = $('remoteVideo');
     var p = rv.play(); if(p && p.catch) p.catch(function(){});
+    if(e.track.kind === 'audio') attachOutGain(c, e.track);
   };
   pc.onconnectionstatechange = function(){
     if(call !== c) return;
@@ -3781,6 +3982,8 @@ function makePc(c){
         startShareStats(c);
         setVideoParams(c);
         setupMediaSession(c);
+        if(outPrefs.speaker) setSpeaker(c, true);
+        if(outPrefs.prox && c.type !== 'video') startProx(c);
         stopRing(); if(!c.connectedSound){ c.connectedSound = true; playConnected(); }
         c.timer = setInterval(function(){ $('callStatus').textContent = fmtDur(Math.round((Date.now() - c.startedAt) / 1000)); }, 500);
         detectCameras(c);
@@ -4152,16 +4355,20 @@ function gUseAudio(c, t){
 }
 function gApplyMic(c){
   if(!c.micTrack) return Promise.resolve();
-  var want = wantStrong(c);
+  var want = wantPipe(c);
   var p = c.micTrack.applyConstraints ? c.micTrack.applyConstraints(audioConstraints(c)).catch(function(){}) : Promise.resolve();
   return p.then(function(){
     if(gc !== c) return;
     if(want){
       return gStartNs(c).then(function(t){ if(gc === c) gUseAudio(c, t); }, function(){
         if(gc !== c) return;
-        c.strongFailed = true;
-        toast('Güçlü gürültü engelleme bu cihazda çalışmadı, standart filtre kullanılıyor.');
-        return gApplyMic(c);
+        if(wantStrong(c)){
+          c.strongFailed = true;
+          toast('Güçlü gürültü engelleme bu cihazda çalışmadı, standart filtre kullanılıyor.');
+          return gApplyMic(c);
+        }
+        toast('Mikrofon yükseltme bu cihazda çalışmadı.');
+        gStopNs(c); gUseAudio(c, c.micTrack);
       });
     }
     gStopNs(c);
@@ -4169,23 +4376,19 @@ function gApplyMic(c){
   });
 }
 function gStartNs(c){
-  if(c.gns) return Promise.resolve(c.gns.track);
+  var strong = wantStrong(c);
+  if(c.gns && c.gns.strong !== strong) gStopNs(c);
+  if(c.gns){ c.gns.gain.gain.value = audioPrefs.boost; return Promise.resolve(c.gns.track); }
   if(c.nsBusy) return c.nsBusy;
   var ctx = null;
-  c.nsBusy = loadRnnoiseBin().then(function(bin){
-    ctx = new AudioContext({sampleRate:48000, latencyHint:'interactive'});
+  c.nsBusy = (strong ? loadRnnoiseBin() : Promise.resolve(null)).then(function(bin){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    ctx = strong ? new AC({sampleRate:48000, latencyHint:'interactive'}) : new AC({latencyHint:'interactive'});
+    if(!strong) return bin;
     return ctx.audioWorklet.addModule('/vendor/rnnoise-worklet.js').then(function(){ return bin; });
   }).then(function(bin){
     if(gc !== c || !c.micTrack || c.micTrack.readyState !== 'live') throw new Error('ended');
-    var src = ctx.createMediaStreamSource(new MediaStream([c.micTrack]));
-    var node = new AudioWorkletNode(ctx, '@sapphi-red/web-noise-suppressor/rnnoise', {
-      numberOfInputs:1, numberOfOutputs:1, outputChannelCount:[1], channelCount:1, channelCountMode:'explicit',
-      processorOptions:{maxChannels:1, wasmBinary:bin}
-    });
-    var dest = ctx.createMediaStreamDestination();
-    src.connect(node); node.connect(dest);
-    if(ctx.state === 'suspended') ctx.resume();
-    c.gns = {ctx:ctx, node:node, src:src, track:dest.stream.getAudioTracks()[0]};
+    c.gns = buildMicGraph(ctx, c.micTrack, strong, bin);
     return c.gns.track;
   }).then(function(t){ c.nsBusy = null; return t; }, function(err){
     c.nsBusy = null;
@@ -4197,10 +4400,7 @@ function gStartNs(c){
 function gStopNs(c){
   var n = c.gns; if(!n) return;
   c.gns = null;
-  try{ n.node.port.postMessage('destroy'); }catch(e){}
-  try{ n.src.disconnect(); n.node.disconnect(); }catch(e){}
-  try{ n.track.stop(); }catch(e){}
-  try{ n.ctx.close(); }catch(e){}
+  destroyMicGraph(n);
 }
 function gWatch(c, key, track){
   try{
@@ -4326,6 +4526,7 @@ function openGSettings(){
     if(strongCapable()) sec.appendChild(toggleRow('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser', audioPrefs.strong, function(v){ audioPrefs.strong = v; savea(); }));
     sec.appendChild(toggleRow('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs.ec, function(v){ audioPrefs.ec = v; savea(); }));
     sec.appendChild(toggleRow('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs.agc, function(v){ audioPrefs.agc = v; savea(); }));
+    sec.appendChild(boostSlider(function(){ savea(); }));
     box.appendChild(sec);
     if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
       var s2 = h('section', null, h('h4', null, 'Ekran paylaşımı'));
@@ -4612,6 +4813,9 @@ function endCall(reason, notify, outcome){
   if(notify !== false) sendSignal(c.peer, {type:'hangup', callId:c.id});
   stopDigital(c, true);
   stopStrongNs(c); stopShareStats(c); stopFx(c); clearMediaSession();
+  stopProx(c); stopOut(c);
+  if(speakerSupported()){ try{ navigator.audioSession.type = 'auto'; }catch(e){} }
+  outPrefs.speaker = false;
   try{ if(c.pc) c.pc.close(); }catch(e){}
   [c.localStream && c.localStream.getTracks(), [c.camTrack, c.screenTrack, c.screenAudioTrack]].forEach(function(list){
     (list || []).forEach(function(t){ try{ if(t) { t.onended = null; t.stop(); } }catch(e){} });
