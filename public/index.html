@@ -549,6 +549,27 @@
   .badge{box-shadow:0 3px 10px var(--accglow,rgba(50,130,230,.4))}
   .glive{color:var(--acc)}
 
+  /* ekran paylaşımı izleme kontrolleri */
+  #watchInfo{margin-top:4px !important;font-size:12.5px;opacity:.85}
+  #call.mini #watchInfo,#call.mini #viewBar,#call.mini #unwatchMsg{display:none !important}
+  #viewBar{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:6;display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(10,12,24,.5);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.35)}
+  #viewBar button{display:flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;color:#fff;font-size:14px;font-weight:600;background:rgba(255,255,255,.12);white-space:nowrap}
+  #viewBar button:hover{background:rgba(255,255,255,.24)}
+  #viewBar button.red{background:rgba(255,69,58,.85)}
+  #viewBar button.acc{background:var(--outbg)}
+  @media (max-width:640px){#viewBar button span{display:none}#viewBar button{padding:10px}}
+  #unwatchMsg{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(8,10,20,.62);backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4)}
+  #unwatchMsg .uw{display:flex;flex-direction:column;align-items:center;gap:10px;padding:24px;max-width:340px}
+  #unwatchMsg .uwi{font-size:44px;opacity:.9}
+  #unwatchMsg b{font-size:19px}
+  #unwatchMsg small{opacity:.75;font-size:13.5px;line-height:1.45}
+  #unwatchMsg button{margin-top:8px;display:flex;align-items:center;gap:8px;padding:12px 24px;border-radius:999px;background:var(--outbg);color:#fff;font-size:16px;font-weight:700;box-shadow:0 8px 24px var(--accglow,rgba(10,132,255,.4))}
+  #call.unwatch #remoteVideo{opacity:0 !important}
+  .gt-unw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px;color:#fff;background:rgba(8,10,20,.55)}
+  .gt-unw svg{width:34px;height:34px;opacity:.85}
+  .gt-unw b{font-size:15px}
+  .gt-unw button{margin-top:4px;display:flex;align-items:center;gap:7px;padding:9px 18px;border-radius:999px;background:var(--outbg);color:#fff;font-weight:700;font-size:14px}
+
   /* ayar ekranı: görünüm bölümü */
   .seg{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--panel2);border:1px solid var(--line)}
   .seg button{flex:1;padding:9px 8px;border-radius:12px;font-size:14px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
@@ -706,6 +727,7 @@
     <h2 id="callName"></h2>
     <p id="callStatus"></p>
     <p id="shareInfo" class="hidden"></p>
+    <p id="watchInfo" class="hidden"></p>
   </div>
   <div class="cbottom">
     <div id="zoomRow" class="hidden"><span>🔍</span><input type="range" id="zoom" min="1" max="4" step="0.05" value="1"><span id="zoomVal">1×</span></div>
@@ -714,6 +736,8 @@
   </div>
   <div id="callSet" class="hidden"></div>
   <div id="fxSet" class="hidden"></div>
+  <div id="viewBar" class="hidden"></div>
+  <div id="unwatchMsg" class="hidden"><div class="uw"><div class="uwi"></div><b>Ekran paylaşımını izlemiyorsun</b><small>Karşı tarafa görüntü gönderilmiyor, internet ve ekran kartı harcanmıyor.</small><button type="button" id="unwatchBtn"></button></div></div>
   <div id="miniBar"></div>
 </div>
 
@@ -829,6 +853,9 @@ var ICONS = {
   down:'<path d="M6 9l6 6 6-6"/>',
   up:'<path d="M6 15l6-6 6 6"/>',
   sparkle:'<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
+  eye:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3.5 3.5l17 17"/>',
+  shrink:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   flip:'<path d="M9 5.5h6l1.4 2H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5h3.6z"/><path d="M15.6 11.6a3.8 3.8 0 0 0-6.7-.9"/><path d="M9 8.4v2.4h2.4"/><path d="M8.4 14.4a3.8 3.8 0 0 0 6.7.9"/><path d="M15 17.6v-2.4h-2.4"/>',
   flash:'<path d="M13 2L5 13.5h6L10 22l8-11.5h-6z"/>',
   x:'<path d="M6 6l12 12M18 6L6 18"/>'
@@ -2748,7 +2775,7 @@ var SHARE_Q = {
   '1440p60': {w:2560, h:1440, fps:60, br:20e6, label:'1440p · 60'},
   '2160p60': {w:3840, h:2160, fps:60, br:35e6, label:'4K · 60'}
 };
-var sharePrefs = {q:'1080p60', motion:true, audio:true, auto:true};
+var sharePrefs = {q:'1080p60', motion:true, audio:true, auto:true, gpu:true};
 try{
   var shp = JSON.parse(store.get('sharePrefs') || 'null');
   if(shp){
@@ -2756,6 +2783,7 @@ try{
     if(typeof shp.motion === 'boolean') sharePrefs.motion = shp.motion;
     if(typeof shp.audio === 'boolean') sharePrefs.audio = shp.audio;
     if(typeof shp.auto === 'boolean') sharePrefs.auto = shp.auto;
+    if(typeof shp.gpu === 'boolean') sharePrefs.gpu = shp.gpu;
   }
 }catch(e){}
 var savedVol = parseFloat(store.get('screenVol'));
@@ -2841,6 +2869,7 @@ function updateCallClasses(c){
   ov.classList.remove('hidden');
   ov.classList.toggle('rv', !!c.remoteVideoOn);
   ov.classList.toggle('rscreen', !!c.remoteScreen);
+  ov.classList.toggle('unwatch', !!(c.remoteScreen && c.watchOff));
   ov.classList.toggle('lv', !!(c.camTrack || c.screenTrack));
   ov.classList.toggle('nomirror', !!(c.screenTrack || c.facing === 'environment'));
   ov.classList.toggle('live', c.state === 'connected');
@@ -2909,7 +2938,7 @@ function renderCall(c){
     } else zr.classList.add('hidden');
 
     // karşıdan gelen ekran sesi için ses ayarı
-    if(c.remoteScreen && c.remoteScreenAudio && !c.mini){
+    if(c.remoteScreen && c.remoteScreenAudio && !c.mini && !c.watchOff){
       var sv = $('screenAudio');
       $('sndVol').value = String(sv.muted ? 0 : sv.volume);
       $('sndIcon').textContent = (sv.muted || sv.volume === 0) ? '🔇' : '🔊';
@@ -2920,8 +2949,48 @@ function renderCall(c){
     buildFxPanel(c);
   }
   if(c.state === 'incoming' && !incoming && !call) return;
+  buildViewBar(c);
   updateCallClasses(c);
 }
+
+/* ---- ekran paylaşımını izleme: tam ekran, küçült, izlemeden ayrıl / izle ---- */
+function toggleFullscreen(el){
+  try{
+    if(document.fullscreenElement || document.webkitFullscreenElement){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
+    else if(el.requestFullscreen) el.requestFullscreen();
+    else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    else { var rv = $('remoteVideo'); if(rv.webkitEnterFullscreen) rv.webkitEnterFullscreen(); }
+  }catch(e){}
+}
+function setWatch(c, on){
+  if(!c || call !== c) return;
+  c.watchOff = !on;
+  var sa = $('screenAudio');
+  try{ if(!on){ sa._wm = sa.muted; sa.muted = true; } else { sa.muted = !!sa._wm; } }catch(e){}
+  try{ sendSignal(c.peer, {type:'watch', callId:c.id, on:on}); }catch(e){}
+  renderCall(c);
+}
+function buildViewBar(c){
+  var vb = $('viewBar'), um = $('unwatchMsg');
+  clear(vb);
+  var on = !!(c.remoteScreen && c.state === 'connected' && !c.mini);
+  vb.classList.toggle('hidden', !on);
+  um.classList.toggle('hidden', !(on && c.watchOff));
+  if(!on) return;
+  var fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  vb.appendChild(h('button', {type:'button', title:fs ? 'Tam ekrandan çık' : 'Tam ekran', onclick:function(){ toggleFullscreen($('call')); }}, ic(fs ? 'shrink' : 'expand'), h('span', null, fs ? 'Tam ekrandan çık' : 'Tam ekran')));
+  vb.appendChild(h('button', {type:'button', title:'Küçült (mesaj yazabilirsin)', onclick:function(){
+    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
+    c.mini = true; c.showSet = false; renderCall(c);
+  }}, ic('down'), h('span', null, 'Küçült')));
+  vb.appendChild(h('button', {type:'button', class:c.watchOff ? 'acc' : 'red', title:c.watchOff ? 'Ekranı izle' : 'İzlemeden ayrıl', onclick:function(){ setWatch(c, !!c.watchOff); }},
+    ic(c.watchOff ? 'eye' : 'eyeOff'), h('span', null, c.watchOff ? 'İzle' : 'İzlemeden ayrıl')));
+  var ub = $('unwatchBtn'); clear(ub); ub.appendChild(ic('eye')); ub.appendChild(document.createTextNode('İzle'));
+  var ui = um.querySelector('.uwi'); clear(ui); ui.appendChild(ic('eyeOff'));
+}
+$('unwatchBtn').onclick = function(){ if(call) setWatch(call, true); };
+$('remoteVideo').addEventListener('dblclick', function(){ if(call && call.remoteScreen) toggleFullscreen($('call')); });
+document.addEventListener('fullscreenchange', function(){ if(call && call.state === 'connected') buildViewBar(call); });
 
 function buildCallSettings(c){
   var box = $('callSet');
@@ -2959,6 +3028,7 @@ function buildCallSettings(c){
     }));
     box.appendChild(row('Otomatik uyum', 'İnternet yetmezse kaliteyi yavaşça düşürür, düzelince yükseltir. Donmayı önler. Üstteki seçim en yüksek sınırdır', sharePrefs, 'auto', applyShareChange));
     box.appendChild(row('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs, 'motion', applyShareChange));
+    box.appendChild(row('GPU öncelikli', 'Video kodlama ve çözmede önce ekran kartını (donanım) kullanır, işlemci yorulmaz. Bir sonraki aramada geçerli olur', sharePrefs, 'gpu', function(){ store.set('sharePrefs', JSON.stringify(sharePrefs)); codecOrderP = null; renderCall(c); }));
   }
   box.classList.remove('hidden');
 }
@@ -3420,6 +3490,7 @@ function setVideoParams(c){
       p.degradationPreference = P.share ? (sharePrefs.motion ? 'balanced' : 'maintain-resolution') : 'balanced';
     }
     e.priority = 'high'; e.networkPriority = 'high';
+    e.active = !(c.screenTrack && c.peerUnwatch);   // karşı taraf izlemiyorsa kodlayıcı durur (GPU/CPU/internet boşa harcanmaz)
     snd.setParameters(p).catch(function(){});
   }catch(err){}
 }
@@ -3483,7 +3554,7 @@ function toggleScreen(){
     if(call !== c){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
     var t = s.getVideoTracks()[0];
     var a = s.getAudioTracks()[0] || null;
-    c.screenTrack = t;
+    c.screenTrack = t; c.peerUnwatch = false;
     t.onended = function(){ if(call === c && c.screenTrack === t) stopScreen(c); };
     if(a){
       try{ a.contentHint = 'music'; }catch(e){}
@@ -3511,7 +3582,7 @@ function toggleScreen(){
 function stopScreen(c){
   if(!c.screenTrack) return;
   var t = c.screenTrack;
-  c.screenTrack = null;
+  c.screenTrack = null; c.peerUnwatch = false;
   try{ t.onended = null; t.stop(); }catch(e){}
   dropScreenAudio(c);
   hideShareInfo();
@@ -3529,6 +3600,19 @@ function startShareStats(c){
   c.statsTimer = setInterval(function(){
     if(call !== c || !c.pc){ stopShareStats(c); return; }
     c.pc.getStats().then(function(rep){
+      var ib = null;
+      rep.forEach(function(r){ if(r.type === 'inbound-rtp' && (r.kind || r.mediaType) === 'video' && (!ib || (r.frameWidth || 0) >= (ib.frameWidth || 0))) ib = r; });
+      var wi = $('watchInfo');
+      if(c.remoteScreen && !c.watchOff && ib && ib.frameWidth){
+        var cd2 = ''; if(ib.codecId){ var cc = rep.get(ib.codecId); if(cc && cc.mimeType) cd2 = cc.mimeType.replace('video/', ''); }
+        var dimpl = ib.decoderImplementation || '';
+        var dhw = ib.powerEfficientDecoder === true || /external|mediafoundation|videotoolbox|vaapi|v4l2|nvdec|d3d11|dxva|hardware/i.test(dimpl);
+        wi.textContent = 'İzleme: ' + ib.frameWidth + '×' + ib.frameHeight + ' · ' + Math.round(ib.framesPerSecond || 0) + ' fps · ' + (cd2 ? cd2 + ' · ' : '') + (dhw ? 'GPU' : 'CPU');
+        wi.classList.remove('hidden');
+      } else { wi.textContent = ''; wi.classList.add('hidden'); }
+      if(c.screenTrack && c.peerUnwatch){
+        var e0 = $('shareInfo'); e0.textContent = 'Paylaşım duraklatıldı: karşı taraf izlemiyor (görüntü gönderilmiyor)'; e0.classList.remove('hidden'); last = null; return;
+      }
       var o = null;
       rep.forEach(function(r){
         if(r.type === 'outbound-rtp' && (r.kind || r.mediaType) === 'video' && (!o || (r.frameWidth || 0) >= (o.frameWidth || 0))) o = r;
@@ -3552,27 +3636,36 @@ function startShareStats(c){
     }).catch(function(){});
   }, 1000);
 }
-function hideShareInfo(){ var el = $('shareInfo'); el.textContent = ''; el.classList.add('hidden'); }
+function hideShareInfo(){ var el = $('shareInfo'); el.textContent = ''; el.classList.add('hidden'); var w = $('watchInfo'); if(w){ w.textContent = ''; w.classList.add('hidden'); } }
 function stopShareStats(c){
   clearInterval(c.statsTimer); c.statsTimer = null;
   hideShareInfo();
 }
 
-/* video codec sırası: önce donanım (GPU) kodlayıcısı olanlar. Tarayıcı son kararı verir. */
+/* video codec sırası: önce hem kodlamada hem çözmede donanım (GPU) desteği olanlar. Tarayıcı son kararı verir. */
 var codecOrderP = null;
 function videoCodecOrder(){
   if(codecOrderP) return codecOrderP;
-  var names = ['video/H264', 'video/VP9', 'video/VP8', 'video/AV1'];
+  var names = ['video/H264', 'video/VP9', 'video/AV1', 'video/VP8'];
   var mc = navigator.mediaCapabilities;
+  var cfg = function(n){ return {type:'webrtc', video:{contentType:n, width:1920, height:1080, bitrate:12e6, framerate:60}}; };
+  function ask(fn, n){
+    if(!mc || !mc[fn]) return Promise.resolve({ok:true, hw:false});
+    return mc[fn](cfg(n)).then(function(r){ return {ok:!!r.supported, hw:!!r.powerEfficient}; }).catch(function(){ return {ok:true, hw:false}; });
+  }
   codecOrderP = Promise.all(names.map(function(n, i){
-    if(!mc || !mc.encodingInfo) return Promise.resolve({n:n, i:i, ok:true, hw:false});
-    return mc.encodingInfo({type:'webrtc', video:{contentType:n, width:1920, height:1080, bitrate:12e6, framerate:60}})
-      .then(function(r){ return {n:n, i:i, ok:!!r.supported, hw:!!r.powerEfficient}; })
-      .catch(function(){ return {n:n, i:i, ok:true, hw:false}; });
+    return Promise.all([ask('encodingInfo', n), ask('decodingInfo', n)]).then(function(r){
+      return {n:n, i:i, ok:r[0].ok && r[1].ok, hwEnc:r[0].hw, hwDec:r[1].hw};
+    });
   })).then(function(list){
-    var score = {};
-    list.forEach(function(x){ score[x.n.toLowerCase()] = (x.ok ? 0 : 100) + (x.hw ? 0 : 10) + x.i; });
-    return score;
+    var gpu = {}, plain = {};
+    list.forEach(function(x){
+      var k = x.n.toLowerCase();
+      var penalty = (x.hwEnc ? 0 : 10) + (x.hwDec ? 0 : 5);          // GPU hem kodlasın hem çözsün
+      gpu[k] = (x.ok ? 0 : 100) + penalty + x.i * 0.1;
+      plain[k] = (x.ok ? 0 : 100) + x.i;
+    });
+    return {gpu:gpu, plain:plain};
   });
   return codecOrderP;
 }
@@ -3585,7 +3678,8 @@ function h264Sub(co){
 function applyCodecPrefs(c){
   var tr = c.videoTr;
   if(!tr || !tr.setCodecPreferences || !window.RTCRtpReceiver || !RTCRtpReceiver.getCapabilities) return Promise.resolve();
-  return videoCodecOrder().then(function(score){
+  return videoCodecOrder().then(function(sc){
+    var score = sharePrefs.gpu !== false ? sc.gpu : sc.plain;
     var codecs = RTCRtpReceiver.getCapabilities('video').codecs.slice();
     function key(co){
       var m = (co.mimeType || '').toLowerCase();
@@ -3934,8 +4028,8 @@ function gParams(c, P){
   var q = SHARE_Q[sharePrefs.q] || SHARE_Q['1080p30'];
   set(P.snd.mic, {maxBitrate:64000});
   set(P.snd.cam, {maxBitrate:n > 4 ? 600000 : 1200000, maxFramerate:30});
-  set(P.snd.scr, {maxBitrate:Math.max(1500000, Math.min(q.br, 14e6 / n)), maxFramerate:n > 2 ? Math.min(q.fps, 30) : q.fps}, sharePrefs.motion ? 'maintain-framerate' : 'maintain-resolution');
-  set(P.snd.sa, {maxBitrate:96000});
+  set(P.snd.scr, {maxBitrate:Math.max(1500000, Math.min(q.br, 14e6 / n)), maxFramerate:n > 2 ? Math.min(q.fps, 30) : q.fps, active:!P.viewerOff}, sharePrefs.motion ? 'maintain-framerate' : 'maintain-resolution');
+  set(P.snd.sa, {maxBitrate:96000, active:!P.viewerOff});
 }
 function gTune(sdp){
   try{
@@ -4002,9 +4096,12 @@ function onGSignal(p){
   } else if(d.type === 'ice'){
     if(P.pc.remoteDescription) P.pc.addIceCandidate(d.candidate).catch(function(){});
     else P.pendingIce.push(d.candidate);
+  } else if(d.type === 'watch'){
+    P.viewerOff = !d.on; gParams(c, P);
   } else if(d.type === 'media'){
     var hadScr = !!P.media.screen;
     P.media = {cam:!!d.cam, screen:!!d.screen, sa:!!d.sa, muted:!!d.muted, deaf:!!d.deaf};
+    if(hadScr !== P.media.screen) P.unwatch = false;
     if(P.media.screen && !hadScr && c.pin === null) c.pin = undefined;
     gApplyDeaf(c);
     gRender();
@@ -4018,7 +4115,7 @@ function gOnTrack(c, P, i, track){
     var a = h('audio', {autoplay:'autoplay'});
     a.srcObject = new MediaStream([track]);
     a.volume = i === 0 ? P.vol : P.svol;
-    a.muted = c.deaf;
+    a.muted = !!(c.deaf || (i === 3 && P.unwatch));
     $('gcAudio').appendChild(a);
     var pr = a.play(); if(pr && pr.catch) pr.catch(function(){});
     P[key] = a;
@@ -4034,7 +4131,7 @@ function gApplyDeaf(c){
   Object.keys(c.peers).forEach(function(u){
     var P = c.peers[u];
     if(P.audioEl) P.audioEl.muted = c.deaf;
-    if(P.saEl) P.saEl.muted = c.deaf;
+    if(P.saEl) P.saEl.muted = !!(c.deaf || P.unwatch);
   });
 }
 
@@ -4191,6 +4288,7 @@ function gToggleScreen(){
     var t = s.getVideoTracks()[0], a = s.getAudioTracks()[0] || null;
     try{ t.contentHint = sharePrefs.motion ? 'motion' : 'detail'; }catch(e){}
     c.screenTrack = t; c.scrStream = new MediaStream([t]);
+    Object.keys(c.peers).forEach(function(u){ c.peers[u].viewerOff = false; });
     t.onended = function(){ if(gc === c && c.screenTrack === t) gStopScreen(c); };
     if(a){
       try{ a.contentHint = 'music'; }catch(e){}
@@ -4205,6 +4303,7 @@ function gToggleScreen(){
 function gStopScreen(c){
   var t = c.screenTrack, a = c.screenAudioTrack;
   c.screenTrack = null; c.scrStream = null; c.screenAudioTrack = null;
+  Object.keys(c.peers).forEach(function(u){ c.peers[u].viewerOff = false; });
   [t, a].forEach(function(x){ try{ if(x){ x.onended = null; x.stop(); } }catch(e){} });
   gPushAll(c); gBroadcastMedia(); gRender();
 }
@@ -4240,6 +4339,7 @@ function openGSettings(){
       s2.appendChild(h('p', {class:'note'}, 'Grup aramasında herkes herkese ayrı gönderir; kişi sayısı arttıkça kalite otomatik düşürülür.'));
       s2.appendChild(toggleRow('Ekran sesini paylaş', 'Bilgisayarının sesini de gönderir (bir sonraki paylaşımda geçerli)', sharePrefs.audio, function(v){ sharePrefs.audio = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); }));
       s2.appendChild(toggleRow('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs.motion, function(v){ sharePrefs.motion = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); if(gc){ if(gc.screenTrack){ try{ gc.screenTrack.contentHint = v ? 'motion' : 'detail'; }catch(e){} } gPushAll(gc); } }));
+      s2.appendChild(toggleRow('GPU öncelikli', 'Video kodlama ve çözmede önce ekran kartını (donanım) kullanır. Bir sonraki aramada geçerli olur', sharePrefs.gpu, function(v){ sharePrefs.gpu = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); codecOrderP = null; }));
       box.appendChild(s2);
     }
   });
@@ -4285,7 +4385,7 @@ function gTiles(c){
   Object.keys(c.peers).forEach(function(u){
     var P = c.peers[u], st = P.state;
     list.push({key:u, user:u, label:nameOf(u), stream:P.camStream, video:!!(P.media.cam && P.camStream), muted:!!P.media.muted, deaf:!!P.media.deaf, state:st});
-    if(P.media.screen && P.scrStream) list.push({key:u + ':screen', user:u, label:nameOf(u) + ' · ekran', screen:true, stream:P.scrStream, video:true, state:st, sa:!!P.media.sa});
+    if(P.media.screen && P.scrStream) list.push({key:u + ':screen', user:u, label:nameOf(u) + ' · ekran', screen:true, stream:P.unwatch ? null : P.scrStream, video:!P.unwatch, unwatch:!!P.unwatch, state:st, sa:!!P.media.sa});
   });
   return list;
 }
@@ -4307,7 +4407,7 @@ function gTileEl(c, t){
   el.classList.toggle('sp', !t.screen && gSpeaking(c, t.user));
   el.classList.toggle('conn', t.state !== 'connected');
   var media = el.firstChild;
-  var mode = t.video && t.stream ? 'v' : 'a';
+  var mode = t.unwatch ? 'u' : (t.video && t.stream ? 'v' : 'a');
   if(el._mode !== mode || el._stream !== t.stream){
     clear(media);
     if(mode === 'v'){
@@ -4317,6 +4417,9 @@ function gTileEl(c, t){
       v.className = (t.screen ? 'scrv' : '') + (t.mirror ? ' mir' : '');
       media.appendChild(v);
       var pr = v.play(); if(pr && pr.catch) pr.catch(function(){});
+    } else if(mode === 'u'){
+      media.appendChild(h('div', {class:'gt-unw'}, ic('eyeOff'), h('b', null, 'Ekranı izlemiyorsun'),
+        h('button', {type:'button', onclick:function(e){ e.stopPropagation(); gWatchScreen(c, t.user, true); }}, ic('eye'), 'İzle')));
     } else {
       var av = avatar(t.label, t.user, false);
       media.appendChild(h('div', {class:'gt-av'}, av));
@@ -4340,9 +4443,18 @@ function gTileEl(c, t){
     var target = el;
     try{ if(document.fullscreenElement) document.exitFullscreen(); else if(target.requestFullscreen) target.requestFullscreen(); else if(v3 && v3.webkitEnterFullscreen) v3.webkitEnterFullscreen(); }catch(err){}
   }}, ic('expand')));
+  if(t.screen && !t.local && !t.unwatch) btns.appendChild(h('button', {type:'button', title:'İzlemeden ayrıl', onclick:function(e){ e.stopPropagation(); gWatchScreen(c, t.user, false); }}, ic('eyeOff')));
   if(!t.local) btns.appendChild(h('button', {type:'button', title:'Ses ayarı', onclick:function(e){ e.stopPropagation(); openGPeerMenu(t.user); }}, ic('sliders')));
   if(btns.firstChild) el.appendChild(btns);
   return el;
+}
+function gWatchScreen(c, user, on){
+  var P = c.peers[user]; if(!P) return;
+  P.unwatch = !on;
+  if(P.saEl) P.saEl.muted = !!(c.deaf || P.unwatch);
+  if(!on){ var v = c.vids[user + ':screen']; if(v){ try{ v.srcObject = null; }catch(e){} } }
+  gSig(user, {type:'watch', on:on});
+  gRender();
 }
 function gPlace(box, els){
   els.forEach(function(el, i){ if(box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
@@ -4499,7 +4611,10 @@ function endCall(reason, notify, outcome){
   $('screenAudio').srcObject = null;
   var ov = $('call');
   ov.classList.add('hidden');
-  ['rv','rscreen','lv','nomirror','live','ringing','mini'].forEach(function(k){ ov.classList.remove(k); });
+  ['rv','rscreen','lv','nomirror','live','ringing','mini','unwatch'].forEach(function(k){ ov.classList.remove(k); });
+  try{ if(document.fullscreenElement === ov) document.exitFullscreen(); }catch(e){}
+  c.watchOff = false;
+  $('viewBar').classList.add('hidden'); $('unwatchMsg').classList.add('hidden');
   ov.style.left = ''; ov.style.top = ''; ov.style.right = ''; ov.style.bottom = '';
   $('zoomRow').classList.add('hidden'); $('callSet').classList.add('hidden'); $('fxSet').classList.add('hidden');
   var dur = c.startedAt ? Math.round((Date.now() - c.startedAt) / 1000) : 0;
@@ -4537,8 +4652,12 @@ function onSignal(p){
       if(c.pc.remoteDescription) c.pc.addIceCandidate(d.candidate).catch(function(){});
       else c.pendingIce.push(d.candidate);
     } else if(d.type === 'media'){
+      var hadS = !!c.remoteScreen;
       c.remoteVideoOn = !!d.video; c.remoteScreen = !!d.screen; c.remoteScreenAudio = !!d.sa;
+      if(hadS !== c.remoteScreen && c.watchOff){ c.watchOff = false; var sa0 = $('screenAudio'); try{ sa0.muted = !!sa0._wm; }catch(e){} }
       renderCall(c);
+    } else if(d.type === 'watch'){
+      c.peerUnwatch = !d.on; setVideoParams(c);
     } else if(d.type === 'reject'){ endCall('Arama reddedildi.', false, 'rejected'); }
     else if(d.type === 'busy'){ endCall('Kullanıcı meşgul.', false, 'busy'); }
     else if(d.type === 'hangup'){ endCall('Arama bitti.', false); }

@@ -1009,7 +1009,7 @@ async function handleApi(req, res, url) {
     const to = String(b.to || '').toLowerCase();
     const d = b.data;
     if (!c || !c.parts.has(me) || !c.parts.has(to) || to === me) return fail(res, 400, 'Aramada değilsin.');
-    if (!d || ['offer', 'answer', 'ice', 'media'].indexOf(d.type) < 0) return fail(res, 400, 'Geçersiz sinyal.');
+    if (!d || ['offer', 'answer', 'ice', 'media', 'watch'].indexOf(d.type) < 0) return fail(res, 400, 'Geçersiz sinyal.');
     if (JSON.stringify(d).length > 30000) return fail(res, 400, 'Sinyal çok büyük.');
     pushTo(to, 'gsignal', { g: String(b.g), from: me, data: d });
     return json(res, 200, { ok: true });
@@ -1220,7 +1220,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const to = String(b.to || '').toLowerCase();
     const d = b.data;
-    const okTypes = ['offer', 'answer', 'ice', 'hangup', 'reject', 'busy', 'taken', 'media'];
+    const okTypes = ['offer', 'answer', 'ice', 'hangup', 'reject', 'busy', 'taken', 'media', 'watch'];
     if (!db.users[to] || !d || okTypes.indexOf(d.type) < 0) return fail(res, 400, 'Geçersiz sinyal.');
     if (JSON.stringify(d).length > 20000) return fail(res, 400, 'Sinyal çok büyük.');
 
