@@ -20,7 +20,9 @@ const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const UP_DIR = path.join(DATA_DIR, 'uploads');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_TTL = 60 * 24 * 3600 * 1000; // 60 gün
-const MAX_UPLOAD = 25 * 1024 * 1024;       // 25 MB
+const MAX_UPLOAD_MB = Math.max(1, parseInt(process.env.MAX_UPLOAD_MB, 10) || 102400); // dosya sınırı (MB), MAX_UPLOAD_MB ile değişir
+const MAX_UPLOAD = MAX_UPLOAD_MB * 1024 * 1024;
+const MAX_LABEL = MAX_UPLOAD_MB >= 1024 ? Math.round(MAX_UPLOAD_MB / 1024 * 10) / 10 + ' GB' : MAX_UPLOAD_MB + ' MB';
 const GIPHY_KEY = process.env.GIPHY_API_KEY || '';
 const CALL_TTL = 45 * 1000;
 
@@ -668,7 +670,7 @@ function receiveUpload(req, res, me, url) {
     if (!len) { fail(res, 411, 'Dosya boş.'); return resolve(); }
     if (len > MAX_UPLOAD) {
       res.setHeader('Connection', 'close');
-      fail(res, 413, 'Dosya çok büyük (en fazla 25 MB).');
+      fail(res, 413, 'Dosya çok büyük (en fazla ' + MAX_LABEL + ').');
       res.on('finish', () => req.destroy());
       return resolve();
     }
@@ -693,7 +695,7 @@ function receiveUpload(req, res, me, url) {
 
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_UPLOAD) { abort(413, 'Dosya çok büyük (en fazla 25 MB).'); req.destroy(); }
+      if (size > MAX_UPLOAD) { abort(413, 'Dosya çok büyük (en fazla ' + MAX_LABEL + ').'); req.destroy(); }
     });
     req.on('aborted', () => abort(400, 'Yükleme yarıda kesildi.'));
     req.on('error', () => abort(400, 'Yükleme hatası.'));
@@ -833,7 +835,7 @@ async function handleApi(req, res, url) {
 
   // ---- genel ayar (kimlik gerekmez)
   if (route === '/api/config' && method === 'GET') {
-    return json(res, 200, { iceServers: iceServers(), vapidKey: VAPID.pub, gifs: !!GIPHY_KEY });
+    return json(res, 200, { iceServers: iceServers(), vapidKey: VAPID.pub, gifs: !!GIPHY_KEY, maxUpload: MAX_UPLOAD });
   }
 
   // ---- profil / grup fotoğrafı (herkese açık, adrese göre)
@@ -1750,7 +1752,7 @@ if (require.main === module) {
   (async () => {
     if (BK_ON && BK_ID && Object.keys(db.users).length === 0) await restoreBackup();
     else if (BK_ON) { bkDirty = true; runBackup(); }
-  })().then(() => server.listen(PORT, () => {
+  })().then(() => { server.requestTimeout = 0; /* büyük dosya yüklemesi 5 dk'da kesilmesin */ return server.listen(PORT, () => {
     startKeepAlive();
     console.log('Sohbet çalışıyor: http://localhost:' + PORT);
     const nets = os.networkInterfaces();
@@ -1764,6 +1766,6 @@ if (require.main === module) {
       console.log('  VAPID_PUBLIC_KEY=' + VAPID.pub);
       console.log('  VAPID_PRIVATE_KEY=' + (db.vapid ? db.vapid.d : '(ortam değişkeninden)'));
     }
-  }));
+  }); });
 }
 module.exports = { server, db, VAPID, vapidAuth };

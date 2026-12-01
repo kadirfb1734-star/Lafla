@@ -1057,7 +1057,7 @@ function api(path, opts){
 
 function loadCfg(){
   if(cfg) return Promise.resolve(cfg);
-  return api('/api/config').then(function(r){ cfg = r; return cfg; })
+  return api('/api/config').then(function(r){ cfg = r; if(r.maxUpload) MAX_UP = r.maxUpload; return cfg; })
     .catch(function(){ cfg = {iceServers:[{urls:'stun:stun.l.google.com:19302'}], vapidKey:'', gifs:false}; return cfg; });
 }
 
@@ -2532,7 +2532,7 @@ function handleFiles(list){
   var caption = $('text').value.trim();
   if(caption){ $('text').value = ''; autoGrow(); updateSendIcon(); }
   files.forEach(function(f, i){
-    if(f.size > MAX_UP){ toast('"' + f.name + '" çok büyük (en fazla 25 MB).'); return; }
+    if(f.size > MAX_UP){ toast('"' + f.name + '" çok büyük (en fazla ' + Math.round(MAX_UP / 1048576) + ' MB).'); return; }
     prepareFile(f).then(function(p){
       queueUpload(current, p.file, i === 0 ? caption : '', p.meta);
     });
