@@ -590,6 +590,7 @@
 
   /* kamera çevirme düğmesi: kamera + dönen oklar, altında Ön/Arka etiketi */
   .cb{position:relative}
+  .cb.dis{opacity:.5}
   .fbadge{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:1px 7px;border-radius:9px;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:1.5;background:var(--acc);color:#fff;border:1.5px solid rgba(255,255,255,.85);white-space:nowrap;pointer-events:none}
 
   /* ---------- iOS 27 sıvı cam teması ---------- */
@@ -612,7 +613,7 @@
   html[data-skin="ios27"] .pbtn{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 22px var(--accglow,rgba(10,132,255,.3))}
   html[data-skin="ios27"] .tchip{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
   html[data-skin="ios27"] .auth-card{border-radius:38px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 30px 80px rgba(20,30,90,.28)}
-  html[data-skin="ios27"] #toast{border-radius:999px}
+  html[data-skin="ios27"] #toast{border-radius:22px;max-width:min(92vw,420px);line-height:1.4}
 </style>
 </head>
 <body>
@@ -899,6 +900,13 @@ function ic(name){
   return sp;
 }
 function isTouch(){ return !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches); }
+function canShareScreen(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
+function shareUnsupportedToast(){
+  var ua = navigator.userAgent || '';
+  if(/Android/i.test(ua)) toast('Android tarayıcıları (Chrome dahil) telefondan ekran paylaşmayı henüz desteklemiyor. Ekran paylaşmak için bilgisayarı ya da iOS 27 yüklü iPhone\'u kullan. Başkasının paylaştığı ekranı Android\'de izleyebilirsin.');
+  else if(/iPhone|iPad|iPod/i.test(ua)) toast('Bu iPhone ekran paylaşmayı desteklemiyor. iOS 27 ve üstündeki Safari gerekir: Ayarlar → Genel → Yazılım Güncelleme.');
+  else toast('Bu tarayıcı ekran paylaşmayı desteklemiyor. Chrome, Edge, Firefox ya da Safari\'nin güncel sürümünü kullan.');
+}
 
 /* küçük IndexedDB (service worker oturum anahtarını buradan okur) */
 function idbOpen(cb){
@@ -2916,7 +2924,7 @@ function renderCall(c){
       b.appendChild(fb);
     }
     if(c.camTrack && !c.screenTrack && c.caps && c.caps.torch) b.appendChild(cbtn(c.torchOn ? 'on' : '', 'flash', 'Flaş', toggleTorch));
-    if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) b.appendChild(cbtn(c.screenTrack ? 'on' : '', 'screen', 'Ekran paylaş', toggleScreen));
+    b.appendChild(cbtn((c.screenTrack ? 'on' : '') + (canShareScreen() ? '' : ' dis'), 'screen', canShareScreen() ? 'Ekran paylaş' : 'Ekran paylaş (bu tarayıcıda desteklenmiyor)', toggleScreen));
     b.appendChild(cbtn(c.showFx ? 'on' : '', 'sparkle', 'Efektler ve filtreler', function(){ c.showFx = !c.showFx; if(c.showFx) c.showSet = false; renderCall(c); }));
     b.appendChild(cbtn(c.showSet ? 'on' : '', 'sliders', 'Ses ayarları', function(){ c.showSet = !c.showSet; if(c.showSet) c.showFx = false; renderCall(c); }));
     b.appendChild(cbtn('', 'down', 'Küçült (mesaj yazabilirsin)', function(){ c.mini = true; c.showSet = false; renderCall(c); }));
@@ -3548,6 +3556,7 @@ function toggleScreen(){
   var c = call; if(!c) return;
   if(c.screenTrack){ stopScreen(c); return; }
   if(c.sharing) return;
+  if(!canShareScreen()){ shareUnsupportedToast(); return; }
   c.sharing = true;
   getDisplay().then(function(s){
     c.sharing = false;
@@ -4280,7 +4289,7 @@ function gToggleScreen(){
   var c = gc; if(!c) return;
   if(c.screenTrack){ gStopScreen(c); return; }
   if(c.sharing) return;
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){ toast('Bu tarayıcı ekran paylaşmayı desteklemiyor. Bilgisayardaki tarayıcıyı ya da masaüstü uygulamasını kullan.'); return; }
+  if(!canShareScreen()){ shareUnsupportedToast(); return; }
   c.sharing = true;
   getDisplay().then(function(s){
     c.sharing = false;
@@ -4511,7 +4520,7 @@ function gBar(c){
     gfb.appendChild(h('span', {class:'fbadge', text:c.facing === 'environment' ? 'Arka' : 'Ön'}));
     b.appendChild(gfb);
   }
-  if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) b.appendChild(gBtn(c.screenTrack ? 'on' : '', 'screen', c.screenTrack ? 'Paylaşımı durdur' : 'Ekranını paylaş', gToggleScreen));
+  b.appendChild(gBtn((c.screenTrack ? 'on' : '') + (canShareScreen() ? '' : ' dis'), 'screen', c.screenTrack ? 'Paylaşımı durdur' : (canShareScreen() ? 'Ekranını paylaş' : 'Ekranını paylaş (bu tarayıcıda desteklenmiyor)'), gToggleScreen));
   b.appendChild(gBtn('', 'sliders', 'Ayarlar', openGSettings));
   b.appendChild(gBtn('', 'down', 'Küçült', function(){ gMinimize(true); }));
   b.appendChild(gBtn('red', 'hangup', 'Aramadan ayrıl', function(){ gLeave(false); }));
