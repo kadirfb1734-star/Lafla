@@ -484,7 +484,7 @@ function openStream(req, res, url, session) {
     broadcastPresence(me);
   }
 
-  res.write('event: hello\ndata: {}\n\n');
+  res.write('event: hello\ndata: ' + JSON.stringify({ build: buildId() }) + '\n\n');
 
   // bekleyen mesajları "iletildi" yap
   const byFrom = new Map();
@@ -699,6 +699,11 @@ async function handleApi(req, res, url) {
     const user = db.users[username];
     if (!user || !verifyPassword(String(b.password || ''), user)) return fail(res, 401, 'Kullanıcı adı veya şifre hatalı.');
     return json(res, 200, { token: newSession(username) });
+  }
+
+  if (route === '/api/version' && method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    return json(res, 200, { build: buildId() });
   }
 
   // ---- genel ayar (kimlik gerekmez)
@@ -1285,6 +1290,16 @@ const MIME = {
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 };
+// index.html içeriğinin özeti: istemci "yeni sürüm var mı" diye bununla karşılaştırır
+let buildCache = { m: 0, id: '' };
+function buildId() {
+  try {
+    const f = path.join(PUBLIC_DIR, 'index.html');
+    const st = fs.statSync(f);
+    if (st.mtimeMs !== buildCache.m) buildCache = { m: st.mtimeMs, id: crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 12) };
+    return buildCache.id;
+  } catch (e) { return ''; }
+}
 function serveStatic(req, res, pathname) {
   let rel;
   try { rel = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); return res.end(); }
@@ -1293,6 +1308,10 @@ function serveStatic(req, res, pathname) {
   if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Bulunamadı'); }
+    if (rel === '/index.html') {
+      const id = buildId();
+      if (id) buf = Buffer.from(buf.toString('utf8').replace(/<head[^>]*>/i, (m) => m + '<meta name="build" content="' + id + '">'));
+    }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': 'no-cache',

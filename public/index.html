@@ -1533,7 +1533,8 @@ function connect(){
   if(es) es.close();
   var first = true;
   es = new EventSource('/api/stream?token=' + encodeURIComponent(token) + '&device=' + DEVICE);
-  es.addEventListener('hello', function(){
+  es.addEventListener('hello', function(ev){
+    try{ var hd = JSON.parse(ev.data); if(hd && hd.build) checkUpdate(hd.build); }catch(e){}
     if(!first) refreshAll();
     first = false;
     if(document.hidden) reportVis();
@@ -1645,10 +1646,18 @@ function onGRead(p){
   renderList(); if(current === key) renderMessages();
 }
 var typingWho = {};
+var lastSync = 0;
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden || !token || !me) return;
+  if(Date.now() - lastSync < 15000) return;
+  lastSync = Date.now();
+  refreshAll();   // arka plandayken kaçan profil resmi / isim / durum değişikliklerini al
+});
 function onProfile(p){
   AV[p.user] = p.av || 0; NAMES[p.user] = p.name;
   if(p.user === me.username){ me.name = p.name; me.av = p.av; renderMe(); }
   var c = chats.get(p.user); if(c){ c.name = p.name; c.av = p.av; }
+  if(call && call.peer === p.user){ call._avFor = null; renderCall(call); }
   for(var gid in GROUPS){ GROUPS[gid].members.forEach(function(m){ if(m.u === p.user){ m.name = p.name; m.av = p.av; } }); }
   renderList();
   if(current){ updateHeader(); renderMessages(); }
@@ -3002,7 +3011,24 @@ function updateNow(){
   }catch(e){}
   setTimeout(function(){ location.reload(); }, 1500);
 }
-function checkUpdate(){
+var BUILD = '';
+try{ var bm = document.querySelector('meta[name="build"]'); if(bm) BUILD = bm.content || ''; }catch(e){}
+function showUpd(){
+  if(upd.newer && upd.last !== upd.dismissed && !call && !gc && !incoming && !document.hidden) updBar().classList.remove('hidden');
+}
+function onBuild(id){
+  if(!id || id === BUILD) return;
+  upd.newer = true; upd.last = id; showUpd();
+}
+function checkUpdate(known){
+  if(BUILD){
+    // sunucu sürüm numarası verir: sayfa yüklendiğindeki ile şimdiki karşılaştırılır
+    if(typeof known === 'string' && known){ onBuild(known); return; }
+    if(upd.busy || document.hidden || !navigator.onLine){ showUpd(); return; }
+    upd.busy = true;
+    fetch('/api/version', {cache:'no-store', credentials:'omit'}).then(function(r){ return r.json(); }).then(function(j){ upd.busy = false; onBuild(j && j.build); }).catch(function(){ upd.busy = false; });
+    return;
+  }
   if(upd.busy || document.hidden || !navigator.onLine) return;
   upd.busy = true;
   fetchBuild().then(function(hs){
@@ -3014,7 +3040,7 @@ function checkUpdate(){
   }).catch(function(){ upd.busy = false; });
 }
 checkUpdate();
-setInterval(checkUpdate, 5 * 60 * 1000);
+setInterval(checkUpdate, 2 * 60 * 1000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('online', checkUpdate);
 
