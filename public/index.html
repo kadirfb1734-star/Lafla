@@ -1549,6 +1549,7 @@ function connect(){
   es.addEventListener('status', function(ev){ onStatus(JSON.parse(ev.data)); });
   es.addEventListener('presence', function(ev){ onPresence(JSON.parse(ev.data)); });
   es.addEventListener('mystatus', function(ev){ var d = JSON.parse(ev.data); me.mode = d.mode; me.text = d.text; renderMe(); });
+  es.addEventListener('friend', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.user); if(p.friend && !c) c = ensureChat(p.user); if(c) c.friend = !!p.friend; renderList(); if(current === p.user) updateHeader(); });
   es.addEventListener('typing', function(ev){ onTyping(JSON.parse(ev.data)); });
   es.addEventListener('readsync', function(ev){ onReadSync(JSON.parse(ev.data)); });
   es.addEventListener('signal', function(ev){ onSignal(JSON.parse(ev.data)); });
@@ -1818,7 +1819,7 @@ function renderList(){
   clear(box);
   var q = $('search').value.trim().toLowerCase();
   var items = Array.from(chats.values()).filter(function(c){
-    if(!c.last && c.user !== current) return false;
+    if(!c.last && c.user !== current && !c.friend) return false;
     if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0 || (NICKS[c.user] || '').toLowerCase().indexOf(q) >= 0) return true;
     if(isG(c.user) && c.group) return c.group.members.some(function(m){ return m.name.toLowerCase().indexOf(q) >= 0 || m.u.indexOf(q) >= 0; });
     return false;
@@ -1837,12 +1838,14 @@ function renderList(){
       }
       pv.appendChild(document.createTextNode(previewText(c.last).replace(/\n/g, ' ')));
     }
+    if(!isTyping && !c.last && !isG(c.user)) pv.textContent = '@' + c.user + ' · arkadaş';
     var row2 = h('div', {class:'row2'}, pv, c.unread ? h('span', {class:'badge'}, String(c.unread > 99 ? '99+' : c.unread)) : null);
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
       avatar(shown(c.user, c.name), c.user, c.online, c.mode),
       h('div', {class:'mid'},
         h('div', {class:'row1'}, h('div', {class:'nm', text:shown(c.user, c.name)}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
         row2));
+    if(!isG(c.user)) attachCtx(el, function(){ return userMenuItems(c.user, c.name); });
     box.appendChild(el);
   });
 
@@ -1859,6 +1862,7 @@ function renderList(){
         openChat(u.username);
       }}, avatar(u.name, u.username, u.online, u.mode),
          h('div', {class:'mid'}, h('div', {class:'nm', text:u.name}), h('div', {class:'pv', text:'@' + u.username}))));
+      attachCtx(box.lastChild, function(){ return userMenuItems(u.username, u.name); });
     });
   }
 
@@ -1936,6 +1940,11 @@ function openContactInfo(user){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Kişi bilgisi'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
     box.appendChild(h('div', {class:'acct cur'}, avatar(shown(user, real), user, c.online),
       h('div', {class:'grow'}, h('b', null, real), h('small', null, '@' + user))));
+    var fb = h('button', {type:'button', class:'pbtn', style:'margin-bottom:14px'});
+    function paintFriend(){ var f = !!(chats.get(user) && chats.get(user).friend); clear(fb); fb.appendChild(ic(f ? 'x' : 'userplus')); fb.appendChild(document.createTextNode(f ? 'Arkadaşlıktan çıkar' : 'Arkadaş ekle')); fb.style.background = f ? 'var(--panel2)' : ''; fb.style.color = f ? 'var(--text)' : ''; }
+    paintFriend();
+    fb.onclick = function(){ var f = !!(chats.get(user) && chats.get(user).friend); setFriend(user, !f).then(paintFriend); };
+    box.appendChild(fb);
     box.appendChild(h('h4', null, 'Bu kişiye verdiğin isim'));
     var inp = h('input', {type:'text', maxlength:'30', placeholder:real, value:NICKS[user] || '', style:'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px'});
     box.appendChild(inp);
@@ -1957,6 +1966,7 @@ function openContactInfo(user){
 }
 function hdrClick(){ if(!current) return; if(isG(current)) openGroupInfo(current.slice(2)); else openContactInfo(current); }
 $('hName').parentNode.addEventListener('click', hdrClick);
+['hName', 'hAv'].forEach(function(id){ var el = $(id); if(el) attachCtx(id === 'hName' ? el.parentNode : el, function(){ return (current && !isG(current)) ? userMenuItems(current, (chats.get(current) || {}).name) : null; }); });
 $('hAv').addEventListener('click', hdrClick);
 function updateHeader(){
   if(!current) return;
@@ -2025,6 +2035,50 @@ function copyText(txt){
   try{ document.execCommand('copy'); toast('Kopyalandı.'); }catch(e){}
   ta.remove();
 }
+/* ---- genel bağlam menüsü (sağ tık / basılı tutma) + arkadaş ekle ---- */
+function showCtxMenu(items, x, y){
+  hideMsgMenu(); menuAt = Date.now();
+  var box = h('div', {id:'msgMenu', class:'msgmenu'});
+  items.forEach(function(it){
+    box.appendChild(h('button', {type:'button', class:it.cls || '', onclick:function(){ hideMsgMenu(); it.fn(); }}, ic(it.icon), h('span', null, it.label)));
+  });
+  document.body.appendChild(box);
+  var w = box.offsetWidth, hh = box.offsetHeight;
+  box.style.left = Math.min(Math.max(8, x), window.innerWidth - w - 8) + 'px';
+  box.style.top = (y + hh > window.innerHeight - 8 ? Math.max(8, y - hh) : y) + 'px';
+}
+function attachCtx(el, getItems){
+  function open(x, y){ var it = getItems(); if(it && it.length) showCtxMenu(it, x, y); return !!(it && it.length); }
+  el.addEventListener('contextmenu', function(e){ if(open(e.clientX, e.clientY)) e.preventDefault(); });
+  var tm = null, sx = 0, sy = 0, fired = false;
+  el.addEventListener('touchstart', function(e){
+    fired = false; var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+    clearTimeout(tm);
+    tm = setTimeout(function(){ if(open(sx, sy)){ fired = true; if(navigator.vibrate) try{ navigator.vibrate(15); }catch(x){} } }, 450);
+  }, {passive:true});
+  el.addEventListener('touchmove', function(e){ var t = e.touches[0]; if(Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) clearTimeout(tm); }, {passive:true});
+  ['touchend', 'touchcancel'].forEach(function(ev){ el.addEventListener(ev, function(){ clearTimeout(tm); }, {passive:true}); });
+  el.addEventListener('click', function(e){ if(fired){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+}
+function isFriend(user){ var c = chats.get(user); return !!(c && c.friend); }
+function setFriend(user, add){
+  return api('/api/friend', {body:{user:user, add:!!add}}).then(function(){
+    var c = chats.get(user);
+    if(add){ if(!c) c = ensureChat(user); c.friend = true; }
+    else if(c){ c.friend = false; }
+    renderList();
+    toast(add ? 'Arkadaş eklendi.' : 'Arkadaşlıktan çıkarıldı.');
+  }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+function userMenuItems(user, name){
+  if(!user || user === me.username) return null;
+  var f = isFriend(user);
+  var items = [];
+  items.push({icon:'users', label:'Profil / kullanıcı bilgisi', fn:function(){ ensureChat(user, name); openContactInfo(user); }});
+  items.push(f ? {icon:'x', label:'Arkadaşlıktan çıkar', cls:'danger', fn:function(){ setFriend(user, false); }} : {icon:'userplus', label:'Arkadaş ekle', fn:function(){ setFriend(user, true); }});
+  return items;
+}
+
 function hideMsgMenu(){ var m = $('msgMenu'); if(m) m.remove(); }
 function showMsgMenu(m, x, y){
   hideMsgMenu(); menuAt = Date.now();
@@ -3046,7 +3100,8 @@ function checkUpdate(known){
   }).catch(function(){ upd.busy = false; });
 }
 checkUpdate();
-setInterval(checkUpdate, 2 * 60 * 1000);
+setInterval(checkUpdate, 45 * 1000);
+window.addEventListener('pageshow', function(){ checkUpdate(); });
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('online', checkUpdate);
 

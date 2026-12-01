@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -38,6 +38,7 @@ function applyRaw(raw) {
   db.groups = raw.groups || {};
   db.gmsgs = raw.gmsgs || [];
   db.nicks = raw.nicks || {};
+  db.friends = raw.friends || {};
 }
 try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
 
@@ -73,6 +74,7 @@ function link(a, b) {
   contactIdx.get(b).add(a);
 }
 db.messages.forEach((m) => link(m.from, m.to));
+Object.keys(db.friends).forEach((a) => (db.friends[a] || []).forEach((b) => link(a, b)));
 
 function purgeSessions() {
   const now = Date.now();
@@ -174,6 +176,31 @@ const conns = new Map();          // kullanıcı -> Set<{res, device, visible}>
 const announced = new Set();
 const offlineTimers = new Map();
 
+const hideTimers = new Map();
+const HIDE_GRACE_MS = 0;   // uygulamadan çıkınca anında çevrimdışı
+// aktif = sayfa görünür ya da arama sürüyor (arama sırasında arka plana geçse de çevrimdışı olma)
+function isActive(u) {
+  // arka planda çalışan uygulama da çevrimiçi sayılır; yalnızca bağlantı kopunca çevrimdışı olunur
+  return isOnline(u);
+}
+// bağlantı açık olsa bile uygulama arka plandaysa/çıkıldıysa çevrimdışı say, dönünce çevrimiçi yap
+function syncActive(u) {
+  if (!isOnline(u)) return;
+  if (isActive(u)) {
+    clearTimeout(hideTimers.get(u)); hideTimers.delete(u);
+    if (!announced.has(u)) { announced.add(u); broadcastPresence(u); }
+  } else if (!hideTimers.has(u)) {
+    hideTimers.set(u, setTimeout(() => {
+      hideTimers.delete(u);
+      if (isOnline(u) && !isActive(u) && announced.has(u)) {
+        announced.delete(u);
+        if (db.users[u]) db.users[u].lastSeen = Date.now();
+        save();
+        broadcastPresence(u);
+      }
+    }, HIDE_GRACE_MS));
+  }
+}
 function isOnline(u) { const s = conns.get(u); return !!s && s.size > 0; }
 function hasVisible(u) {
   const s = conns.get(u);
@@ -356,10 +383,13 @@ function chatsFor(u) {
     c.last = m;
     if (m.to === u && m.status !== 'read' && !m.deleted) c.unread++;
   }
+  const fr = new Set(db.friends[u] || []);
+  fr.forEach((f) => { if (!map.has(f) && db.users[f]) map.set(f, { user: f, last: null, unread: 0 }); });
   return [...map.values()].map((c) => {
     const usr = db.users[c.user];
     const p = presence(c.user);
     return {
+      friend: fr.has(c.user),
       user: c.user,
       name: usr ? usr.name : c.user,
       online: p.online,
@@ -472,7 +502,7 @@ function openStream(req, res, url, session) {
   res.write('retry: 3000\n\n');
 
   const me = session.user;
-  const conn = { res, device: String(url.searchParams.get('device') || '').slice(0, 20), visible: true };
+  const conn = { res, device: String(url.searchParams.get('device') || '').slice(0, 20), visible: true, busy: false };
   let set = conns.get(me);
   if (!set) { set = new Set(); conns.set(me, set); }
   set.add(conn);
@@ -483,8 +513,9 @@ function openStream(req, res, url, session) {
     announced.add(me);
     broadcastPresence(me);
   }
+  syncActive(me);
 
-  res.write('event: hello\ndata: {}\n\n');
+  res.write('event: hello\ndata: ' + JSON.stringify({ build: buildId() }) + '\n\n');
 
   // bekleyen mesajları "iletildi" yap
   const byFrom = new Map();
@@ -511,7 +542,9 @@ function openStream(req, res, url, session) {
   req.on('close', () => {
     clearInterval(ping);
     set.delete(conn);
+    if (set.size > 0) syncActive(me);
     if (set.size === 0) {
+      clearTimeout(hideTimers.get(me)); hideTimers.delete(me);
       clearTimeout(offlineTimers.get(me));
       offlineTimers.set(me, setTimeout(() => {
         offlineTimers.delete(me);
@@ -521,7 +554,7 @@ function openStream(req, res, url, session) {
           save();
           broadcastPresence(me);
         }
-      }, 5000));
+      }, 0));
     }
   });
 }
@@ -701,6 +734,11 @@ async function handleApi(req, res, url) {
     return json(res, 200, { token: newSession(username) });
   }
 
+  if (route === '/api/version' && method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    return json(res, 200, { build: buildId() });
+  }
+
   // ---- genel ayar (kimlik gerekmez)
   if (route === '/api/config' && method === 'GET') {
     return json(res, 200, { iceServers: iceServers(), vapidKey: VAPID.pub, gifs: !!GIPHY_KEY });
@@ -749,6 +787,20 @@ async function handleApi(req, res, url) {
     save();
     pushTo(me, 'nick', { user: target, nick: nick || '' });
     return json(res, 200, { ok: true, nick: nick || '' });
+  }
+
+  // arkadaş ekle / çıkar
+  if (route === '/api/friend' && method === 'POST') {
+    if (limited('fr|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const target = String(b.user || '').toLowerCase();
+    if (!db.users[target] || target === me) return fail(res, 400, 'Geçersiz kişi.');
+    const list = new Set(db.friends[me] || []);
+    if (b.add) { list.add(target); link(me, target); } else list.delete(target);
+    if (list.size) db.friends[me] = [...list]; else delete db.friends[me];
+    save();
+    pushTo(me, 'friend', { user: target, friend: !!b.add });
+    return json(res, 200, { ok: true, friend: !!b.add });
   }
 
   if (route === '/api/user' && method === 'GET') {
@@ -892,7 +944,7 @@ async function handleApi(req, res, url) {
     const u = db.users[me];
     if (pm === 'online') delete u.pm; else u.pm = pm;
     if (stx) u.stx = stx; else delete u.stx;
-    if (pm !== 'off' && isOnline(me)) announced.add(me);
+    if (pm !== 'off' && isActive(me)) announced.add(me);
     save();
     broadcastPresence(me);
     pushTo(me, 'mystatus', { mode: pm, text: stx });
@@ -1192,7 +1244,11 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const dev = String(b.device || '').slice(0, 20);
     const set = conns.get(me);
-    if (set) for (const c of set) if (c.device === dev) c.visible = !!b.visible;
+    if (set) for (const c of [...set]) if (c.device === dev) {
+      c.visible = !!b.visible; c.busy = !!b.busy;
+      if (b.bye) { try { c.res.end(); } catch (e) { /* */ } }   // uygulama kapandı: bağlantıyı hemen düşür → anında çevrimdışı
+    }
+    syncActive(me);
     return json(res, 200, { ok: true });
   }
 
@@ -1285,6 +1341,16 @@ const MIME = {
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 };
+// index.html içeriğinin özeti: istemci "yeni sürüm var mı" diye bununla karşılaştırır
+let buildCache = { m: 0, id: '' };
+function buildId() {
+  try {
+    const f = path.join(PUBLIC_DIR, 'index.html');
+    const st = fs.statSync(f);
+    if (st.mtimeMs !== buildCache.m) buildCache = { m: st.mtimeMs, id: crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 12) };
+    return buildCache.id;
+  } catch (e) { return ''; }
+}
 function serveStatic(req, res, pathname) {
   let rel;
   try { rel = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); return res.end(); }
@@ -1293,6 +1359,10 @@ function serveStatic(req, res, pathname) {
   if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Bulunamadı'); }
+    if (rel === '/index.html') {
+      const id = buildId();
+      if (id) buf = Buffer.from(buf.toString('utf8').replace(/<head[^>]*>/i, (m) => m + '<meta name="build" content="' + id + '">'));
+    }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
@@ -1323,6 +1393,16 @@ function scheduleBackup() {
   if (bkTimer) return;
   bkTimer = setTimeout(() => { bkTimer = null; runBackup(); }, 30000); // en sık 30 sn'de bir
 }
+// profil / grup fotoğrafları da yedeğe girer (disk silinince kaybolmasın)
+const AV_KEY_RE = /^(g_[a-f0-9]{10}|[a-z0-9_]{3,20})$/;
+function avatarBundle() {
+  const out = {};
+  const add = (key) => { try { out[key] = fs.readFileSync(avPath(key)).toString('base64'); } catch (e) { /* dosya yok */ } };
+  for (const u of Object.keys(db.users)) if (db.users[u].av) add(u);
+  for (const g of Object.values(db.groups)) if (g.av) add('g_' + g.id);
+  return JSON.stringify(out);
+}
+let bkAvHash = '';
 async function runBackup() {
   if (!BK_ON || bkBusy || !bkDirty) return;
   bkBusy = true; bkDirty = false;
@@ -1331,6 +1411,12 @@ async function runBackup() {
     const h = crypto.createHash('sha1').update(content).digest('hex');
     if (h === bkLastHash) return;
     const files = { 'sohbet-data.json': { content } };
+    let avContent = '', avHash = '';
+    try {
+      avContent = avatarBundle();
+      avHash = crypto.createHash('sha1').update(avContent).digest('hex');
+      if (avHash !== bkAvHash) files['sohbet-avatars.json'] = { content: avContent };
+    } catch (e) { console.error('Fotoğraf yedeği hazırlanamadı:', e.message); }
     let r;
     if (BK_ID) r = await fetch(BK_API + '/gists/' + BK_ID, { method: 'PATCH', headers: BK_HEAD, body: JSON.stringify({ files }) });
     else r = await fetch(BK_API + '/gists', { method: 'POST', headers: BK_HEAD, body: JSON.stringify({ description: 'sohbet yedek', public: false, files }) });
@@ -1338,6 +1424,7 @@ async function runBackup() {
     const j = await r.json();
     if (!BK_ID) { BK_ID = j.id; console.log('Yedek Gist oluşturuldu. Ortam değişkeni olarak ekle: BACKUP_GIST_ID=' + BK_ID); }
     bkLastHash = h;
+    if (files['sohbet-avatars.json']) bkAvHash = avHash;
   } catch (e) {
     bkDirty = true; console.error('Yedek hatası:', e.message);
   } finally { bkBusy = false; }
@@ -1353,6 +1440,23 @@ async function restoreBackup() {
     let text = f.content;
     if (f.truncated || !text) { const rr = await fetch(f.raw_url, { headers: { Authorization: 'Bearer ' + BK_TOKEN } }); text = await rr.text(); }
     applyRaw(JSON.parse(text));
+    try {
+      const af = j.files['sohbet-avatars.json'];
+      if (af) {
+        let at = af.content;
+        if (af.truncated || !at) { const ra = await fetch(af.raw_url, { headers: { Authorization: 'Bearer ' + BK_TOKEN } }); at = await ra.text(); }
+        const bundle = JSON.parse(at);
+        fs.mkdirSync(UP_DIR, { recursive: true });
+        let n = 0;
+        for (const key of Object.keys(bundle)) {
+          if (!AV_KEY_RE.test(key)) continue;
+          const buf = Buffer.from(String(bundle[key]), 'base64');
+          if (buf.length < 100 || buf.length > 400 * 1024 || !AV_MAGIC(buf)) continue;
+          if (!fs.existsSync(avPath(key))) { fs.writeFileSync(avPath(key), buf); n++; }
+        }
+        console.log('Yedekten ' + n + ' profil fotoğrafı geri yüklendi.');
+      }
+    } catch (e) { console.error('Fotoğraf geri yükleme hatası:', e.message); }
     contactIdx.clear();
     db.messages.forEach((m) => link(m.from, m.to));
     saveNow();
