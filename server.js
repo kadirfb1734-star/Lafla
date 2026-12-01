@@ -1342,6 +1342,16 @@ function scheduleBackup() {
   if (bkTimer) return;
   bkTimer = setTimeout(() => { bkTimer = null; runBackup(); }, 30000); // en sık 30 sn'de bir
 }
+// profil / grup fotoğrafları da yedeğe girer (disk silinince kaybolmasın)
+const AV_KEY_RE = /^(g_[a-f0-9]{10}|[a-z0-9_]{3,20})$/;
+function avatarBundle() {
+  const out = {};
+  const add = (key) => { try { out[key] = fs.readFileSync(avPath(key)).toString('base64'); } catch (e) { /* dosya yok */ } };
+  for (const u of Object.keys(db.users)) if (db.users[u].av) add(u);
+  for (const g of Object.values(db.groups)) if (g.av) add('g_' + g.id);
+  return JSON.stringify(out);
+}
+let bkAvHash = '';
 async function runBackup() {
   if (!BK_ON || bkBusy || !bkDirty) return;
   bkBusy = true; bkDirty = false;
@@ -1350,6 +1360,12 @@ async function runBackup() {
     const h = crypto.createHash('sha1').update(content).digest('hex');
     if (h === bkLastHash) return;
     const files = { 'sohbet-data.json': { content } };
+    let avContent = '', avHash = '';
+    try {
+      avContent = avatarBundle();
+      avHash = crypto.createHash('sha1').update(avContent).digest('hex');
+      if (avHash !== bkAvHash) files['sohbet-avatars.json'] = { content: avContent };
+    } catch (e) { console.error('Fotoğraf yedeği hazırlanamadı:', e.message); }
     let r;
     if (BK_ID) r = await fetch(BK_API + '/gists/' + BK_ID, { method: 'PATCH', headers: BK_HEAD, body: JSON.stringify({ files }) });
     else r = await fetch(BK_API + '/gists', { method: 'POST', headers: BK_HEAD, body: JSON.stringify({ description: 'sohbet yedek', public: false, files }) });
@@ -1357,6 +1373,7 @@ async function runBackup() {
     const j = await r.json();
     if (!BK_ID) { BK_ID = j.id; console.log('Yedek Gist oluşturuldu. Ortam değişkeni olarak ekle: BACKUP_GIST_ID=' + BK_ID); }
     bkLastHash = h;
+    if (files['sohbet-avatars.json']) bkAvHash = avHash;
   } catch (e) {
     bkDirty = true; console.error('Yedek hatası:', e.message);
   } finally { bkBusy = false; }
@@ -1372,6 +1389,23 @@ async function restoreBackup() {
     let text = f.content;
     if (f.truncated || !text) { const rr = await fetch(f.raw_url, { headers: { Authorization: 'Bearer ' + BK_TOKEN } }); text = await rr.text(); }
     applyRaw(JSON.parse(text));
+    try {
+      const af = j.files['sohbet-avatars.json'];
+      if (af) {
+        let at = af.content;
+        if (af.truncated || !at) { const ra = await fetch(af.raw_url, { headers: { Authorization: 'Bearer ' + BK_TOKEN } }); at = await ra.text(); }
+        const bundle = JSON.parse(at);
+        fs.mkdirSync(UP_DIR, { recursive: true });
+        let n = 0;
+        for (const key of Object.keys(bundle)) {
+          if (!AV_KEY_RE.test(key)) continue;
+          const buf = Buffer.from(String(bundle[key]), 'base64');
+          if (buf.length < 100 || buf.length > 400 * 1024 || !AV_MAGIC(buf)) continue;
+          if (!fs.existsSync(avPath(key))) { fs.writeFileSync(avPath(key), buf); n++; }
+        }
+        console.log('Yedekten ' + n + ' profil fotoğrafı geri yüklendi.');
+      }
+    } catch (e) { console.error('Fotoğraf geri yükleme hatası:', e.message); }
     contactIdx.clear();
     db.messages.forEach((m) => link(m.from, m.to));
     saveNow();

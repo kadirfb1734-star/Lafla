@@ -143,3 +143,34 @@ Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını se
   Seçimler tarayıcıda saklanır, her cihazda ayrı ayarlanır.
 - **Sesler:** 18 mesaj sesi, 15 arama zil sesi (Ayarlar → Sesler). Dokununca önizlemesi çalar.
 - **Kamera çevirme:** Düğme artık dönen oklu kamera simgesi, altında hangi kameranın açık olduğunu gösteren **Ön / Arka** etiketi var; çevirince ekranda "Ön kamera / Arka kamera" yazar.
+
+## Yeni: Ekran paylaşımını izleme kontrolleri ve GPU önceliği
+- Biri ekran paylaşınca (birebir aramada) sağ üstte **Tam ekran**, **Küçült**, **İzlemeden ayrıl** düğmeleri çıkar. Videoya çift tıklayınca da tam ekran olur (Esc ile çıkılır).
+- **İzlemeden ayrıl:** Görüntü kapanır, ses susar ve paylaşan tarafa haber gider; paylaşan kişinin bilgisayarı sana görüntü kodlayıp göndermeyi durdurur (işlemci/ekran kartı ve internet boşa gitmez). **İzle** ile geri dönersin. Paylaşan kişi "karşı taraf izlemiyor" yazısını görür.
+- Grup aramasında paylaşılan ekranın kutusunda da aynı düğmeler vardır (göz simgesi = izlemeden ayrıl, "İzle" = geri dön).
+- **GPU öncelikli** (Arama ayarları → paylaşım): Video kodlayıcı seçiminde hem kodlamada hem çözmede ekran kartı desteği olan codec (genelde H.264) öne alınır. Paylaşırken ve izlerken ekranda "GPU" ya da "CPU" yazar; CPU yazıyorsa tarayıcıda "Kullanılabilir olduğunda donanım hızlandırmayı kullan" (Chrome: Ayarlar → Sistem) açık olmalı ve ekran kartı sürücüsü güncel olmalı.
+- Sunucuya yeni sinyal türü (`watch`) eklendi: `server.js` de güncellenmeli.
+
+## Telefonda ekran paylaşma (iPhone / Android)
+- **iPhone:** iOS 27 ve üstündeki Safari ekran paylaşmayı destekler (iOS 26 ve öncesinde yoktur).
+- **Android:** Chrome dahil hiçbir Android tarayıcısı telefondan ekran paylaşmayı (getDisplayMedia) desteklemez; bu uygulamadan bağımsız bir tarayıcı sınırıdır. Android'de başkasının paylaştığı ekranı izlemek ve kamerayı paylaşmak çalışır.
+- Ekran paylaş düğmesi artık desteklenmeyen tarayıcılarda gizlenmez; soluk görünür ve dokununca nedenini ve ne yapılacağını söyler.
+
+## Ses ayarları (arama içinde)
+- **Mikrofon yükseltme** (100–400%): sesin karşıya az gitmesi durumunda. iPhone'da varsayılan 200%.
+- **Karşı tarafın sesi** (0–300%): WebAudio kazancı, iPhone'da da çalışır.
+- **Hoparlör / ahize**: iOS 16.4+ `navigator.audioSession` ile.
+- **Kulağa dayayınca ekranı karart**: web'de yakınlık sensörü olmadığı için ön kamera ışığıyla algılanır. Ekrana 3 kez hızlı dokunarak geçici açılır.
+
+## Performans ve güncelleme
+- **Performans modu** (Ayarlar > Görünüm): Otomatik / Açık / Kapalı. Android ve zayıf cihazlarda otomatik açılır; bulanıklık, hareketli arka plan ve gölgeleri kapatır.
+- **Yeni sürüm bildirimi**: `index.html` değişince üstte "Şimdi güncelle / Daha sonra" çıkar. "Daha sonra" o sürüm için tekrar sormaz; görüşme sırasında çıkmaz. "Şimdi güncelle" onaydan sonra "Güncelleme uygulanıyor" ekranıyla uygulamayı yeniden başlatır.
+
+## Durum
+Ayarlar > Durumum: Çevrimiçi / Rahatsız etme / Çevrimdışı görün + serbest metin (örn. "zirve"). Karşı taraf sohbet başlığında ve avatar noktasında görür (rahatsız etme = kırmızı nokta). Rahatsız etmede mesaj sesi ve push bildirimi susar. Sunucu tarafı: `POST /api/status`.
+
+## Sürüm kontrolü
+Sunucu `index.html`'e `<meta name="build">` ekler ve `/api/version` ile güncel sürümü söyler. Sunucu yeniden başladığında canlı bağlantı (SSE) `hello` ile sürümü gönderir, açık sayfalar hemen "Yeni sürüm hazır" bildirimi gösterir. Bunun için `server.js` de güncellenmeli.
+
+## Yedek
+Gist yedeği artık profil ve grup fotoğraflarını da içerir (`sohbet-avatars.json`). Sunucu boş diskle açılınca hesaplarla birlikte fotoğraflar da geri yüklenir. Mesajlarla gönderilen medya dosyaları yedeğe dahil değildir.
