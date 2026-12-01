@@ -666,6 +666,16 @@
   html[data-skin="ios27"] .tchip{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
   html[data-skin="ios27"] .auth-card{border-radius:38px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 30px 80px rgba(20,30,90,.28)}
   html[data-skin="ios27"] #toast{border-radius:22px;max-width:min(92vw,420px);line-height:1.4}
+  /* ---- dil seçici + davet kartı */
+  .langrow{display:flex;justify-content:flex-end;margin:-6px 0 8px}
+  .langsel{font:inherit;font-size:13px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;max-width:100%;cursor:pointer}
+  .invite{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:340px}
+  .invite b{color:var(--text);font-size:15px}
+  .invite small{font-size:13px;color:var(--muted)}
+  .invite code{font-size:12.5px;padding:6px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text);word-break:break-all;direction:ltr}
+  .invite .pbtn{margin-top:4px;padding:9px 18px;border-radius:12px;background:var(--acc);color:#fff;font-weight:600}
+  html[dir="rtl"] .gdel{left:4px;right:auto}
+  .gmore{grid-column:1/-1;padding:10px;border-radius:12px;background:var(--panel2);color:var(--acc);font-weight:600;margin:4px 0}
 </style>
 </head>
 <body>
@@ -673,6 +683,7 @@
 <!-- ======== GİRİŞ / KAYIT ======== -->
 <div id="auth" class="hidden">
   <form class="auth-card" id="authForm" autocomplete="on">
+    <div class="langrow" id="authLang" data-notr="1"></div>
     <div class="logo" id="logoBox"></div>
     <h1>Sohbet</h1>
     <p class="sub">Arkadaşlarınla yaz, sesli ya da görüntülü konuş.</p>
@@ -720,6 +731,12 @@
       <div class="big">💬</div>
       <h2>Sohbet</h2>
       <p>Soldan bir sohbet seç ya da kullanıcı adıyla yeni kişi bul.</p>
+      <div class="invite">
+        <b>Hoş geldin!</b>
+        <small>Arkadaşların bu bağlantıyla girip hemen yazışabilir.</small>
+        <code id="shareUrl" data-notr="1"></code>
+        <button type="button" id="shareApp" class="pbtn">Bağlantıyı paylaş</button>
+      </div>
     </div>
 
     <div id="chatView" class="hidden">
@@ -811,6 +828,8 @@
 <div id="sheet" class="hidden"><div class="sheetbg" id="sheetBg"></div><div class="sheetbox" id="sheetBox"></div></div>
 <div id="toast"></div>
 
+<script src="/i18n-data.js"></script>
+<script src="/i18n.js"></script>
 <script>
 (function(){
 'use strict';
@@ -855,7 +874,7 @@ function dmy(ts){ var d = new Date(ts); return pad(d.getDate()) + '.' + pad(d.ge
 function dayLabel(ts){
   if(isToday(ts)) return 'Bugün';
   if(isYesterday(ts)) return 'Dün';
-  return new Date(ts).toLocaleDateString('tr-TR', {day:'numeric', month:'long', year:'numeric'});
+  return new Date(ts).toLocaleDateString((window.I18N ? I18N.locale() : 'tr-TR'), {day:'numeric', month:'long', year:'numeric'});
 }
 function listTime(ts){ return isToday(ts) ? hm(ts) : isYesterday(ts) ? 'Dün' : dmy(ts); }
 function presenceText(c){
@@ -1162,7 +1181,7 @@ function enterApp(){
     idbPut('token', token);
     connect();
     loadCfg().then(function(c){
-      $('pickGif').classList.toggle('hidden', !c.gifs);
+      $('pickGif').classList.remove('hidden');
       setupPush();
       var q = /[?&]open=([^&]+)/.exec(location.search);
       if(q){ openChat(decodeURIComponent(q[1])); try{ history.replaceState(null, '', '/'); }catch(e){} }
@@ -1208,10 +1227,12 @@ function openSettings(){
 
     openProfileSection(box);
     statusSection(box);
+    var langSec = h('section', null, h('h4', {'data-notr':'1'}, '🌐 Dil / Language / اللغة / 语言'), I18N.picker());
+    box.appendChild(langSec);
     var sec = h('section', null, h('h4', null, 'Hesaplar'));
     sec.appendChild(h('div', {class:'acct cur'}, avatar(me.name, me.username, false),
       h('div', {class:'grow'}, h('b', null, me.name), h('small', null, '@' + me.username + ' · şu an bu hesaptasın')),
-      h('span', {class:'tag'}, 'Açık')));
+      h('span', {class:'tag'}, 'Aktif')));
     getAccts().filter(function(a){ return a.u !== me.username; }).forEach(function(a){
       sec.appendChild(h('div', {class:'acct'}, avatar(a.n, a.u, false),
         h('div', {class:'grow click', onclick:function(){ closeSheet(); switchTo(a); }}, h('b', null, a.n), h('small', null, '@' + a.u + ' · bu hesaba geç')),
@@ -2678,11 +2699,11 @@ function renderGifTabs(){
   var tabs = $('gifTabs'); clear(tabs);
   var list = [{k:'son', i:'🕒', n:'Son'}, {k:'mine', i:'⭐', n:'Benim'}];
   (gifPacks || []).forEach(function(p){ list.push({k:'p:' + p.id, i:p.icon, n:p.name}); });
-  if(cfg && cfg.gifs) list.push({k:'search', i:'🔎', n:'Ara'});
+  list.push({k:'search', i:'🔎', n:'Ara'});
   list.forEach(function(t){
     tabs.appendChild(h('button', {type:'button', class:t.k === gifTab ? 'on' : '', onclick:function(){
       gifTab = t.k; $('gifSearch').value = ''; renderGif();
-    }}, t.i + ' ' + t.n));
+    }}, h('span', {'data-notr':'1'}, t.i + ' '), h('span', null, t.n)));
   });
 }
 
@@ -2744,14 +2765,17 @@ $('gifSearch').addEventListener('input', function(){
 });
 
 // Giphy (sunucuda GIPHY_API_KEY varsa)
-function loadGifs(q){
-  var grid = $('gifGrid'), run = gifRun;
-  grid.appendChild(h('div', {class:'none'}, 'Yükleniyor...'));
-  api('/api/gifs?q=' + encodeURIComponent(q)).then(function(r){
+function loadGifs(q, offset){
+  var grid = $('gifGrid'), run = gifRun; offset = offset || 0;
+  if(!cfg || !cfg.gifs){ clear(grid); grid.appendChild(h('div', {class:'none'}, 'Giphy araması kapalı. Sunucuya GIPHY_API_KEY ekleyince açılır.')); return; }
+  var more = grid.querySelector('.gmore'); if(more) more.remove();
+  if(!offset){ clear(grid); grid.appendChild(h('div', {class:'none'}, 'Yükleniyor...')); }
+  api('/api/gifs?q=' + encodeURIComponent(q) + '&offset=' + offset + '&lang=' + (window.I18N ? I18N.lang : 'tr')).then(function(r){
     if(run !== gifRun) return;
-    clear(grid);
-    if(!r.gifs.length){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
+    if(!offset) clear(grid);
+    if(!r.gifs.length){ if(!offset) grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
     r.gifs.forEach(function(g){ grid.appendChild(gifTile({t:'g', u:g.url, p:g.preview, w:g.w, h:g.h}, false)); });
+    if(r.gifs.length >= 30) grid.appendChild(h('button', {type:'button', class:'gmore', onclick:function(){ loadGifs(q, offset + 36); }}, 'Daha fazla'));
   }).catch(function(){ if(run !== gifRun) return; clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); });
 }
 
@@ -3157,7 +3181,7 @@ function openLookSection(box){
   var sec = h('section', null, h('h4', null, 'Görünüm'));
   // açık / koyu
   var seg = h('div', {class:'seg'});
-  [['light', 'sun', 'Açık'], ['dark', 'moon', 'Koyu']].forEach(function(o){
+  [['light', 'sun', 'Açık tema'], ['dark', 'moon', 'Koyu tema']].forEach(function(o){
     var bt = h('button', {type:'button', class:o[0] === theme ? 'on' : '', onclick:function(){
       setTheme(o[0]);
       Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
@@ -5733,6 +5757,23 @@ if(token){
   showAuth();
 }
 
+
+/* ================= dil seçici + davet bağlantısı ================= */
+(function(){
+  var al = $('authLang');
+  if(al && window.I18N) al.appendChild(I18N.picker());
+  var sb = $('shareApp'), su = $('shareUrl');
+  function inviteUrl(){ return location.origin + '/?lang=' + (window.I18N ? I18N.lang : 'tr'); }
+  function showUrl(){ if(su) su.textContent = inviteUrl(); }
+  showUrl();
+  if(window.I18N) I18N.onChange(showUrl);
+  if(sb) sb.onclick = function(){
+    var u = inviteUrl();
+    if(navigator.share){ navigator.share({title:'Sohbet', url:u}).catch(function(){}); return; }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(u).then(function(){ toast('Kopyalandı.'); }, function(){ toast(u); }); }
+    else toast(u);
+  };
+})();
 })();
 </script>
 </body>

@@ -9,109 +9,205 @@
      "f": "kalp.gif",
      "w": 240,
      "h": 240,
-     "t": "kalp kalp sevgi aşk love seni seviyorum"
+     "t": "kalp kalp sevgi aşk love seni seviyorum heart love"
     },
     {
      "f": "kahkaha.gif",
      "w": 240,
      "h": 240,
-     "t": "kahkaha gül kahkaha komik haha lol"
+     "t": "kahkaha gül kahkaha komik haha lol laugh funny lol"
     },
     {
      "f": "alkis.gif",
      "w": 240,
      "h": 240,
-     "t": "alkis alkış bravo tebrikler"
+     "t": "alkis alkış bravo tebrikler clap applause bravo"
     },
     {
      "f": "ates.gif",
      "w": 240,
      "h": 240,
-     "t": "ates ateş yanıyor harika fire"
+     "t": "ates ateş yanıyor harika fire fire hot awesome"
     },
     {
      "f": "saskin.gif",
      "w": 240,
      "h": 240,
-     "t": "saskin şaşkın şok ne korku"
+     "t": "saskin şaşkın şok ne korku shocked surprised wow"
     },
     {
      "f": "aglama.gif",
      "w": 240,
      "h": 240,
-     "t": "aglama ağla üzgün hüzün"
+     "t": "aglama ağla üzgün hüzün cry sad tears"
     },
     {
      "f": "asik.gif",
      "w": 240,
      "h": 240,
-     "t": "asik aşık aşk kalp hayran"
+     "t": "asik aşık aşk kalp hayran in love crush"
     },
     {
      "f": "havali.gif",
      "w": 240,
      "h": 240,
-     "t": "havali havalı cool güneş gözlüğü"
+     "t": "havali havalı cool güneş gözlüğü cool sunglasses"
     },
     {
      "f": "dusun.gif",
      "w": 240,
      "h": 240,
-     "t": "dusun düşün hmm acaba"
+     "t": "dusun düşün hmm acaba thinking hmm"
     },
     {
      "f": "super.gif",
      "w": 240,
      "h": 240,
-     "t": "super süper tamam harika like beğen"
+     "t": "super süper tamam harika like beğen thumbs up like great"
     },
     {
      "f": "selam.gif",
      "w": 240,
      "h": 240,
-     "t": "selam selam merhaba el hello"
+     "t": "selam selam merhaba el hello hello hi wave"
     },
     {
      "f": "parti.gif",
      "w": 240,
      "h": 240,
-     "t": "parti parti kutlama doğum günü konfeti"
+     "t": "parti parti kutlama doğum günü konfeti party celebrate confetti"
     },
     {
      "f": "uyku.gif",
      "w": 240,
      "h": 240,
-     "t": "uyku uyku iyi geceler uyu gece"
+     "t": "uyku uyku iyi geceler uyu gece sleep goodnight tired"
     },
     {
      "f": "kizgin.gif",
      "w": 240,
      "h": 240,
-     "t": "kizgin kızgın sinir öfke"
+     "t": "kizgin kızgın sinir öfke angry mad"
     },
     {
      "f": "tesekkur.gif",
      "w": 240,
      "h": 240,
-     "t": "tesekkur teşekkür sağ ol eyvallah dua"
+     "t": "tesekkur teşekkür sağ ol eyvallah dua thanks thank you"
     },
     {
      "f": "opucuk.gif",
      "w": 240,
      "h": 240,
-     "t": "opucuk öpücük kiss sevgi"
+     "t": "opucuk öpücük kiss sevgi kiss"
     },
     {
      "f": "gunaydin.gif",
      "w": 240,
      "h": 240,
-     "t": "gunaydin günaydın sabah güneş"
+     "t": "gunaydin günaydın sabah güneş good morning"
     },
     {
      "f": "tamam.gif",
      "w": 240,
      "h": 240,
-     "t": "tamam tamam ok olur"
+     "t": "tamam tamam ok olur ok okay"
+    },
+    {
+     "f": "dans.gif",
+     "w": 240,
+     "h": 240,
+     "t": "dans dans dance parti müzik eğlence "
+    },
+    {
+     "f": "muzik.gif",
+     "w": 240,
+     "h": 240,
+     "t": "muzik müzik music kulaklık şarkı "
+    },
+    {
+     "f": "pizza.gif",
+     "w": 240,
+     "h": 240,
+     "t": "pizza pizza yemek food aç acıktım "
+    },
+    {
+     "f": "kahve.gif",
+     "w": 240,
+     "h": 240,
+     "t": "kahve kahve coffee mola break "
+    },
+    {
+     "f": "gol.gif",
+     "w": 240,
+     "h": 240,
+     "t": "gol gol goal futbol football maç "
+    },
+    {
+     "f": "kupa.gif",
+     "w": 240,
+     "h": 240,
+     "t": "kupa kupa şampiyon champion winner kazandım "
+    },
+    {
+     "f": "yagmur.gif",
+     "w": 240,
+     "h": 240,
+     "t": "yagmur yağmur rain hava bulut "
+    },
+    {
+     "f": "gunes.gif",
+     "w": 240,
+     "h": 240,
+     "t": "gunes güneş sun yaz sıcak "
+    },
+    {
+     "f": "yildiz.gif",
+     "w": 240,
+     "h": 240,
+     "t": "yildiz yıldız star süper harikasın "
+    },
+    {
+     "f": "korku.gif",
+     "w": 240,
+     "h": 240,
+     "t": "korku korku scared fear şok "
+    },
+    {
+     "f": "duygu.gif",
+     "w": 240,
+     "h": 240,
+     "t": "duygu duygulandım touched ağlıyorum sevimli please "
+    },
+    {
+     "f": "hediye.gif",
+     "w": 240,
+     "h": 240,
+     "t": "hediye hediye gift doğum günü sürpriz "
+    },
+    {
+     "f": "geceler.gif",
+     "w": 240,
+     "h": 240,
+     "t": "geceler iyi geceler good night gece uyku "
+    },
+    {
+     "f": "nazar.gif",
+     "w": 240,
+     "h": 240,
+     "t": "nazar nazar boncuğu evil eye maşallah "
+    },
+    {
+     "f": "guc.gif",
+     "w": 240,
+     "h": 240,
+     "t": "guc güç spor kas strong gym "
+    },
+    {
+     "f": "bravo.gif",
+     "w": 240,
+     "h": 240,
+     "t": "bravo bravo yaşasın hooray harika great "
     }
    ]
   },
@@ -124,91 +220,91 @@
      "f": "yangin.gif",
      "w": 240,
      "h": 240,
-     "t": "yangin yangın iyiyim köpek this is fine"
+     "t": "yangin yangın iyiyim köpek this is fine this is fine fire dog"
     },
     {
      "f": "drake.gif",
      "w": 240,
      "h": 240,
-     "t": "drake erken yat telefon tercih"
+     "t": "drake erken yat telefon tercih drake meme"
     },
     {
      "f": "uyku5.gif",
      "w": 240,
      "h": 240,
-     "t": "uyku5 uyku alarm 5 dakika sabah"
+     "t": "uyku5 uyku alarm 5 dakika sabah sleep alarm snooze"
     },
     {
      "f": "maas.gif",
      "w": 240,
      "h": 240,
-     "t": "maas maaş para zam"
+     "t": "maas maaş para zam salary money"
     },
     {
      "f": "moai.gif",
      "w": 240,
      "h": 240,
-     "t": "moai moai taş heykel okudum cevap"
+     "t": "moai moai taş heykel okudum cevap stone statue read"
     },
     {
      "f": "bekle.gif",
      "w": 240,
      "h": 240,
-     "t": "bekle bekle cevap bekliyorum iskelet"
+     "t": "bekle bekle cevap bekliyorum iskelet waiting skeleton"
     },
     {
      "f": "cay.gif",
      "w": 240,
      "h": 240,
-     "t": "cay çay çaylar benden"
+     "t": "cay çay çaylar benden tea"
     },
     {
      "f": "internet.gif",
      "w": 240,
      "h": 240,
-     "t": "internet internet yavaş wifi salyangoz"
+     "t": "internet internet yavaş wifi salyangoz slow internet wifi snail"
     },
     {
      "f": "pazartesi.gif",
      "w": 240,
      "h": 240,
-     "t": "pazartesi pazartesi iş hafta"
+     "t": "pazartesi pazartesi iş hafta monday work"
     },
     {
      "f": "bidakika.gif",
      "w": 240,
      "h": 240,
-     "t": "bidakika bir dakika ne şüphe"
+     "t": "bidakika bir dakika ne şüphe wait a minute sus"
     },
     {
      "f": "kedi.gif",
      "w": 240,
      "h": 240,
-     "t": "kedi kedi ne bakıyon"
+     "t": "kedi kedi ne bakıyon cat"
     },
     {
      "f": "pil.gif",
      "w": 240,
      "h": 240,
-     "t": "pil pil batarya yorgun şarj"
+     "t": "pil pil batarya yorgun şarj battery tired low"
     },
     {
      "f": "calis.gif",
      "w": 240,
      "h": 240,
-     "t": "calis çalış iş bilgisayar ofis"
+     "t": "calis çalış iş bilgisayar ofis working computer office"
     },
     {
      "f": "eyvallah.gif",
      "w": 240,
      "h": 240,
-     "t": "eyvallah eyvallah sağ ol el sıkış"
+     "t": "eyvallah eyvallah sağ ol el sıkış respect handshake thanks"
     },
     {
      "f": "patla.gif",
      "w": 240,
      "h": 240,
-     "t": "patla beyin patladı şok"
+     "t": "patla beyin patladı şok mind blown shock"
     }
    ]
   }

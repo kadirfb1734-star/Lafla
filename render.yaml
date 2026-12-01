@@ -1,0 +1,18 @@
+# Render "Blueprint": bu dosya GitHub'a yüklenince Render'da tek tıkla kurulur.
+# Render panelinde New + > Blueprint > depoyu seç. Kurulumdan sonra adres şöyle olur:
+#   https://sohbet-xxxx.onrender.com   (bu adresi arkadaşlarına gönder)
+services:
+  - type: web
+    name: sohbet
+    runtime: node
+    plan: free              # Kalıcı disk ve hep açık sunucu için "starter" yap
+    buildCommand: "echo hazir"
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: GIPHY_API_KEY    # developers.giphy.com'dan ücretsiz anahtar. Boş bırakırsan Giphy araması kapalı kalır
+        sync: false
+      - key: BACKUP_GITHUB_TOKEN   # isteğe bağlı: hesap/mesaj yedeği (README'ye bak)
+        sync: false
