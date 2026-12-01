@@ -287,6 +287,17 @@
   .srange{display:flex;align-items:center;gap:10px}
   .srange input{flex:1;min-width:0}
   .sval{min-width:44px;text-align:right;font-size:13px;opacity:.8}
+  #wall{position:fixed;inset:0;z-index:-1;display:none;background-size:cover;background-position:center;background-repeat:no-repeat}
+  #wall::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--wdim,.25))}
+  html[data-wall] #wall{display:block}
+  html[data-wall] body::before{display:none !important}
+  .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+  .wt{position:relative;aspect-ratio:4/3;border-radius:12px;background:var(--panel2) center/cover no-repeat;border:2px solid transparent;overflow:hidden;color:#fff;text-align:left}
+  .wt span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;font-size:11px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.6));text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .wt:first-child{color:var(--text)}
+  .wt:first-child span{background:none;text-shadow:none;top:0;display:flex;align-items:center;justify-content:center}
+  .wt.on{border-color:var(--acc)}
+  .wt .wx{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:11px;font-style:normal}
   #proxShade{position:fixed;inset:0;z-index:99999;background:#000;touch-action:none}
   .sw{width:46px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);position:relative;flex:none}
   .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
@@ -1164,6 +1175,7 @@ function openSettings(){
     box.appendChild(sec);
 
     openLookSection(box);
+    wallSection(box);
 
     var snd = h('section', null, h('h4', null, 'Sesler'));
     snd.appendChild(toggleRow('Bildirim ve arama sesleri', 'Mesaj, zil ve arama sesleri', sndPrefs.on, function(v){ sndPrefs.on = v; saveSnd(); if(v) playMsgTone(); }));
@@ -2755,6 +2767,125 @@ function openLookSection(box){
   box.appendChild(sec);
 }
 
+/* ================= arka plan görselleri ================= */
+var WALLS = [
+  ['dag-gunbatimi', 'Dağ gün batımı'], ['orman-sis', 'Sisli orman'], ['okyanus-ufuk', 'Okyanus'], ['gece-gol', 'Gece gölü'],
+  ['col-kum', 'Çöl'], ['cicek-tepeler', 'Çiçekli tepeler'], ['kuzey-isiklari', 'Kuzey ışıkları'], ['bulutlar', 'Bulutlar']
+];
+var wallPref = {sel:'', dim:0.25};
+try{
+  var wp0 = JSON.parse(store.get('wall') || 'null');
+  if(wp0){
+    if(typeof wp0.sel === 'string') wallPref.sel = wp0.sel;
+    if(typeof wp0.dim === 'number' && wp0.dim >= 0 && wp0.dim <= 0.8) wallPref.dim = wp0.dim;
+  }
+}catch(e){}
+function saveWall(){ store.set('wall', JSON.stringify(wallPref)); }
+
+// kendi görsellerin cihazda IndexedDB'de kalıcı saklanır
+var wallDb = null;
+function wallOpen(){
+  if(wallDb) return wallDb;
+  wallDb = new Promise(function(res, rej){
+    try{
+      var rq = indexedDB.open('sohbet-walls', 1);
+      rq.onupgradeneeded = function(){ rq.result.createObjectStore('w', {keyPath:'id'}); };
+      rq.onsuccess = function(){ res(rq.result); };
+      rq.onerror = function(){ rej(rq.error); };
+    }catch(e){ rej(e); }
+  });
+  wallDb.catch(function(){ wallDb = null; });
+  return wallDb;
+}
+function wallTx(mode, fn){
+  return wallOpen().then(function(db){
+    return new Promise(function(res, rej){
+      var tx = db.transaction('w', mode), st = tx.objectStore('w'), rq = fn(st);
+      tx.oncomplete = function(){ res(rq && rq.result); };
+      tx.onerror = tx.onabort = function(){ rej(tx.error); };
+    });
+  });
+}
+function wallList(){ return wallTx('readonly', function(st){ return st.getAll(); }).then(function(a){ return (a || []).sort(function(x, y){ return x.t - y.t; }); }); }
+function wallAdd(blob){ var id = rand(); return wallTx('readwrite', function(st){ return st.put({id:id, blob:blob, t:Date.now()}); }).then(function(){ return id; }); }
+function wallDel(id){ return wallTx('readwrite', function(st){ return st.delete(id); }); }
+function wallGet(id){ return wallTx('readonly', function(st){ return st.get(id); }); }
+
+var wallUrl = null;
+function applyWall(){
+  var root = document.documentElement, el = $('wall');
+  if(!el){ el = h('div', {id:'wall'}); document.body.insertBefore(el, document.body.firstChild); }
+  el.style.setProperty('--wdim', String(wallPref.dim));
+  var sel = wallPref.sel;
+  function show(url){ el.style.backgroundImage = 'url("' + url + '")'; root.setAttribute('data-wall', '1'); }
+  function none(){ el.style.backgroundImage = ''; root.removeAttribute('data-wall'); }
+  if(sel.slice(0, 2) === 'p:' && /^[a-z-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + '.svg');
+  else if(sel.slice(0, 2) === 'u:'){
+    wallGet(sel.slice(2)).then(function(r){
+      if(!r || !r.blob || wallPref.sel !== sel){ if(!r){ wallPref.sel = ''; saveWall(); none(); } return; }
+      if(wallUrl) URL.revokeObjectURL(wallUrl);
+      wallUrl = URL.createObjectURL(r.blob); show(wallUrl);
+    }).catch(none);
+  } else none();
+}
+function wallFromFile(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('bad')); };
+    img.onload = function(){
+      var k = Math.min(1, 2000 / Math.max(img.width, img.height));
+      var cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function(b){ b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.86);
+    };
+    img.src = url;
+  });
+}
+function wallSection(box){
+  var sec = h('section', null, h('h4', null, 'Arka plan'));
+  var grid = h('div', {class:'wgrid'}), urls = [];
+  sec.appendChild(grid);
+  function pick(sel){ wallPref.sel = sel; saveWall(); applyWall(); draw(); }
+  function tile(sel, style, label, extra){
+    var t = h('button', {type:'button', class:'wt' + (wallPref.sel === sel ? ' on' : ''), title:label, 'aria-label':label, style:style, onclick:function(){ pick(sel); }}, h('span', null, label));
+    if(extra) t.appendChild(extra);
+    grid.appendChild(t);
+  }
+  function draw(){
+    urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = [];
+    clear(grid);
+    tile('', '', 'Yok');
+    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + '.svg)', w[1]); });
+    wallList().then(function(list){
+      list.forEach(function(r){
+        var u = URL.createObjectURL(r.blob); urls.push(u);
+        var x = h('i', {class:'wx', title:'Sil', onclick:function(e){
+          e.stopPropagation();
+          wallDel(r.id).then(function(){ if(wallPref.sel === 'u:' + r.id){ wallPref.sel = ''; saveWall(); applyWall(); } draw(); });
+        }}, '✕');
+        tile('u:' + r.id, 'background-image:url(' + u + ')', 'Benim görselim', x);
+      });
+    }).catch(function(){});
+  }
+  draw();
+  sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
+    pickPhoto(function(f){
+      wallFromFile(f).then(wallAdd).then(function(id){
+        try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+        toast('Görsel kaydedildi.'); pick('u:' + id);
+      }).catch(function(){ toast('Görsel eklenemedi.'); });
+    });
+  }}, ic('image') , 'Kendi görselini ekle'));
+  var out = h('span', null, Math.round(wallPref.dim * 100) + '%');
+  var inp = h('input', {type:'range', min:'0', max:'0.8', step:'0.01', value:String(wallPref.dim)});
+  inp.addEventListener('input', function(){ wallPref.dim = parseFloat(inp.value); out.textContent = Math.round(wallPref.dim * 100) + '%'; $('wall').style.setProperty('--wdim', String(wallPref.dim)); });
+  inp.addEventListener('change', saveWall);
+  sec.appendChild(h('div', {class:'lrow'}, h('span', null, 'Karartma'), inp, out));
+  sec.appendChild(h('p', {class:'note'}, 'Görseller bu cihazda saklanır, çıkış yapsan da silinmez. Telefon ve bilgisayar için ayrı ayrı seçebilirsin.'));
+  box.appendChild(sec);
+}
+
 /* ================= tema ================= */
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
@@ -2762,6 +2893,7 @@ function applyTheme(t){
 }
 var theme = store.get('theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 applyTheme(theme);
+applyWall();
 function themeIcon(){ clear($('themeBtn')); $('themeBtn').appendChild(ic(theme === 'dark' ? 'sun' : 'moon')); }
 $('themeBtn').onclick = function(){ setTheme(theme === 'dark' ? 'light' : 'dark'); };
 
@@ -2775,7 +2907,7 @@ var wakeLock = null;
 
 var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // boost: mikrofon yükseltme çarpanı (1 = kapalı). iPhone mikrofonu kısık gittiği için iPhone'da varsayılan 2x
-var audioPrefs = {ns:true, ec:true, agc:true, vi:false, strong:true, boost:IS_IOS ? 2 : 1};
+var audioPrefs = {ns:true, ec:true, agc:true, vi:false, strong:true, stereo:false, boost:IS_IOS ? 2 : 1};
 try{
   var sp = JSON.parse(store.get('audioPrefs') || 'null');
   if(sp){
@@ -2824,12 +2956,14 @@ if(!(savedVol >= 0 && savedVol <= 1)) savedVol = 1;
 function strongCapable(){
   return !!(window.isSecureContext && window.AudioContext && window.AudioWorkletNode && window.WebAssembly);
 }
+function wantStereo(){ return !!(IS_IOS && audioPrefs.stereo); }
 function wantStrong(c){
-  return !!(audioPrefs.ns && audioPrefs.strong && strongCapable() && !(c && c.strongFailed));
+  // RNNoise tek kanallıdır; stereo açıkken kullanılmaz
+  return !!(audioPrefs.ns && audioPrefs.strong && strongCapable() && !(c && c.strongFailed) && !wantStereo());
 }
 // ham mikrofon -> (RNNoise) -> yükseltme -> sınırlayıcı -> gönderilen ses. Yükseltme açıksa ya da RNNoise isteniyorsa hat kurulur
 function wantPipe(c){
-  return wantStrong(c) || (audioPrefs.boost > 1.01 && !!(window.isSecureContext && (window.AudioContext || window.webkitAudioContext)));
+  return wantStrong(c) || wantStereo() || (audioPrefs.boost > 1.01 && !!(window.isSecureContext && (window.AudioContext || window.webkitAudioContext)));
 }
 function buildMicGraph(ctx, track, strong, bin){
   var src = ctx.createMediaStreamSource(new MediaStream([track]));
@@ -2842,13 +2976,16 @@ function buildMicGraph(ctx, track, strong, bin){
     src.connect(node); last = node;
   }
   var gain = ctx.createGain(); gain.gain.value = audioPrefs.boost;
+  var st = wantStereo();
+  if(st){ gain.channelCount = 2; gain.channelCountMode = 'explicit'; gain.channelInterpretation = 'speakers'; }  // tek mikrofonu sol+sağa yay
   // yükseltince sesin patlamaması için yumuşak sınırlayıcı
   var lim = ctx.createDynamicsCompressor();
   lim.threshold.value = -8; lim.knee.value = 8; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.12;
   var dest = ctx.createMediaStreamDestination();
+  if(st){ dest.channelCount = 2; dest.channelCountMode = 'explicit'; lim.channelCount = 2; lim.channelCountMode = 'explicit'; }
   last.connect(gain); gain.connect(lim); lim.connect(dest);
   if(ctx.state === 'suspended') ctx.resume();
-  return {ctx:ctx, node:node, src:src, gain:gain, lim:lim, dest:dest, strong:strong, track:dest.stream.getAudioTracks()[0]};
+  return {ctx:ctx, node:node, src:src, gain:gain, lim:lim, dest:dest, strong:strong, stereo:st, track:dest.stream.getAudioTracks()[0]};
 }
 function destroyMicGraph(n){
   try{ if(n.node) n.node.port.postMessage('destroy'); }catch(e){}
@@ -2862,6 +2999,7 @@ function audioConstraints(c){
   // RNNoise açıkken tarayıcının kendi filtresi kapatılır (iki filtre üst üste sesi bozar)
   var c2 = {noiseSuppression:audioPrefs.ns && !strong, echoCancellation:audioPrefs.ec, autoGainControl:audioPrefs.agc};
   if(strong) c2.channelCount = 1;
+  else if(wantStereo()) c2.channelCount = {ideal:2};
   c = c2;
   try{
     var sup = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
@@ -3072,12 +3210,12 @@ function buildCallSettings(c){
   if(strongCapable()) box.appendChild(row('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser. Çok hafif, işlemciyi az kullanır', audioPrefs, 'strong', applyAudioPrefs));
   box.appendChild(row('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs, 'ec', applyAudioPrefs));
   box.appendChild(row('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs, 'agc', applyAudioPrefs));
+  if(IS_IOS) box.appendChild(row('Stereo ses (iPhone)', 'Sesi iki kulağa da verir, yüksek kalite gönderir. Gürültü engelleme güçlü modu bu sırada kapanır', audioPrefs, 'stereo', applyAudioPrefs));
   box.appendChild(boostSlider(function(){ applyAudioPrefs(c, true); }));
   box.appendChild(h('h3', {class:'sub'}, 'Duyduğun ses'));
   box.appendChild(outVolSlider());
   if(speakerSupported()) box.appendChild(row('Hoparlör', 'Kapalıyken ses ahizeden (kulaklık hoparlörü) gelir', outPrefs, 'speaker', function(){ setSpeaker(c, outPrefs.speaker); }));
   if(c.type !== 'video') box.appendChild(row('Kulağa dayayınca ekranı karart', 'Ön kamerayla ekranın kapandığını algılar (kamera izni ister). Görüntü hiçbir yere gönderilmez', outPrefs, 'prox', function(){ saveOut(); if(outPrefs.prox) startProx(c); else stopProx(c); renderCall(c); }));
-  if(c.type !== 'video') box.appendChild(h('div', {class:'chips'}, h('button', {type:'button', onclick:function(){ c.showSet = false; renderCall(c); proxShow(c, true); }}, 'Ekranı şimdi karart')));
   if(sup.voiceIsolation) box.appendChild(row('Ses yalıtımı', 'Sadece sesini bırakır (destekleyen cihazlarda)', audioPrefs, 'vi', applyAudioPrefs));
 
   if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
@@ -3143,6 +3281,7 @@ function attachOutGain(c, track){
     var ctx = new (window.AudioContext || window.webkitAudioContext)();
     var src = ctx.createMediaStreamSource(new MediaStream([track]));
     var gain = ctx.createGain(); gain.gain.value = outPrefs.vol;
+    if(wantStereo()){ gain.channelCount = 2; gain.channelCountMode = 'explicit'; gain.channelInterpretation = 'speakers'; }
     src.connect(gain); gain.connect(ctx.destination);
     var o = c.out = {ctx:ctx, src:src, gain:gain};
     function sync(){
@@ -3273,7 +3412,7 @@ function loadRnnoiseBin(){
 
 function startStrongNs(c){
   var strong = wantStrong(c);
-  if(c.ns && c.ns.strong !== strong) stopStrongNs(c);
+  if(c.ns && (c.ns.strong !== strong || c.ns.stereo !== wantStereo())) stopStrongNs(c);
   if(c.ns){ c.ns.gain.gain.value = audioPrefs.boost; return Promise.resolve(c.ns.track); }
   if(c.nsBusy) return c.nsBusy;
   var ctx = null;
@@ -4377,7 +4516,7 @@ function gApplyMic(c){
 }
 function gStartNs(c){
   var strong = wantStrong(c);
-  if(c.gns && c.gns.strong !== strong) gStopNs(c);
+  if(c.gns && (c.gns.strong !== strong || c.gns.stereo !== wantStereo())) gStopNs(c);
   if(c.gns){ c.gns.gain.gain.value = audioPrefs.boost; return Promise.resolve(c.gns.track); }
   if(c.nsBusy) return c.nsBusy;
   var ctx = null;
@@ -4526,6 +4665,7 @@ function openGSettings(){
     if(strongCapable()) sec.appendChild(toggleRow('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser', audioPrefs.strong, function(v){ audioPrefs.strong = v; savea(); }));
     sec.appendChild(toggleRow('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs.ec, function(v){ audioPrefs.ec = v; savea(); }));
     sec.appendChild(toggleRow('Otomatik ses seviyesi', 'Sesin seviyesini dengeler', audioPrefs.agc, function(v){ audioPrefs.agc = v; savea(); }));
+    if(IS_IOS) sec.appendChild(toggleRow('Stereo ses (iPhone)', 'Sesi iki kulağa da verir', audioPrefs.stereo, function(v){ audioPrefs.stereo = v; savea(); }));
     sec.appendChild(boostSlider(function(){ savea(); }));
     box.appendChild(sec);
     if(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia){
