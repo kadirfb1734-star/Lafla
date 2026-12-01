@@ -923,6 +923,7 @@ Object.assign(ICONS, {
   plus:'<path d="M12 5v14M5 12h14"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
   userplus:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+  bellOff:'<path d="M6 8a6 6 0 0 1 9.5-4.9M18 8c0 4 1 6 2 7.2M3 16s3-1 3-8M10 21a2 2 0 0 0 4 0M3 3l18 18"/>',
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/>',
   image:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
   file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
@@ -1374,6 +1375,8 @@ function openGroupInfo(gid){
     box.appendChild(photoSection(key, g.name, true, again, function(v){ upd({name:v}).then(function(){ toast('Grup adı güncellendi.'); again(); }); }));
     var ow = g.members.filter(function(m){ return m.u === g.owner; })[0];
     box.appendChild(h('div', {class:'ownerline'}, 'Yönetici: ', h('b', null, ow ? (ow.u === me.username ? ow.name + ' (sen)' : ow.name) : g.owner)));
+    box.appendChild(muteRow(key));
+    box.appendChild(disSection(key, owner));
     var sec = h('section', null, h('h4', null, 'Üyeler · ' + g.members.length));
     g.members.forEach(function(m){
       var row = h('div', {class:'acct'}, avatar(m.name, m.u, false),
@@ -1550,6 +1553,9 @@ function connect(){
   es.addEventListener('presence', function(ev){ onPresence(JSON.parse(ev.data)); });
   es.addEventListener('mystatus', function(ev){ var d = JSON.parse(ev.data); me.mode = d.mode; me.text = d.text; renderMe(); });
   es.addEventListener('friend', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.user); if(p.friend && !c) c = ensureChat(p.user); if(c) c.friend = !!p.friend; renderList(); if(current === p.user) updateHeader(); });
+  es.addEventListener('dis', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.chat); if(c) c.dis = p.secs; renderList(); if(current === p.chat) updateHeader(); });
+  es.addEventListener('mute', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.chat); if(c) c.muted = !!p.mute; renderList(); if(current === p.chat) updateHeader(); });
+  es.addEventListener('chatdel', function(ev){ var p = JSON.parse(ev.data); dropChatLocal(p.user); });
   es.addEventListener('typing', function(ev){ onTyping(JSON.parse(ev.data)); });
   es.addEventListener('readsync', function(ev){ onReadSync(JSON.parse(ev.data)); });
   es.addEventListener('signal', function(ev){ onSignal(JSON.parse(ev.data)); });
@@ -1653,6 +1659,18 @@ function onGRead(p){
   renderList(); if(current === key) renderMessages();
 }
 var typingWho = {};
+// süresi dolan mesajları ekrandan da kaldır (sunucu da siler)
+setInterval(function(){
+  if(!me) return;
+  var now = Date.now(), changed = false;
+  msgs.forEach(function(arr, key){
+    for(var i = arr.length - 1; i >= 0; i--) if(arr[i].exp && arr[i].exp <= now){ arr.splice(i, 1); changed = true; }
+    var c = chats.get(key);
+    if(c && c.last && c.last.exp && c.last.exp <= now){ c.last = arr.length ? arr[arr.length - 1] : null; changed = true; }
+  });
+  chats.forEach(function(c){ if(c.last && c.last.exp && c.last.exp <= now){ c.last = null; changed = true; } });
+  if(changed){ renderList(); if(current) renderMessages(); }
+}, 10000);
 var lastSync = 0;
 document.addEventListener('visibilitychange', function(){
   if(document.hidden || !token || !me) return;
@@ -1727,7 +1745,7 @@ function onMsg(p){
     if(!mineLocal) upsert(arr, m);
   }
   if(!chat.last || m.ts >= chat.last.ts) chat.last = m;
-  if(!mine){
+  if(!mine && m.kind !== 'sys'){
     typing.delete(other);
     var viewing = current === other && !document.hidden;
     if(viewing){
@@ -1819,7 +1837,7 @@ function renderList(){
   clear(box);
   var q = $('search').value.trim().toLowerCase();
   var items = Array.from(chats.values()).filter(function(c){
-    if(!c.last && c.user !== current && !c.friend) return false;
+    if(!c.last && c.user !== current && !c.friend && !isG(c.user)) return false;
     if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0 || (NICKS[c.user] || '').toLowerCase().indexOf(q) >= 0) return true;
     if(isG(c.user) && c.group) return c.group.members.some(function(m){ return m.name.toLowerCase().indexOf(q) >= 0 || m.u.indexOf(q) >= 0; });
     return false;
@@ -1843,9 +1861,9 @@ function renderList(){
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
       avatar(shown(c.user, c.name), c.user, c.online, c.mode),
       h('div', {class:'mid'},
-        h('div', {class:'row1'}, h('div', {class:'nm', text:shown(c.user, c.name)}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
+        h('div', {class:'row1'}, h('div', {class:'nm', text:shown(c.user, c.name) + (c.muted ? ' 🔕' : '') + (disOf(c.user) ? ' ⏳' : '')}), (isG(c.user) && c.group && c.group.call) ? h('span', {class:'glive', title:'Grup araması sürüyor'}, ic('phone')) : null, c.last ? h('span', {class:'tm' + (c.unread ? ' unr' : ''), text:listTime(c.last.ts)}) : null),
         row2));
-    if(!isG(c.user)) attachCtx(el, function(){ return userMenuItems(c.user, c.name); });
+    attachCtx(el, function(){ return isG(c.user) ? groupMenuItems(c.user) : userMenuItems(c.user, c.name); });
     box.appendChild(el);
   });
 
@@ -1945,6 +1963,8 @@ function openContactInfo(user){
     paintFriend();
     fb.onclick = function(){ var f = !!(chats.get(user) && chats.get(user).friend); setFriend(user, !f).then(paintFriend); };
     box.appendChild(fb);
+    box.appendChild(muteRow(user));
+    box.appendChild(disSection(user, true));
     box.appendChild(h('h4', null, 'Bu kişiye verdiğin isim'));
     var inp = h('input', {type:'text', maxlength:'30', placeholder:real, value:NICKS[user] || '', style:'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px'});
     box.appendChild(inp);
@@ -1961,6 +1981,7 @@ function openContactInfo(user){
     inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') go.onclick(); });
     box.appendChild(go);
     if(NICKS[user]) box.appendChild(h('button', {type:'button', class:'pbtn', style:'margin-top:8px;background:var(--panel2);color:var(--text)', onclick:function(){ save(''); }}, 'Gerçek isme dön'));
+    box.appendChild(h('button', {type:'button', class:'rowbtn danger', style:'margin-top:14px', onclick:function(){ closeSheet(); deleteChat(user); }}, ic('trash'), 'Bu kişi ile olan sohbeti sil'));
     setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 250);
   });
 }
@@ -1972,7 +1993,7 @@ function updateHeader(){
   if(!current) return;
   var c = chats.get(current); if(!c) return;
   clear($('hAv')); $('hAv').appendChild(avatar(shown(c.user, c.name), c.user, c.online, c.mode));
-  $('hName').textContent = shown(c.user, c.name);
+  $('hName').textContent = shown(c.user, c.name) + (c.muted ? ' 🔕' : '');
   var s = $('hStat');
   var isT = typing.has(current), grp = isG(current);
   $('gSrchBtn').classList.toggle('hidden', !grp); $('vidBtn').title = grp ? 'Grup görüntülü arama' : 'Görüntülü ara'; $('audBtn').title = grp ? 'Grup sesli arama' : 'Sesli ara'; gUpdateBanner();
@@ -1980,11 +2001,11 @@ function updateHeader(){
   hdr.style.cursor = 'pointer'; $('hAv').style.cursor = 'pointer';
   if(grp){
     var g = GROUPS[current.slice(2)];
-    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g ? g.members.slice().sort(function(a, b){ return (b.u === g.owner) - (a.u === g.owner); }).map(function(m){ return (m.u === me.username ? 'Sen' : shown(m.u, m.name)) + (m.u === g.owner ? ' (yönetici)' : ''); }).join(', ') : '');
+    s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g && g.dis ? '⏳ ' + disText(g.dis) + ' · ' : '') + (g ? g.members.slice().sort(function(a, b){ return (b.u === g.owner) - (a.u === g.owner); }).map(function(m){ return (m.u === me.username ? 'Sen' : shown(m.u, m.name)) + (m.u === g.owner ? ' (yönetici)' : ''); }).join(', ') : '');
     s.className = isT ? 'green' : '';
     return;
   }
-  s.textContent = isT ? 'yazıyor...' : presenceText(c);
+  s.textContent = isT ? 'yazıyor...' : presenceText(c) + (disOf(c.user) ? ' · ⏳ ' + disText(disOf(c.user)) : '');
   s.className = isT ? 'green' : c.online ? (c.mode === 'dnd' ? 'dnd' : 'green') : '';
 }
 
@@ -2070,12 +2091,76 @@ function setFriend(user, add){
     toast(add ? 'Arkadaş eklendi.' : 'Arkadaşlıktan çıkarıldı.');
   }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
 }
+var DIS_LABELS = [[0, 'Kapalı'], [86400, '24 saat'], [604800, '7 gün'], [2592000, '1 ay']];
+function disOf(key){ var c = chats.get(key); if(!c) return 0; return isG(key) ? ((c.group && c.group.dis) || 0) : (c.dis || 0); }
+function disText(secs){ for(var i = 0; i < DIS_LABELS.length; i++) if(DIS_LABELS[i][0] === secs) return DIS_LABELS[i][1]; return ''; }
+function isMutedChat(key){ var c = chats.get(key); return !!(c && c.muted); }
+function setMute(key, on){
+  return api('/api/mute', {body:{chat:key, mute:!!on}}).then(function(){
+    var c = chats.get(key); if(c) c.muted = !!on;
+    renderList(); if(current === key) updateHeader();
+    toast(on ? 'Sohbet sessize alındı.' : 'Sohbetin sesi açıldı.');
+  }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+function setDis(key, secs){
+  return api('/api/disappear', {body:{chat:key, secs:secs}}).then(function(){
+    var c = chats.get(key);
+    if(c && !isG(key)) c.dis = secs;
+    renderList(); if(current === key) updateHeader();
+  }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+// süreli mesaj seçici (Kapalı / 24 saat / 7 gün / 1 ay)
+function disSection(key, canEdit){
+  var wrap = h('section', null, h('h4', null, 'Süreli mesajlar'));
+  var chips = h('div', {class:'chips'});
+  function draw(){
+    clear(chips);
+    var cur = disOf(key);
+    DIS_LABELS.forEach(function(o){
+      var b = h('button', {type:'button', class:cur === o[0] ? 'on' : '', onclick:function(){
+        if(!canEdit){ toast('Süreli mesajları yalnızca grup yöneticisi ayarlayabilir.'); return; }
+        if(cur === o[0]) return;
+        setDis(key, o[0]).then(draw);
+      }}, o[1]);
+      chips.appendChild(b);
+    });
+  }
+  draw();
+  wrap.appendChild(chips);
+  wrap.appendChild(h('p', {class:'note'}, canEdit ? 'Açıkken bundan sonra gönderilen mesajlar seçilen süre sonunda iki taraftan da silinir. Eski mesajlar etkilenmez.' : 'Bu grupta süreli mesajlar yönetici tarafından ayarlanır.'));
+  return wrap;
+}
+function muteRow(key){
+  return toggleRow('Sohbeti sessize al', 'Bu sohbetten ses ve bildirim gelmez (mesajlar yine gelir)', isMutedChat(key), function(v){ setMute(key, v); });
+}
+function dropChatLocal(user){
+  var c = chats.get(user);
+  msgs.delete(user);
+  if(c){ c.last = null; c.unread = 0; if(!c.friend) chats.delete(user); }
+  if(current === user) closeChat(false);
+  renderList(); updateTitle();
+}
+function deleteChat(user){
+  var c = chats.get(user), nm = c ? shown(user, c.name) : user;
+  if(!window.confirm(nm + ' ile olan tüm sohbet sadece senin cihazlarından silinecek. Karşı taraf kendi mesajlarını görmeye devam eder. Emin misin?')) return Promise.resolve();
+  return api('/api/chat/delete', {body:{user:user}}).then(function(){ dropChatLocal(user); toast('Sohbet silindi.'); }).catch(function(e){ toast(e.message || 'Silinemedi.'); });
+}
+function groupMenuItems(key){
+  var muted = isMutedChat(key);
+  return [
+    {icon:'users', label:'Grup bilgisi', fn:function(){ openGroupInfo(key.slice(2)); }},
+    {icon:muted ? 'bell' : 'bellOff', label:muted ? 'Sesi aç' : 'Sessize al', fn:function(){ setMute(key, !muted); }}
+  ];
+}
 function userMenuItems(user, name){
   if(!user || user === me.username) return null;
   var f = isFriend(user);
   var items = [];
   items.push({icon:'users', label:'Profil / kullanıcı bilgisi', fn:function(){ ensureChat(user, name); openContactInfo(user); }});
   items.push(f ? {icon:'x', label:'Arkadaşlıktan çıkar', cls:'danger', fn:function(){ setFriend(user, false); }} : {icon:'userplus', label:'Arkadaş ekle', fn:function(){ setFriend(user, true); }});
+  var mu = isMutedChat(user);
+  items.push({icon:mu ? 'bell' : 'bellOff', label:mu ? 'Sesi aç' : 'Sessize al', fn:function(){ setMute(user, !mu); }});
+  if(chats.get(user) && (chats.get(user).last || msgs.get(user))) items.push({icon:'trash', label:'Bu sohbeti sil', cls:'danger', fn:function(){ deleteChat(user); }});
   return items;
 }
 
@@ -2658,6 +2743,7 @@ function playEnded(){ note(880, 0, 0.25, 0.16); note(587.3, 0.14, 0.5, 0.16); }
 function beep(freq, dur, vol){ note(freq, 0, dur, vol || 0.12); }
 function alertNew(chat, m){
   if(me && me.mode === 'dnd') return;
+  if(chat && chat.muted) return;
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{

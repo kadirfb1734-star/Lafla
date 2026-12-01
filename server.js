@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {}, dis: {}, mutes: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -39,6 +39,8 @@ function applyRaw(raw) {
   db.gmsgs = raw.gmsgs || [];
   db.nicks = raw.nicks || {};
   db.friends = raw.friends || {};
+  db.dis = raw.dis || {};
+  db.mutes = raw.mutes || {};
 }
 try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
 
@@ -239,9 +241,15 @@ function pub(m) {
   if (m.deleted) return { id: m.id, cid: m.cid, from: m.from, to: m.to, text: '', kind: 'deleted', ts: m.ts, status: m.status };
   const o = { id: m.id, cid: m.cid, from: m.from, to: m.to, text: m.text, kind: m.kind, ts: m.ts, status: m.status };
   if (m.file) o.file = m.file;
+  if (m.exp) o.exp = m.exp;
   return o;
 }
 const hiddenFor = (m, u) => !!(m.hid && m.hid.includes(u));
+const DIS_OPTS = [0, 86400, 604800, 2592000];   // kapalı, 24 saat, 7 gün, 1 ay
+const DIS_LABEL = { 86400: '24 saat', 604800: '7 gün', 2592000: '1 ay' };
+const pairKey = (a, b) => [a, b].sort().join('|');
+const disOf1 = (a, b) => db.dis[pairKey(a, b)] || 0;
+const isMuted = (u, chat) => !!(db.mutes[u] && db.mutes[u].includes(chat));
 function wipeFile(m) {
   if (m.file && m.file.id && /^[a-f0-9]{24}$/.test(m.file.id)) {
     delete db.files[m.file.id];
@@ -294,6 +302,7 @@ function inGroup(g, u) { return !!g && g.members.includes(u); }
 function pubGroup(g) {
   return {
     g: g.id, name: g.name, owner: g.owner, av: g.av || 0, call: gcallInfo(g.id),
+    dis: g.dis || 0,
     members: g.members.map((u) => ({ u, name: db.users[u] ? db.users[u].name : u, av: db.users[u] ? db.users[u].av || 0 : 0 })),
   };
 }
@@ -302,17 +311,19 @@ function pubG(m) {
   if (m.deleted) return Object.assign(base, { text: '', kind: 'deleted', rb: (m.rb || []).length });
   const o = Object.assign(base, { text: m.text, kind: m.kind, rb: (m.rb || []).length });
   if (m.file) o.file = m.file;
+  if (m.exp) o.exp = m.exp;
   return o;
 }
 function toGroup(g, event, data, except) {
   for (const u of g.members) if (u !== except) pushTo(u, event, data);
 }
 function addGmsg(g, m) {
+  if (g.dis && m.kind !== 'sys') m.exp = (m.ts || Date.now()) + g.dis * 1000;
   db.gmsgs.push(m);
   save();
   const payload = { msg: pubG(m), name: db.users[m.from] ? db.users[m.from].name : m.from, gname: g.name };
   toGroup(g, 'gmsg', payload);
-  if (m.kind !== 'sys') for (const u of g.members) if (u !== m.from && !hasVisible(u)) pushUser(u, 'msg');
+  if (m.kind !== 'sys') for (const u of g.members) if (u !== m.from && !hasVisible(u)) pushUser(u, 'msg', 'g:' + g.id);
 }
 function sysMsg(g, from, text) {
   addGmsg(g, { id: crypto.randomBytes(8).toString('hex'), cid: '', g: g.id, from, text, kind: 'sys', ts: Date.now(), rb: [] });
@@ -331,7 +342,7 @@ function groupsFor(u) {
     }
     const pg = pubGroup(g);
     out.push({
-      user: 'g:' + g.id, group: pg, name: g.name, av: g.av || 0, online: false, lastSeen: 0,
+      muted: isMuted(u, 'g:' + g.id), user: 'g:' + g.id, group: pg, name: g.name, av: g.av || 0, online: false, lastSeen: 0,
       last: last ? Object.assign(pubG(last), { fromName: db.users[last.from] ? db.users[last.from].name : last.from }) : { id: 'g0', g: g.id, from: g.owner, text: '', kind: 'sys', ts: g.created },
       unread,
     });
@@ -390,6 +401,8 @@ function chatsFor(u) {
     const p = presence(c.user);
     return {
       friend: fr.has(c.user),
+      muted: isMuted(u, c.user),
+      dis: disOf1(u, c.user),
       user: c.user,
       name: usr ? usr.name : c.user,
       online: p.online,
@@ -458,9 +471,10 @@ function vapidAuth(endpoint) {
 }
 
 const pushLast = new Map();
-function pushUser(user, kind) {
+function pushUser(user, kind, chat) {
   const subs = db.push[user];
   if (!subs || !subs.length) return;
+  if (kind === 'msg' && chat && isMuted(user, chat)) return;   // sohbet sessize alınmış
   if (kind === 'msg' && db.users[user] && db.users[user].pm === 'dnd') return;   // rahatsız etme
   const k = user + '|' + kind;
   const now = Date.now();
@@ -688,14 +702,41 @@ function receiveUpload(req, res, me, url) {
 
 // mesajı kaydet, iki tarafa da ilet, gerekirse bildirim gönder
 function deliver(m) {
+  const d = disOf1(m.from, m.to);
+  if (d && m.kind !== 'sys') m.exp = m.ts + d * 1000;
   db.messages.push(m);
   link(m.from, m.to);
   save();
   const payload = { msg: pub(m), name: db.users[m.from].name };
   pushTo(m.to, 'msg', payload);
   pushTo(m.from, 'msg', payload);
-  if (!hasVisible(m.to)) pushUser(m.to, 'msg');
+  if (!hasVisible(m.to)) pushUser(m.to, 'msg', m.from);
 }
+
+/* ------------------------------------------ süreli mesajların silinmesi */
+function sweepExpired() {
+  const now = Date.now();
+  const dead = new Map();   // 'a|b' ya da 'g:id' -> id listesi
+  db.messages = db.messages.filter((m) => {
+    if (m.exp && m.exp <= now) { wipeFile(m); const k = m.from + '>' + m.to; (dead.get(k) || dead.set(k, []).get(k)).push(m.id); return false; }
+    return true;
+  });
+  const deadG = new Map();
+  db.gmsgs = db.gmsgs.filter((m) => {
+    if (m.exp && m.exp <= now) { wipeFile(m); (deadG.get(m.g) || deadG.set(m.g, []).get(m.g)).push(m.id); return false; }
+    return true;
+  });
+  if (!dead.size && !deadG.size) return;
+  save();
+  for (const [k, ids] of dead) {
+    const [a, b] = k.split('>');
+    pushTo(a, 'deleted', { ids, scope: 'me', with: b });
+    pushTo(b, 'deleted', { ids, scope: 'me', with: a });
+  }
+  for (const [gid, ids] of deadG) { const g = db.groups[gid]; if (g) toGroup(g, 'gdeleted', { ids, scope: 'me', g: gid }); }
+}
+setInterval(sweepExpired, 15 * 1000);
+setTimeout(sweepExpired, 2000);
 
 /* ------------------------------------------------------ API işleyici */
 async function handleApi(req, res, url) {
@@ -787,6 +828,74 @@ async function handleApi(req, res, url) {
     save();
     pushTo(me, 'nick', { user: target, nick: nick || '' });
     return json(res, 200, { ok: true, nick: nick || '' });
+  }
+
+  // süreli mesajlar: 1:1 için iki taraf da, grup için yalnızca yönetici değiştirir
+  if (route === '/api/disappear' && method === 'POST') {
+    const b = await readBody(req);
+    const secs = DIS_OPTS.includes(Number(b.secs)) ? Number(b.secs) : 0;
+    const chat = String(b.chat || '').toLowerCase();
+    const myName = db.users[me].name;
+    const text = secs ? myName + ' süreli mesajları ' + DIS_LABEL[secs] + ' olarak ayarladı. Bundan sonraki mesajlar bu süre sonunda silinir.' : myName + ' süreli mesajları kapattı.';
+    if (chat.startsWith('g:')) {
+      const g = gOf(chat.slice(2));
+      if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+      if (g.owner !== me) return fail(res, 403, 'Süreli mesajları yalnızca grup yöneticisi ayarlayabilir.');
+      if ((g.dis || 0) !== secs) {
+        if (secs) g.dis = secs; else delete g.dis;
+        save();
+        toGroup(g, 'group', { group: pubGroup(g) });
+        sysMsg(g, me, text);
+      }
+      return json(res, 200, { ok: true, secs });
+    }
+    if (!db.users[chat] || chat === me) return fail(res, 400, 'Geçersiz kişi.');
+    const k = pairKey(me, chat);
+    if ((db.dis[k] || 0) !== secs) {
+      if (secs) db.dis[k] = secs; else delete db.dis[k];
+      const m = { id: crypto.randomBytes(8).toString('hex'), cid: '', from: me, to: chat, text, kind: 'sys', ts: Date.now(), status: 'read' };
+      db.messages.push(m);
+      link(me, chat);
+      save();
+      const payload = { msg: pub(m), name: myName };
+      pushTo(me, 'msg', payload); pushTo(chat, 'msg', payload);
+      pushTo(me, 'dis', { chat, secs }); pushTo(chat, 'dis', { chat: me, secs });
+    }
+    return json(res, 200, { ok: true, secs });
+  }
+
+  // sohbeti sessize al / sesini aç
+  if (route === '/api/mute' && method === 'POST') {
+    const b = await readBody(req);
+    const chat = String(b.chat || '').toLowerCase();
+    const okChat = chat.startsWith('g:') ? inGroup(gOf(chat.slice(2)), me) : (db.users[chat] && chat !== me);
+    if (!okChat) return fail(res, 400, 'Geçersiz sohbet.');
+    const list = new Set(db.mutes[me] || []);
+    if (b.mute) list.add(chat); else list.delete(chat);
+    if (list.size) db.mutes[me] = [...list]; else delete db.mutes[me];
+    save();
+    pushTo(me, 'mute', { chat, mute: !!b.mute });
+    return json(res, 200, { ok: true, mute: !!b.mute });
+  }
+
+  // bu kişiyle olan sohbeti benden sil
+  if (route === '/api/chat/delete' && method === 'POST') {
+    const b = await readBody(req);
+    const other = String(b.user || '').toLowerCase();
+    if (!db.users[other] || other === me) return fail(res, 400, 'Geçersiz kişi.');
+    for (const m of db.messages) {
+      if ((m.from === me && m.to === other) || (m.from === other && m.to === me)) {
+        m.hid = m.hid || [];
+        if (!m.hid.includes(me)) m.hid.push(me);
+      }
+    }
+    db.messages = db.messages.filter((m) => {
+      if (m.hid && m.hid.includes(m.from) && m.hid.includes(m.to)) { wipeFile(m); return false; }
+      return true;
+    });
+    save();
+    pushTo(me, 'chatdel', { user: other });
+    return json(res, 200, { ok: true });
   }
 
   // arkadaş ekle / çıkar
@@ -1277,14 +1386,14 @@ async function handleApi(req, res, url) {
   if (route === '/api/peek' && method === 'GET') {
     const groups = new Map();
     for (const m of db.messages) {
-      if (m.to !== me || m.status === 'read') continue;
+      if (m.to !== me || m.status === 'read' || isMuted(me, m.from)) continue;
       let g = groups.get(m.from);
       if (!g) { g = { user: m.from, name: db.users[m.from] ? db.users[m.from].name : m.from, count: 0, text: '' }; groups.set(m.from, g); }
       g.count++;
       g.text = previewOf(m).slice(0, 140);
     }
     for (const g of Object.values(db.groups)) {
-      if (!inGroup(g, me)) continue;
+      if (!inGroup(g, me) || isMuted(me, 'g:' + g.id)) continue;
       let n = 0, last = null;
       for (const m of db.gmsgs) if (m.g === g.id && m.from !== me && m.kind !== 'sys' && !m.deleted && !(m.rb || []).includes(me) && !hiddenFor(m, me)) { n++; last = m; }
       if (n) groups.set('g:' + g.id, { user: 'g:' + g.id, name: g.name, count: n, text: ((db.users[last.from] ? db.users[last.from].name : last.from) + ': ' + previewOf(last)).slice(0, 140) });
