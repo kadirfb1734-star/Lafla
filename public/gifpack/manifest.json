@@ -1,0 +1,216 @@
+{
+ "packs": [
+  {
+   "id": "tepki",
+   "name": "Tepki",
+   "icon": "😀",
+   "items": [
+    {
+     "f": "kalp.gif",
+     "w": 240,
+     "h": 240,
+     "t": "kalp kalp sevgi aşk love seni seviyorum"
+    },
+    {
+     "f": "kahkaha.gif",
+     "w": 240,
+     "h": 240,
+     "t": "kahkaha gül kahkaha komik haha lol"
+    },
+    {
+     "f": "alkis.gif",
+     "w": 240,
+     "h": 240,
+     "t": "alkis alkış bravo tebrikler"
+    },
+    {
+     "f": "ates.gif",
+     "w": 240,
+     "h": 240,
+     "t": "ates ateş yanıyor harika fire"
+    },
+    {
+     "f": "saskin.gif",
+     "w": 240,
+     "h": 240,
+     "t": "saskin şaşkın şok ne korku"
+    },
+    {
+     "f": "aglama.gif",
+     "w": 240,
+     "h": 240,
+     "t": "aglama ağla üzgün hüzün"
+    },
+    {
+     "f": "asik.gif",
+     "w": 240,
+     "h": 240,
+     "t": "asik aşık aşk kalp hayran"
+    },
+    {
+     "f": "havali.gif",
+     "w": 240,
+     "h": 240,
+     "t": "havali havalı cool güneş gözlüğü"
+    },
+    {
+     "f": "dusun.gif",
+     "w": 240,
+     "h": 240,
+     "t": "dusun düşün hmm acaba"
+    },
+    {
+     "f": "super.gif",
+     "w": 240,
+     "h": 240,
+     "t": "super süper tamam harika like beğen"
+    },
+    {
+     "f": "selam.gif",
+     "w": 240,
+     "h": 240,
+     "t": "selam selam merhaba el hello"
+    },
+    {
+     "f": "parti.gif",
+     "w": 240,
+     "h": 240,
+     "t": "parti parti kutlama doğum günü konfeti"
+    },
+    {
+     "f": "uyku.gif",
+     "w": 240,
+     "h": 240,
+     "t": "uyku uyku iyi geceler uyu gece"
+    },
+    {
+     "f": "kizgin.gif",
+     "w": 240,
+     "h": 240,
+     "t": "kizgin kızgın sinir öfke"
+    },
+    {
+     "f": "tesekkur.gif",
+     "w": 240,
+     "h": 240,
+     "t": "tesekkur teşekkür sağ ol eyvallah dua"
+    },
+    {
+     "f": "opucuk.gif",
+     "w": 240,
+     "h": 240,
+     "t": "opucuk öpücük kiss sevgi"
+    },
+    {
+     "f": "gunaydin.gif",
+     "w": 240,
+     "h": 240,
+     "t": "gunaydin günaydın sabah güneş"
+    },
+    {
+     "f": "tamam.gif",
+     "w": 240,
+     "h": 240,
+     "t": "tamam tamam ok olur"
+    }
+   ]
+  },
+  {
+   "id": "meme",
+   "name": "Meme",
+   "icon": "🗿",
+   "items": [
+    {
+     "f": "yangin.gif",
+     "w": 240,
+     "h": 240,
+     "t": "yangin yangın iyiyim köpek this is fine"
+    },
+    {
+     "f": "drake.gif",
+     "w": 240,
+     "h": 240,
+     "t": "drake erken yat telefon tercih"
+    },
+    {
+     "f": "uyku5.gif",
+     "w": 240,
+     "h": 240,
+     "t": "uyku5 uyku alarm 5 dakika sabah"
+    },
+    {
+     "f": "maas.gif",
+     "w": 240,
+     "h": 240,
+     "t": "maas maaş para zam"
+    },
+    {
+     "f": "moai.gif",
+     "w": 240,
+     "h": 240,
+     "t": "moai moai taş heykel okudum cevap"
+    },
+    {
+     "f": "bekle.gif",
+     "w": 240,
+     "h": 240,
+     "t": "bekle bekle cevap bekliyorum iskelet"
+    },
+    {
+     "f": "cay.gif",
+     "w": 240,
+     "h": 240,
+     "t": "cay çay çaylar benden"
+    },
+    {
+     "f": "internet.gif",
+     "w": 240,
+     "h": 240,
+     "t": "internet internet yavaş wifi salyangoz"
+    },
+    {
+     "f": "pazartesi.gif",
+     "w": 240,
+     "h": 240,
+     "t": "pazartesi pazartesi iş hafta"
+    },
+    {
+     "f": "bidakika.gif",
+     "w": 240,
+     "h": 240,
+     "t": "bidakika bir dakika ne şüphe"
+    },
+    {
+     "f": "kedi.gif",
+     "w": 240,
+     "h": 240,
+     "t": "kedi kedi ne bakıyon"
+    },
+    {
+     "f": "pil.gif",
+     "w": 240,
+     "h": 240,
+     "t": "pil pil batarya yorgun şarj"
+    },
+    {
+     "f": "calis.gif",
+     "w": 240,
+     "h": 240,
+     "t": "calis çalış iş bilgisayar ofis"
+    },
+    {
+     "f": "eyvallah.gif",
+     "w": 240,
+     "h": 240,
+     "t": "eyvallah eyvallah sağ ol el sıkış"
+    },
+    {
+     "f": "patla.gif",
+     "w": 240,
+     "h": 240,
+     "t": "patla beyin patladı şok"
+    }
+   ]
+  }
+ ]
+}

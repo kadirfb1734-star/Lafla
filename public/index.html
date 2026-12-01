@@ -181,8 +181,21 @@
   #emojiGrid button:hover{background:var(--sel)}
   #gifSearch{margin:8px;padding:9px 14px;border-radius:12px;border:0;background:var(--panel2);outline:none;font-size:15px}
   #gifGrid{overflow-y:auto;padding:0 8px 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
-  #gifGrid img{width:100%;height:90px;object-fit:cover;border-radius:8px;cursor:pointer;background:#0002}
+  #gifGrid img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:8px;cursor:pointer;background:#0002}
   #gifGrid .none{grid-column:1/-1;text-align:center;color:var(--muted);padding:14px;font-size:14px}
+  #gifPanel{max-height:min(330px,50vh)}
+  #gifTabs{display:flex;overflow-x:auto;flex:none;border-bottom:1px solid var(--line);scrollbar-width:none}
+  #gifTabs::-webkit-scrollbar{display:none}
+  #gifTabs button{padding:9px 13px;font-size:14px;white-space:nowrap;opacity:.6;border-bottom:3px solid transparent;color:inherit}
+  #gifTabs button.on{opacity:1;border-bottom-color:var(--acc);font-weight:600}
+  #gifSearch{flex:none}
+  #gifGrid{flex:1;min-height:0;align-content:start}
+  #gifGrid .gtile{position:relative;line-height:0}
+  #gifGrid .gdel{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;line-height:22px;text-align:center}
+  #gifGrid .gadd{aspect-ratio:1/1;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:13px;line-height:1.2}
+  #gifGrid .gadd .plus{font-size:28px;line-height:1;color:var(--acc)}
+  #gifBtn{font-size:11px;font-weight:800;letter-spacing:.2px}
+  #gifBtn span{border:1.8px solid currentColor;border-radius:6px;padding:1px 4px;line-height:1.25}
 
   #lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
   #lightbox img{max-width:96vw;max-height:88vh;object-fit:contain}
@@ -725,7 +738,8 @@
         <div id="emojiGrid"></div>
       </div>
       <div id="gifPanel" class="hidden">
-        <input id="gifSearch" type="text" placeholder="GIF ara" autocomplete="off">
+        <div id="gifTabs"></div>
+        <input id="gifSearch" type="text" placeholder="GIF ara (örn: kalp, çay, meme)" autocomplete="off">
         <div id="gifGrid"></div>
       </div>
       <div id="attachMenu" class="hidden">
@@ -735,6 +749,7 @@
       </div>
       <form id="composer" autocomplete="off">
         <button type="button" class="ibtn" id="emojiBtn" title="Emoji">😊</button>
+        <button type="button" class="ibtn" id="gifBtn" title="GIF ve meme"><span>GIF</span></button>
         <button type="button" class="ibtn" id="attachBtn" title="Ekle">📎</button>
         <textarea id="text" rows="1" placeholder="Mesaj yaz" maxlength="4000"></textarea>
         <button type="submit" id="sendBtn" title="Gönder">➤</button>
@@ -746,6 +761,7 @@
       </div>
       <input type="file" id="fileMedia" accept="image/*,video/*" multiple class="hidden">
       <input type="file" id="fileAny" multiple class="hidden">
+      <input type="file" id="fileMyGif" accept="image/gif,image/webp,image/png,image/jpeg" multiple class="hidden">
     </div>
   </section>
 </div>
@@ -2407,7 +2423,8 @@ function addLocal(to, m){
 function postMessage(m){
   var g = isG(m.to);
   var body = g ? {g:m.to.slice(2), text:m.text, cid:m.cid} : {to:m.to, text:m.text, kind:m.kind, cid:m.cid};
-  if(m.file && m.file.url) body.gif = {url:m.file.url, w:m.file.w, h:m.file.h};
+  if(m.mygif) body.mygif = m.mygif;
+  else if(m.file && m.file.url) body.gif = {url:m.file.url, w:m.file.w, h:m.file.h};
   api(g ? '/api/gsend' : '/api/send', {body:body}).then(function(r){
     var rm = g ? gm(r.msg) : r.msg;
     var arr = msgs.get(m.to) || [];
@@ -2629,38 +2646,165 @@ function startUpload(m){
   xhr.send(file);
 }
 
-/* ================= GIF ================= */
-var gifTimer = null;
-$('pickGif').onclick = function(){
+/* ================= GIF paneli: Son / Benim / hazır paketler (Tepki, Meme) / Giphy ================= */
+var gifTab = 'p:tepki', gifTimer = null, gifPacks = null, myGifs = null, gifRun = 0;
+var MAX_MYGIF_SIZE = 5 * 1024 * 1024;
+
+function loadPacks(){
+  if(gifPacks) return Promise.resolve(gifPacks);
+  return fetch('/gifpack/manifest.json').then(function(r){ return r.json(); }).then(function(j){
+    gifPacks = (j && j.packs) || []; return gifPacks;
+  }).catch(function(){ gifPacks = []; return gifPacks; });
+}
+function loadMine(force){
+  if(myGifs && !force) return Promise.resolve(myGifs);
+  return api('/api/mygifs').then(function(r){ myGifs = r.gifs || []; return myGifs; })
+    .catch(function(){ myGifs = myGifs || []; return myGifs; });
+}
+function mineUrl(id){ return '/api/mygif/' + id + '?token=' + encodeURIComponent(token); }
+function gifSrc(it){ return it.t === 'm' ? mineUrl(it.id) : (it.t === 'g' ? (it.p || it.u) : it.u); }
+function gifKey(it){ return it.t + ':' + (it.id || it.u); }
+function bItem(it){ return {t:'b', u:'/gifpack/' + it.f, w:it.w, h:it.h}; }
+function mItem(g){ return {t:'m', id:g.id, w:g.w, h:g.h, n:g.name}; }
+
+function getRecent(){ try{ var a = JSON.parse(store.get('gifRecent') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function pushRecent(it){
+  var a = getRecent().filter(function(x){ return gifKey(x) !== gifKey(it); });
+  a.unshift({t:it.t, u:it.u, p:it.p, id:it.id, w:it.w, h:it.h});
+  store.set('gifRecent', JSON.stringify(a.slice(0, 24)));
+}
+
+function renderGifTabs(){
+  var tabs = $('gifTabs'); clear(tabs);
+  var list = [{k:'son', i:'🕒', n:'Son'}, {k:'mine', i:'⭐', n:'Benim'}];
+  (gifPacks || []).forEach(function(p){ list.push({k:'p:' + p.id, i:p.icon, n:p.name}); });
+  if(cfg && cfg.gifs) list.push({k:'search', i:'🔎', n:'Ara'});
+  list.forEach(function(t){
+    tabs.appendChild(h('button', {type:'button', class:t.k === gifTab ? 'on' : '', onclick:function(){
+      gifTab = t.k; $('gifSearch').value = ''; renderGif();
+    }}, t.i + ' ' + t.n));
+  });
+}
+
+function gifTile(it, deletable){
+  var img = h('img', {src:gifSrc(it), alt:'GIF', loading:'lazy', onclick:function(){ sendGifItem(it); }});
+  if(!deletable) return img;
+  return h('div', {class:'gtile'}, img,
+    h('button', {type:'button', class:'gdel', title:'Sil', onclick:function(e){ e.stopPropagation(); delMyGif(it); }}, '✕'));
+}
+
+function renderGif(){
+  var run = ++gifRun;
+  renderGifTabs();
+  var grid = $('gifGrid'), q = $('gifSearch').value.trim().toLowerCase();
+  $('gifSearch').placeholder = gifTab === 'search' ? 'Giphy\'de GIF ara' : 'GIF ara (örn: kalp, çay, meme)';
+  clear(grid);
+  if(gifTab === 'search'){ loadGifs(q); return; }
+  Promise.all([loadPacks(), loadMine()]).then(function(){
+    if(run !== gifRun) return;
+    renderGifTabs();
+    clear(grid);
+    var items = [], deletable = false, empty = 'GIF bulunamadı.';
+    if(q){
+      gifPacks.forEach(function(p){ p.items.forEach(function(it){ if((it.t || '').toLowerCase().indexOf(q) >= 0) items.push(bItem(it)); }); });
+      myGifs.forEach(function(g){ if((g.name || '').toLowerCase().indexOf(q) >= 0) items.push(mItem(g)); });
+    } else if(gifTab === 'son'){
+      items = getRecent().filter(function(it){ return it.t !== 'm' || myGifs.some(function(g){ return g.id === it.id; }); });
+      empty = 'Henüz GIF göndermedin. Gönderdiklerin burada görünür.';
+    } else if(gifTab === 'mine'){
+      deletable = true;
+      grid.appendChild(h('button', {type:'button', class:'gadd', onclick:function(){ $('fileMyGif').click(); }},
+        h('span', {class:'plus'}, '+'), 'GIF ekle'));
+      items = myGifs.map(mItem);
+    } else {
+      var id = gifTab.slice(2);
+      gifPacks.forEach(function(p){ if(p.id === id) items = p.items.map(bItem); });
+    }
+    items.forEach(function(it){ grid.appendChild(gifTile(it, deletable)); });
+    if(!items.length && !(gifTab === 'mine' && !q)) grid.appendChild(h('div', {class:'none'}, empty));
+    else if(!items.length && gifTab === 'mine') grid.appendChild(h('div', {class:'none'}, 'Kendi GIF\'lerini, resimlerini ya da meme\'lerini ekle. Sadece sen görürsün, istediğinde sohbete gönderirsin.'));
+  });
+}
+
+function openGifPanel(tab){
+  var box = $('gifPanel');
+  var open = box.classList.contains('hidden') || (tab && tab !== gifTab);
   closePanels();
-  $('gifPanel').classList.remove('hidden');
+  if(!open) return;
+  if(tab) gifTab = tab;
   $('gifSearch').value = '';
-  loadGifs('');
-};
+  box.classList.remove('hidden');
+  renderGif();
+}
+$('gifBtn').onclick = function(){ openGifPanel(); };
+$('pickGif').onclick = function(){ closePanels(); openGifPanel('search'); };
 $('gifSearch').addEventListener('input', function(){
   clearTimeout(gifTimer);
-  var q = this.value.trim();
-  gifTimer = setTimeout(function(){ loadGifs(q); }, 350);
+  gifTimer = setTimeout(renderGif, 300);
 });
+
+// Giphy (sunucuda GIPHY_API_KEY varsa)
 function loadGifs(q){
-  var grid = $('gifGrid'); clear(grid);
+  var grid = $('gifGrid'), run = gifRun;
   grid.appendChild(h('div', {class:'none'}, 'Yükleniyor...'));
   api('/api/gifs?q=' + encodeURIComponent(q)).then(function(r){
+    if(run !== gifRun) return;
     clear(grid);
     if(!r.gifs.length){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
-    r.gifs.forEach(function(g){
-      grid.appendChild(h('img', {src:g.preview, alt:'GIF', loading:'lazy', onclick:function(){ sendGif(g); }}));
-    });
-  }).catch(function(){ clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); });
+    r.gifs.forEach(function(g){ grid.appendChild(gifTile({t:'g', u:g.url, p:g.preview, w:g.w, h:g.h}, false)); });
+  }).catch(function(){ if(run !== gifRun) return; clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); });
 }
-function sendGif(g){
+
+function sendGifItem(it){
   if(!current) return;
   var cid = rand();
+  var url = it.t === 'm' ? mineUrl(it.id) : it.u;
   var m = {id:'t-' + cid, cid:cid, from:me.username, to:current, text:'', kind:'image',
-    file:{url:g.url, mime:'image/gif', name:'GIF', size:0, w:g.w, h:g.h}, ts:Date.now(), status:'pending'};
+    file:{url:url, mime:'image/gif', name:'GIF', size:0, w:it.w, h:it.h}, ts:Date.now(), status:'pending'};
+  if(it.t === 'm') m.mygif = it.id;
+  pushRecent(it);
   addLocal(current, m);
   postMessage(m);
   closePanels();
+}
+
+// ---- kendi GIF'lerimi ekle / sil
+$('fileMyGif').addEventListener('change', function(){
+  var files = Array.prototype.slice.call(this.files || []); this.value = '';
+  if(!files.length) return;
+  var chain = Promise.resolve();
+  files.forEach(function(f){ chain = chain.then(function(){ return addMyGif(f); }); });
+  chain.then(function(){ gifTab = 'mine'; if(!$('gifPanel').classList.contains('hidden')) renderGif(); });
+});
+function imgSize(file){
+  return new Promise(function(resolve){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){ URL.revokeObjectURL(url); resolve({w:img.naturalWidth, h:img.naturalHeight}); };
+    img.onerror = function(){ URL.revokeObjectURL(url); resolve({w:0, h:0}); };
+    img.src = url;
+  });
+}
+function addMyGif(f){
+  if(!/^image\/(gif|webp|png|jpeg)$/.test(f.type)){ toast('"' + f.name + '": sadece GIF, WebP, PNG ya da JPG eklenebilir.'); return Promise.resolve(); }
+  if(f.size > MAX_MYGIF_SIZE){ toast('"' + f.name + '" çok büyük (en fazla 5 MB).'); return Promise.resolve(); }
+  return Promise.all([imgSize(f), loadMine()]).then(function(r){
+    var sz = r[0];
+    var name = (f.name || 'GIF').replace(/\.[^.]+$/, '');
+    return fetch('/api/mygif?name=' + encodeURIComponent(name) + (sz.w ? '&w=' + sz.w + '&h=' + sz.h : ''), {
+      method:'POST', headers:{'Authorization':'Bearer ' + token, 'Content-Type':f.type}, body:f
+    }).then(function(res){ return res.json().then(function(j){ return {ok:res.ok, j:j}; }); }).then(function(x){
+      if(!x.ok){ toast(x.j.error || 'GIF eklenemedi.'); return; }
+      myGifs.push(x.j.gif);
+    });
+  }).catch(function(){ toast('GIF eklenemedi. İnternetini kontrol et.'); });
+}
+function delMyGif(it){
+  if(!window.confirm('Bu GIF koleksiyonundan silinsin mi? (Daha önce gönderdiklerin etkilenmez.)')) return;
+  api('/api/mygif/delete', {body:{id:it.id}}).then(function(){
+    myGifs = (myGifs || []).filter(function(g){ return g.id !== it.id; });
+    store.set('gifRecent', JSON.stringify(getRecent().filter(function(x){ return !(x.t === 'm' && x.id === it.id); })));
+    renderGif();
+  }).catch(function(e){ toast(e.message); });
 }
 
 /* ================= ses mesajı ================= */
