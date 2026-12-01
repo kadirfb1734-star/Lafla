@@ -1527,13 +1527,20 @@ function openProfileSection(box){
 /* ================= canlı bağlantı (SSE) ================= */
 function reportVis(){
   if(!token) return;
-  api('/api/vis', {body:{device:DEVICE, visible:!document.hidden}, noRedirect:true}).catch(function(){});
+  api('/api/vis', {body:{device:DEVICE, visible:!document.hidden, busy:!!(call || gc)}, noRedirect:true}).catch(function(){});
 }
+// uygulamadan çıkılırken (sekme kapanır, telefon uygulamayı dondurur) hemen çevrimdışı bildir
+function reportLeaving(e){
+  if(!token || (e && e.persisted)) return;   // arka plana alma (bfcache) çıkış sayılmaz
+  try{ fetch('/api/vis', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token}, body:JSON.stringify({device:DEVICE, visible:false, busy:!!(call || gc), bye:true})}); }catch(x){}
+}
+window.addEventListener('pagehide', reportLeaving);
 function connect(){
   if(es) es.close();
   var first = true;
   es = new EventSource('/api/stream?token=' + encodeURIComponent(token) + '&device=' + DEVICE);
-  es.addEventListener('hello', function(){
+  es.addEventListener('hello', function(ev){
+    try{ var hd = JSON.parse(ev.data); if(hd && hd.build) checkUpdate(hd.build); }catch(e){}
     if(!first) refreshAll();
     first = false;
     if(document.hidden) reportVis();
@@ -1645,10 +1652,18 @@ function onGRead(p){
   renderList(); if(current === key) renderMessages();
 }
 var typingWho = {};
+var lastSync = 0;
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden || !token || !me) return;
+  if(Date.now() - lastSync < 15000) return;
+  lastSync = Date.now();
+  refreshAll();   // arka plandayken kaçan profil resmi / isim / durum değişikliklerini al
+});
 function onProfile(p){
   AV[p.user] = p.av || 0; NAMES[p.user] = p.name;
   if(p.user === me.username){ me.name = p.name; me.av = p.av; renderMe(); }
   var c = chats.get(p.user); if(c){ c.name = p.name; c.av = p.av; }
+  if(call && call.peer === p.user){ call._avFor = null; renderCall(call); }
   for(var gid in GROUPS){ GROUPS[gid].members.forEach(function(m){ if(m.u === p.user){ m.name = p.name; m.av = p.av; } }); }
   renderList();
   if(current){ updateHeader(); renderMessages(); }
@@ -2984,9 +2999,9 @@ function updBar(){
   var el = $('updBar');
   if(el) return el;
   el = h('div', {id:'updBar', class:'hidden', role:'status'},
-    h('span', null, 'Yeni sürüm hazır.'),
-    h('button', {type:'button', onclick:function(){ upd.dismissed = upd.last; el.classList.add('hidden'); }}, 'Daha sonra'),
-    h('button', {type:'button', class:'go', onclick:updateNow}, 'Şimdi güncelle'));
+    h('span', null, 'Yeni sürüm mevcut.'),
+    h('button', {type:'button', onclick:function(){ upd.dismissed = upd.last; el.classList.add('hidden'); toast('Uygulama kapatılıp açılınca güncellenecek.'); }}, 'Daha sonra'),
+    h('button', {type:'button', class:'go', onclick:updateNow}, 'Güncelle'));
   document.body.appendChild(el);
   return el;
 }
@@ -3002,7 +3017,24 @@ function updateNow(){
   }catch(e){}
   setTimeout(function(){ location.reload(); }, 1500);
 }
-function checkUpdate(){
+var BUILD = '';
+try{ var bm = document.querySelector('meta[name="build"]'); if(bm) BUILD = bm.content || ''; }catch(e){}
+function showUpd(){
+  if(upd.newer && upd.last !== upd.dismissed && !call && !gc && !incoming && !document.hidden) updBar().classList.remove('hidden');
+}
+function onBuild(id){
+  if(!id || id === BUILD) return;
+  upd.newer = true; upd.last = id; showUpd();
+}
+function checkUpdate(known){
+  if(BUILD){
+    // sunucu sürüm numarası verir: sayfa yüklendiğindeki ile şimdiki karşılaştırılır
+    if(typeof known === 'string' && known){ onBuild(known); return; }
+    if(upd.busy || document.hidden || !navigator.onLine){ showUpd(); return; }
+    upd.busy = true;
+    fetch('/api/version', {cache:'no-store', credentials:'omit'}).then(function(r){ return r.json(); }).then(function(j){ upd.busy = false; onBuild(j && j.build); }).catch(function(){ upd.busy = false; });
+    return;
+  }
   if(upd.busy || document.hidden || !navigator.onLine) return;
   upd.busy = true;
   fetchBuild().then(function(hs){
@@ -3014,7 +3046,7 @@ function checkUpdate(){
   }).catch(function(){ upd.busy = false; });
 }
 checkUpdate();
-setInterval(checkUpdate, 5 * 60 * 1000);
+setInterval(checkUpdate, 2 * 60 * 1000);
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('online', checkUpdate);
 
@@ -3359,7 +3391,7 @@ function buildCallSettings(c){
       }}, SHARE_Q[k].label));
     });
     box.appendChild(chips);
-    box.appendChild(row('Ekran sesini paylaş', 'Karşı taraf bilgisayarının sesini duyar. Senin sesin ve karşının sesi karışmaz', sharePrefs, 'audio', function(c){
+    box.appendChild(row('Ekran sesini paylaş', 'Karşı taraf cihazının sesini duyar. Senin sesin ve karşının sesi karışmaz', sharePrefs, 'audio', function(c){
       applyShareChange(c);
       if(c.screenTrack) toast('Ses seçeneği, paylaşımı yeniden başlatınca geçerli olur.');
     }));
@@ -3907,27 +3939,43 @@ function buildFxPanel(c){
 }
 
 /* ekran paylaşma */
-function displayConstraints(){
-  var q = SHARE_Q[sharePrefs.q];
-  return {
-    video:{width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:q.fps, max:q.fps}},
+function displayConstraints(level){
+  // level 0: tam (masaüstü) · 1: sade ses + kalite sınırı · 2: ses true + video true · 3: yalnızca görüntü
+  level = level || 0;
+  var q = SHARE_Q[sharePrefs.q], wantA = !!sharePrefs.audio;
+  if(level >= 3) return {video:true, audio:false};
+  if(level === 2) return {video:true, audio:wantA};
+  var o = {video:{width:{ideal:q.w}, height:{ideal:q.h}, frameRate:{ideal:q.fps}}, audio:wantA};
+  if(level === 1) return o;
+  // tam seçenekler yalnızca masaüstünde: telefon tarayıcıları bu anahtarları tanımayıp isteği bozabiliyor
+  o.video = {width:{ideal:q.w, max:q.w}, height:{ideal:q.h, max:q.h}, frameRate:{ideal:q.fps, max:q.fps}};
+  if(wantA && !isTouch()){
     // ses: ham gelsin (müzik/oyun bozulmasın). Kendi sekmemizin sesi (karşının sesi) paylaşıma karışmasın.
-    audio: sharePrefs.audio ? {
-      echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2,
-      suppressLocalAudioPlayback:true, restrictOwnAudio:true
-    } : false,
-    systemAudio:'include', selfBrowserSurface:'exclude', surfaceSwitching:'include'
-  };
+    o.audio = {echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2, suppressLocalAudioPlayback:true, restrictOwnAudio:true};
+  }
+  if(!isTouch()){ o.systemAudio = 'include'; o.selfBrowserSurface = 'exclude'; o.surfaceSwitching = 'include'; }
+  return o;
 }
 function getDisplay(){
   var gdm = function(o){ return navigator.mediaDevices.getDisplayMedia(o); };
-  return gdm(displayConstraints()).catch(function(err){
-    // tarayıcı bu seçeneklerden birini hiç tanımıyorsa sade istekle tekrar dene
-    if(err && (err.name === 'TypeError' || err.name === 'OverconstrainedError' || err.name === 'NotSupportedError')){
-      return gdm({video:true, audio:false});
-    }
-    throw err;
-  });
+  // Tanınmayan bir seçenek yüzünden önce sesi değil, o seçeneği bırak: kademe kademe sadeleşir.
+  // (Eskiden ilk hatada doğrudan sesiz isteğe düşülüyordu; telefonda ses bu yüzden hiç gitmiyordu.)
+  var retry = function(err){ return err && (err.name === 'TypeError' || err.name === 'OverconstrainedError' || err.name === 'NotSupportedError'); };
+  function step(level){
+    return gdm(displayConstraints(level)).catch(function(err){
+      if(level < 3 && retry(err)) return step(level + 1);
+      throw err;
+    });
+  }
+  return step(0);
+}
+function noShareAudioMsg(){
+  if(isTouch()){
+    return IS_IOS
+      ? 'Bu cihaz ekran sesini göndermedi. iPhone\'da paylaşımı başlatırken açılan ekranda mikrofon/ses seçeneğinin açık olduğundan emin ol; sesi desteklemeyen sürümlerde yalnızca görüntü gider.'
+      : 'Bu tarayıcı ekran sesini göndermedi. Telefonlarda ekran sesi her tarayıcıda desteklenmiyor; yalnızca görüntü paylaşılıyor.';
+  }
+  return 'Ses paylaşılmadı. Ses için "Tüm ekran" veya "Sekme" seçip "Sistem sesini paylaş" kutusunu işaretle (pencere paylaşımında ses olmaz).';
 }
 
 /* kalite basamakları (yüksekten düşüğe). Otomatik mod bunlar arasında gezer. */
@@ -4050,7 +4098,7 @@ function toggleScreen(){
         }catch(e){}
       }
     } else if(sharePrefs.audio){
-      toast('Ses paylaşılmadı. Ses için "Tüm ekran" veya "Sekme" seçip "Sistem sesini paylaş" kutusunu işaretle (pencere paylaşımında ses olmaz).');
+      toast(noShareAudioMsg());
     }
     pushOutTrack(c);
     applyShareQuality(c);
@@ -4424,6 +4472,8 @@ function gLeave(skipApi){
   var c = gc; if(!c) return;
   gc = null;
   gTeardown(c);
+  if(document.hidden) reportVis();
+  setTimeout(function(){ try{ showUpd(); }catch(e){} }, 800);
   playEnded();
   var ov = $('gcall');
   ov.classList.add('hidden'); ov.classList.remove('mini');
@@ -4775,7 +4825,7 @@ function gToggleScreen(){
       c.screenAudioTrack = a;
       a.onended = function(){ if(gc === c && c.screenAudioTrack === a){ c.screenAudioTrack = null; gPushAll(c); gBroadcastMedia(); gRender(); } };
     } else if(sharePrefs.audio){
-      toast('Ses paylaşılmadı. Ses için "Tüm ekran" veya "Sekme" seçip "Sistem sesini paylaş" kutusunu işaretle (pencere paylaşımında ses olmaz).');
+      toast(noShareAudioMsg());
     }
     gPushAll(c); gBroadcastMedia(); gRender();
   }).catch(function(){ c.sharing = false; });
@@ -4819,7 +4869,7 @@ function openGSettings(){
       drawChips();
       s2.appendChild(chips);
       s2.appendChild(h('p', {class:'note'}, 'Grup aramasında herkes herkese ayrı gönderir; kişi sayısı arttıkça kalite otomatik düşürülür.'));
-      s2.appendChild(toggleRow('Ekran sesini paylaş', 'Bilgisayarının sesini de gönderir (bir sonraki paylaşımda geçerli)', sharePrefs.audio, function(v){ sharePrefs.audio = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); }));
+      s2.appendChild(toggleRow('Ekran sesini paylaş', 'Cihazının sesini de gönderir (bir sonraki paylaşımda geçerli)', sharePrefs.audio, function(v){ sharePrefs.audio = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); }));
       s2.appendChild(toggleRow('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs.motion, function(v){ sharePrefs.motion = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); if(gc){ if(gc.screenTrack){ try{ gc.screenTrack.contentHint = v ? 'motion' : 'detail'; }catch(e){} } gPushAll(gc); } }));
       s2.appendChild(toggleRow('GPU öncelikli', 'Video kodlama ve çözmede önce ekran kartını (donanım) kullanır. Bir sonraki aramada geçerli olur', sharePrefs.gpu, function(v){ sharePrefs.gpu = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); codecOrderP = null; }));
       box.appendChild(s2);
@@ -5080,6 +5130,8 @@ function endCall(reason, notify, outcome){
   var c = call;
   if(!c) return;
   call = null;
+  if(document.hidden) reportVis();
+  setTimeout(function(){ try{ showUpd(); }catch(e){} }, 800);
   clearTimeout(c.ringTimer); clearTimeout(c.dcTimer); clearInterval(c.timer);
   stopRing(); unlockScreen(); playEnded();
   if(notify !== false) sendSignal(c.peer, {type:'hangup', callId:c.id});
@@ -5139,6 +5191,7 @@ function onSignal(p){
     } else if(d.type === 'media'){
       var hadS = !!c.remoteScreen;
       c.remoteVideoOn = !!d.video; c.remoteScreen = !!d.screen; c.remoteScreenAudio = !!d.sa;
+      if(c.remoteScreenAudio){ try{ var sap = $('screenAudio').play(); if(sap && sap.catch) sap.catch(function(){}); }catch(e){} }
       if(hadS !== c.remoteScreen && c.watchOff){ c.watchOff = false; var sa0 = $('screenAudio'); try{ sa0.muted = !!sa0._wm; }catch(e){} }
       renderCall(c);
     } else if(d.type === 'watch'){
