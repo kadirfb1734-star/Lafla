@@ -27,7 +27,7 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {}, dis: {}, mutes: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -39,6 +39,7 @@ function applyRaw(raw) {
   db.gmsgs = raw.gmsgs || [];
   db.nicks = raw.nicks || {};
   db.friends = raw.friends || {};
+  db.freq = Array.isArray(raw.freq) ? raw.freq : [];
   db.dis = raw.dis || {};
   db.mutes = raw.mutes || {};
 }
@@ -395,6 +396,7 @@ function chatsFor(u) {
     if (m.to === u && m.status !== 'read' && !m.deleted) c.unread++;
   }
   const fr = new Set(db.friends[u] || []);
+  Object.keys(db.friends).forEach((x) => { if (db.friends[x].includes(u)) fr.add(x); });
   fr.forEach((f) => { if (!map.has(f) && db.users[f]) map.set(f, { user: f, last: null, unread: 0 }); });
   return [...map.values()].map((c) => {
     const usr = db.users[c.user];
@@ -701,6 +703,24 @@ function receiveUpload(req, res, me, url) {
 }
 
 // mesajı kaydet, iki tarafa da ilet, gerekirse bildirim gönder
+function isFriendOf(a, b) { return !!(db.friends[a] && db.friends[a].includes(b)) || !!(db.friends[b] && db.friends[b].includes(a)); }
+function removeFriendship(a, b) {
+  [[a, b], [b, a]].forEach(([x, y]) => {
+    if (!db.friends[x]) return;
+    db.friends[x] = db.friends[x].filter((v) => v !== y);
+    if (!db.friends[x].length) delete db.friends[x];
+  });
+}
+function acceptFriend(me, from) {
+  db.freq = db.freq.filter((r) => !((r.from === from && r.to === me) || (r.from === me && r.to === from)));
+  for (const [x, y] of [[me, from], [from, me]]) {
+    const set = new Set(db.friends[x] || []); set.add(y); db.friends[x] = [...set];
+  }
+  link(me, from);
+  save();
+  pushTo(me, 'friend', { user: from, friend: true }); pushTo(me, 'freqdone', { user: from });
+  pushTo(from, 'friend', { user: me, friend: true, accepted: true, name: db.users[me].name }); pushTo(from, 'freqdone', { user: me });
+}
 function deliver(m) {
   const d = disOf1(m.from, m.to);
   if (d && m.kind !== 'sys') m.exp = m.ts + d * 1000;
@@ -814,7 +834,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, chats: chatsFor(me), nicks: db.nicks[me] || {} });
+    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, chats: chatsFor(me), nicks: db.nicks[me] || {}, freqIn: db.freq.filter((r) => r.to === me && db.users[r.from]).map((r) => ({ user: r.from, name: db.users[r.from].name, av: db.users[r.from].av || 0, ts: r.ts })), freqOut: db.freq.filter((r) => r.from === me).map((r) => r.to) });
   }
 
   if (route === '/api/nick' && method === 'POST') {
@@ -898,18 +918,47 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
-  // arkadaş ekle / çıkar
+  // arkadaşlık: istek gönder / iptal et / arkadaşlıktan çıkar (Discord gibi karşılıklı onaylı)
   if (route === '/api/friend' && method === 'POST') {
     if (limited('fr|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
     const b = await readBody(req);
     const target = String(b.user || '').toLowerCase();
     if (!db.users[target] || target === me) return fail(res, 400, 'Geçersiz kişi.');
-    const list = new Set(db.friends[me] || []);
-    if (b.add) { list.add(target); link(me, target); } else list.delete(target);
-    if (list.size) db.friends[me] = [...list]; else delete db.friends[me];
+    if (!b.add) {
+      const had = isFriendOf(me, target);
+      removeFriendship(me, target);
+      db.freq = db.freq.filter((r) => !((r.from === me && r.to === target) || (r.from === target && r.to === me)));
+      save();
+      pushTo(me, 'friend', { user: target, friend: false }); pushTo(me, 'freqdone', { user: target });
+      if (had) pushTo(target, 'friend', { user: me, friend: false });
+      pushTo(target, 'freqdone', { user: me });
+      return json(res, 200, { ok: true, state: 'none' });
+    }
+    if (isFriendOf(me, target)) return json(res, 200, { ok: true, state: 'friends' });
+    // karşı taraf zaten bana istek göndermişse doğrudan kabul
+    if (db.freq.some((r) => r.from === target && r.to === me)) { acceptFriend(me, target); return json(res, 200, { ok: true, state: 'friends' }); }
+    if (db.freq.some((r) => r.from === me && r.to === target)) return json(res, 200, { ok: true, state: 'sent' });
+    if (db.freq.filter((r) => r.from === me).length >= 50) return fail(res, 400, 'Bekleyen çok fazla isteğin var.');
+    const r = { from: me, to: target, ts: Date.now(), n: false };
+    db.freq.push(r);
     save();
-    pushTo(me, 'friend', { user: target, friend: !!b.add });
-    return json(res, 200, { ok: true, friend: !!b.add });
+    const mu = db.users[me];
+    pushTo(me, 'freqout', { user: target });
+    pushTo(target, 'freq', { user: me, name: mu.name, av: mu.av || 0, ts: r.ts });
+    if (!hasVisible(target)) pushUser(target, 'msg');
+    return json(res, 200, { ok: true, state: 'sent' });
+  }
+
+  if (route === '/api/friend/respond' && method === 'POST') {
+    const b = await readBody(req);
+    const from = String(b.user || '').toLowerCase();
+    const idx = db.freq.findIndex((r) => r.from === from && r.to === me);
+    if (idx < 0) return fail(res, 404, 'İstek bulunamadı.');
+    if (b.accept) { acceptFriend(me, from); return json(res, 200, { ok: true, state: 'friends' }); }
+    db.freq.splice(idx, 1);
+    save();
+    pushTo(me, 'freqdone', { user: from }); pushTo(from, 'freqdone', { user: me });
+    return json(res, 200, { ok: true, state: 'none' });
   }
 
   if (route === '/api/user' && method === 'GET') {
@@ -1391,6 +1440,11 @@ async function handleApi(req, res, url) {
       if (!g) { g = { user: m.from, name: db.users[m.from] ? db.users[m.from].name : m.from, count: 0, text: '' }; groups.set(m.from, g); }
       g.count++;
       g.text = previewOf(m).slice(0, 140);
+    }
+    for (const r of db.freq) {
+      if (r.to !== me || r.n || !db.users[r.from]) continue;
+      r.n = true;
+      groups.set('fr:' + r.from, { user: r.from, name: db.users[r.from].name, count: 1, text: 'seni arkadaş olarak eklemek istiyor' });
     }
     for (const g of Object.values(db.groups)) {
       if (!inGroup(g, me) || isMuted(me, 'g:' + g.id)) continue;

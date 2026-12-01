@@ -869,6 +869,7 @@ function toast(msg){
 
 function hue(s){ var x = 0; for(var i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) % 360; return x; }
 var AV = {}, GROUPS = {}, NAMES = {}, NICKS = {};
+var FREQ_IN = [], FREQ_OUT = {};   // gelen / gönderilen arkadaşlık istekleri
 function isG(k){ return typeof k === 'string' && k.indexOf('g:') === 0; }
 function shown(u, real){ return NICKS[u] || real; }
 function nameOf(u){ if(NICKS[u]) return NICKS[u]; if(NAMES[u]) return NAMES[u]; var c = chats && chats.get(u); return c ? c.name : u; }
@@ -1134,6 +1135,7 @@ function enterApp(){
     me = r.user;
     store.set('lastUser', me.username);
     chats.clear(); AV = {}; GROUPS = {}; NAMES = {}; NICKS = r.nicks || {};
+    FREQ_IN = r.freqIn || []; FREQ_OUT = {}; (r.freqOut || []).forEach(function(u){ FREQ_OUT[u] = true; });
     AV[me.username] = me.av || 0; NAMES[me.username] = me.name;
     r.chats.forEach(function(c){ ingestChat(c); chats.set(c.user, c); });
     $('auth').classList.add('hidden');
@@ -1552,7 +1554,21 @@ function connect(){
   es.addEventListener('status', function(ev){ onStatus(JSON.parse(ev.data)); });
   es.addEventListener('presence', function(ev){ onPresence(JSON.parse(ev.data)); });
   es.addEventListener('mystatus', function(ev){ var d = JSON.parse(ev.data); me.mode = d.mode; me.text = d.text; renderMe(); });
-  es.addEventListener('friend', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.user); if(p.friend && !c) c = ensureChat(p.user); if(c) c.friend = !!p.friend; renderList(); if(current === p.user) updateHeader(); });
+  es.addEventListener('friend', function(ev){
+    var p = JSON.parse(ev.data);
+    if(p.friend){ makeFriendLocal(p.user); if(p.accepted) toast((p.name || p.user) + ' arkadaşlık isteğini kabul etti.'); }
+    else { var c0 = chats.get(p.user); if(c0) c0.friend = false; dropReq(p.user); }
+    renderList(); if(current === p.user) updateHeader();
+  });
+  es.addEventListener('freq', function(ev){
+    var p = JSON.parse(ev.data);
+    NAMES[p.user] = p.name; AV[p.user] = p.av || 0;
+    if(!inReq(p.user)) FREQ_IN.push(p);
+    renderList(); reqNotify(p);
+    toast(p.name + ' seni arkadaş olarak eklemek istiyor.');
+  });
+  es.addEventListener('freqout', function(ev){ var p = JSON.parse(ev.data); FREQ_OUT[p.user] = true; renderList(); });
+  es.addEventListener('freqdone', function(ev){ var p = JSON.parse(ev.data); dropReq(p.user); renderList(); });
   es.addEventListener('dis', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.chat); if(c) c.dis = p.secs; renderList(); if(current === p.chat) updateHeader(); });
   es.addEventListener('mute', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.chat); if(c) c.muted = !!p.mute; renderList(); if(current === p.chat) updateHeader(); });
   es.addEventListener('chatdel', function(ev){ var p = JSON.parse(ev.data); dropChatLocal(p.user); });
@@ -1843,6 +1859,18 @@ function renderList(){
     return false;
   }).sort(function(a, b){ return (b.last ? b.last.ts : 0) - (a.last ? a.last.ts : 0); });
 
+  if(!q && FREQ_IN.length){
+    box.appendChild(h('div', {class:'sect'}, 'Arkadaşlık istekleri · ' + FREQ_IN.length));
+    FREQ_IN.forEach(function(r){
+      var nm = NICKS[r.user] || r.name;
+      var ok = h('button', {type:'button', class:'tag', style:'background:var(--acc);color:#fff;padding:7px 12px;border-radius:12px;font-weight:600', onclick:function(e){ e.stopPropagation(); respondFriend(r.user, true); }}, 'Kabul et');
+      var no = h('button', {type:'button', class:'tag', style:'padding:7px 12px;border-radius:12px;font-weight:600', onclick:function(e){ e.stopPropagation(); respondFriend(r.user, false); }}, 'Reddet');
+      box.appendChild(h('div', {class:'item'}, avatar(nm, r.user, false),
+        h('div', {class:'mid'}, h('div', {class:'nm', text:nm}), h('div', {class:'pv', text:'@' + r.user + ' · seni arkadaş olarak eklemek istiyor'})),
+        h('div', {style:'display:flex;gap:6px;flex-shrink:0'}, ok, no)));
+    });
+    if(items.length) box.appendChild(h('div', {class:'sect'}, 'Sohbetler'));
+  }
   items.forEach(function(c){
     var isTyping = typing.has(c.user);
     var pv = h('div', {class:'pv' + (isTyping ? ' typing' : '')});
@@ -1958,11 +1986,25 @@ function openContactInfo(user){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Kişi bilgisi'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
     box.appendChild(h('div', {class:'acct cur'}, avatar(shown(user, real), user, c.online),
       h('div', {class:'grow'}, h('b', null, real), h('small', null, '@' + user))));
-    var fb = h('button', {type:'button', class:'pbtn', style:'margin-bottom:14px'});
-    function paintFriend(){ var f = !!(chats.get(user) && chats.get(user).friend); clear(fb); fb.appendChild(ic(f ? 'x' : 'userplus')); fb.appendChild(document.createTextNode(f ? 'Arkadaşlıktan çıkar' : 'Arkadaş ekle')); fb.style.background = f ? 'var(--panel2)' : ''; fb.style.color = f ? 'var(--text)' : ''; }
+    var fb = h('button', {type:'button', class:'pbtn', style:'margin-bottom:8px'});
+    var fb2 = h('button', {type:'button', class:'pbtn', style:'margin-bottom:8px;background:var(--panel2);color:var(--text)'}, ic('x'), 'Reddet');
+    function paintFriend(){
+      var st = friendState(user);
+      clear(fb);
+      fb.appendChild(ic(st === 'friends' || st === 'out' ? 'x' : 'userplus'));
+      fb.appendChild(document.createTextNode(st === 'friends' ? 'Arkadaşlıktan çıkar' : st === 'out' ? 'İstek gönderildi · iptal et' : st === 'in' ? 'Arkadaşlık isteğini kabul et' : 'Arkadaş ekle'));
+      var plain = st === 'friends' || st === 'out';
+      fb.style.background = plain ? 'var(--panel2)' : ''; fb.style.color = plain ? 'var(--text)' : '';
+      fb2.classList.toggle('hidden', st !== 'in');
+    }
     paintFriend();
-    fb.onclick = function(){ var f = !!(chats.get(user) && chats.get(user).friend); setFriend(user, !f).then(paintFriend); };
-    box.appendChild(fb);
+    fb.onclick = function(){
+      var st = friendState(user);
+      (st === 'in' ? respondFriend(user, true) : setFriend(user, st === 'none')).then(paintFriend);
+    };
+    fb2.onclick = function(){ respondFriend(user, false).then(paintFriend); };
+    box.appendChild(fb); box.appendChild(fb2);
+    box.appendChild(h('div', {style:'height:6px'}));
     box.appendChild(muteRow(user));
     box.appendChild(disSection(user, true));
     box.appendChild(h('h4', null, 'Bu kişiye verdiğin isim'));
@@ -2082,14 +2124,36 @@ function attachCtx(el, getItems){
   el.addEventListener('click', function(e){ if(fired){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
 }
 function isFriend(user){ var c = chats.get(user); return !!(c && c.friend); }
+function inReq(user){ for(var i = 0; i < FREQ_IN.length; i++) if(FREQ_IN[i].user === user) return true; return false; }
+function friendState(user){ return isFriend(user) ? 'friends' : inReq(user) ? 'in' : FREQ_OUT[user] ? 'out' : 'none'; }
+function dropReq(user){ FREQ_IN = FREQ_IN.filter(function(r){ return r.user !== user; }); delete FREQ_OUT[user]; }
+function makeFriendLocal(user){
+  dropReq(user);
+  var c = chats.get(user) || ensureChat(user); c.friend = true;
+}
+// add=true: istek gönder (karşıdan istek varsa direkt arkadaş olur) · add=false: iptal et / arkadaşlıktan çıkar
 function setFriend(user, add){
-  return api('/api/friend', {body:{user:user, add:!!add}}).then(function(){
-    var c = chats.get(user);
-    if(add){ if(!c) c = ensureChat(user); c.friend = true; }
-    else if(c){ c.friend = false; }
-    renderList();
-    toast(add ? 'Arkadaş eklendi.' : 'Arkadaşlıktan çıkarıldı.');
+  return api('/api/friend', {body:{user:user, add:!!add}}).then(function(r){
+    if(!add){
+      var c = chats.get(user); if(c) c.friend = false; dropReq(user);
+      toast('Arkadaşlıktan çıkarıldı.');
+    } else if(r.state === 'friends'){ makeFriendLocal(user); toast('Artık arkadaşsınız.'); }
+    else { FREQ_OUT[user] = true; toast('Arkadaşlık isteği gönderildi.'); }
+    renderList(); if(current === user) updateHeader();
   }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+function respondFriend(user, accept){
+  return api('/api/friend/respond', {body:{user:user, accept:!!accept}}).then(function(){
+    if(accept){ makeFriendLocal(user); toast('Arkadaş eklendi.'); } else { dropReq(user); toast('İstek reddedildi.'); }
+    renderList(); if(current === user) updateHeader();
+  }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+function reqNotify(p){
+  if(me && me.mode === 'dnd') return;
+  try{ playMsgTone(); }catch(e){}
+  if('Notification' in window && Notification.permission === 'granted' && document.hidden){
+    try{ var n = new Notification(p.name, {body:'seni arkadaş olarak eklemek istiyor', tag:'freq-' + p.user, icon:'/icon-192.png'}); n.onclick = function(){ window.focus(); n.close(); }; }catch(e){}
+  }
 }
 var DIS_LABELS = [[0, 'Kapalı'], [86400, '24 saat'], [604800, '7 gün'], [2592000, '1 ay']];
 function disOf(key){ var c = chats.get(key); if(!c) return 0; return isG(key) ? ((c.group && c.group.dis) || 0) : (c.dis || 0); }
@@ -2157,7 +2221,13 @@ function userMenuItems(user, name){
   var f = isFriend(user);
   var items = [];
   items.push({icon:'users', label:'Profil / kullanıcı bilgisi', fn:function(){ ensureChat(user, name); openContactInfo(user); }});
-  items.push(f ? {icon:'x', label:'Arkadaşlıktan çıkar', cls:'danger', fn:function(){ setFriend(user, false); }} : {icon:'userplus', label:'Arkadaş ekle', fn:function(){ setFriend(user, true); }});
+  var fs = friendState(user);
+  if(fs === 'friends') items.push({icon:'x', label:'Arkadaşlıktan çıkar', cls:'danger', fn:function(){ setFriend(user, false); }});
+  else if(fs === 'out') items.push({icon:'x', label:'Arkadaşlık isteğini iptal et', fn:function(){ setFriend(user, false); }});
+  else if(fs === 'in'){
+    items.push({icon:'userplus', label:'Arkadaşlık isteğini kabul et', fn:function(){ respondFriend(user, true); }});
+    items.push({icon:'x', label:'İsteği reddet', cls:'danger', fn:function(){ respondFriend(user, false); }});
+  } else items.push({icon:'userplus', label:'Arkadaş ekle', fn:function(){ setFriend(user, true); }});
   var mu = isMutedChat(user);
   items.push({icon:mu ? 'bell' : 'bellOff', label:mu ? 'Sesi aç' : 'Sessize al', fn:function(){ setMute(user, !mu); }});
   if(chats.get(user) && (chats.get(user).last || msgs.get(user))) items.push({icon:'trash', label:'Bu sohbeti sil', cls:'danger', fn:function(){ deleteChat(user); }});
