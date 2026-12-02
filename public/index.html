@@ -195,6 +195,7 @@
   #gifGrid .gadd{aspect-ratio:1/1;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:13px;line-height:1.2}
   #gifGrid .gadd .plus{font-size:28px;line-height:1;color:var(--acc)}
   #gifBtn{font-size:11px;font-weight:800;letter-spacing:.2px}
+  #gifGrid .gmore{grid-column:1/-1;padding:11px;border-radius:12px;background:var(--panel2);color:var(--acc);font-size:13.5px;font-weight:600;border:1px solid var(--line)}
   #localVideo{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
   #localVideo:active{cursor:grabbing}
   #lvResize{position:absolute;z-index:4;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:14px;line-height:26px;text-align:center;touch-action:none;cursor:nwse-resize;display:none;-webkit-user-select:none;user-select:none;border:1px solid rgba(255,255,255,.35)}
@@ -2817,16 +2818,38 @@ $('gifSearch').addEventListener('input', function(){
   gifTimer = setTimeout(renderGif, 300);
 });
 
-// Giphy (sunucuda GIPHY_API_KEY varsa)
+// Giphy (sunucuda GIPHY_API_KEY varsa): önce 9 GIF, "Daha fazla göster" ile Giphy'den sonrakiler gelir
 function loadGifs(q){
-  var grid = $('gifGrid'), run = gifRun;
+  var grid = $('gifGrid'), run = gifRun, seen = {}, btn = null;
   grid.appendChild(h('div', {class:'none'}, 'Yükleniyor...'));
-  api('/api/gifs?q=' + encodeURIComponent(q)).then(function(r){
-    if(run !== gifRun) return;
-    clear(grid);
-    if(!r.gifs.length){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
-    r.gifs.forEach(function(g){ grid.appendChild(gifTile({t:'g', u:g.url, p:g.preview, w:g.w, h:g.h}, false)); });
-  }).catch(function(){ if(run !== gifRun) return; clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); });
+  function page(offset, first){
+    return api('/api/gifs?q=' + encodeURIComponent(q) + '&offset=' + offset).then(function(r){
+      if(run !== gifRun) return;
+      if(first) clear(grid);
+      if(btn && btn.parentNode) btn.parentNode.removeChild(btn);
+      btn = null;
+      var added = 0;
+      r.gifs.forEach(function(g){
+        if(seen[g.url]) return;
+        seen[g.url] = 1; added++;
+        grid.appendChild(gifTile({t:'g', u:g.url, p:g.preview, w:g.w, h:g.h}, false));
+      });
+      if(first && !added){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
+      if(r.more) addMoreBtn(r.next);
+    }).catch(function(){
+      if(run !== gifRun) return;
+      if(first){ clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); }
+      else { toast('GIF yüklenemedi.'); if(btn){ btn.disabled = false; btn.textContent = 'Daha fazla göster'; } }
+    });
+  }
+  function addMoreBtn(next){
+    btn = h('button', {type:'button', class:'gmore', onclick:function(){
+      btn.disabled = true; btn.textContent = 'Yükleniyor...';
+      page(next, false);
+    }}, 'Daha fazla göster');
+    grid.appendChild(btn);
+  }
+  page(0, true);
 }
 
 function sendGifItem(it){
