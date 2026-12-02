@@ -38,6 +38,11 @@ Günlük kullanım ve arka plan bildirimi için:
 - **Mesajlaşma:** ✓ gönderildi, ✓✓ iletildi, mavi ✓✓ görüldü, "yazıyor...", son görülme.
 - **Medya:** 📎 ile fotoğraf, video, dosya (varsayılan en fazla 100 GB, `MAX_UPLOAD_MB` ile değişir). Fotoğraflar otomatik küçültülür.
   Mikrofon simgesine basıp ses mesajı kaydedilir. Fotoğrafa dokununca büyür.
+- **Mesaj işlemleri (WhatsApp gibi):** bilgisayarda mesaja **sağ tıkla**, telefonda **basılı tut**: Yanıtla, Kopyala, Düzenle,
+  Sabitle, Benden sil, Herkesten sil. Telefonda mesajı **sağa kaydırınca** yanıtlama açılır.
+  - **Yanıtla:** mesajın alıntısı balonun içinde görünür, alıntıya dokununca asıl mesaja gidilir.
+  - **Düzenle:** sadece kendi metin mesajların, gönderdikten sonra ilk 15 dakika. Düzenlenen mesajda "düzenlendi" yazar.
+  - **Sabitle:** her sohbette en fazla 3 mesaj sabitlenir, iki taraf da sohbetin üstündeki çubukta görür (gruplarda tüm üyeler sabitleyebilir).
 - **GIF ve meme:** Yazı kutusunda emoji simgesinin yanındaki **GIF** düğmesi paneli açar. Sekmeler:
   - 🕒 **Son:** en son gönderdiklerin
   - ⭐ **Benim:** kendi GIF/WebP/PNG/JPG dosyaların. **+ GIF ekle** ile yüklenir (en fazla 5 MB, kişi başı 80 tane),
@@ -183,3 +188,12 @@ Sunucu `index.html`'e `<meta name="build">` ekler ve `/api/version` ile güncel 
 
 ## Yedek
 Gist yedeği artık profil ve grup fotoğraflarını da içerir (`sohbet-avatars.json`). Sunucu boş diskle açılınca hesaplarla birlikte fotoğraflar da geri yüklenir. Mesajlarla gönderilen medya dosyaları yedeğe dahil değildir.
+
+## Yeni: Arayüzler, duvar kağıtları, koyu tema, hafif çalışma
+- **Arayüz düzenleri (Ayarlar → Görünüm → Arayüz):** Cam, Klasik (WhatsApp tarzı düz), Sade (çizgili), Kompakt (sıkışık liste), Yumuşak (çok yuvarlak) ve Terminal (köşeli, eş aralıklı yazı). Renk temasından bağımsızdır; istediğin renk temasıyla birleştirilir. Klasik, Sade, Kompakt, Yumuşak ve Terminal bulanıklık ve saydamlık hesabı kullanmaz.
+- **4 yeni renk teması:** Kiraz, Nane, Kehribar, Kağıt (toplam 12).
+- **Duvar kağıtları:** 8 yerine 20 hazır görsel (şehir gecesi, karlı dağlar, sakura, uzay, dalgalar, geometrik, plaj, synthwave, sonbahar, kamp ateşi, mor sis, yıldızlı gece...) ve görsel dosyası olmayan 8 gradyan. Hazır görseller artık küçük WebP dosyaları (4-36 KB), eskiden bulanıklık filtreli SVG'lerdi; tarayıcı çözerken işlemci harcamıyor. Kendi görselin 1600 px'e küçültülerek saklanır.
+- **Koyu tema:** açık temayla aynı kontrast dengesi. Giden baloncuk, gelen baloncuk, ayırıcı çizgiler, yazı ve ikincil yazı renkleri yeniden ayarlandı; duvar kağıdı koyuda otomatik biraz daha karartılır; giriş kutuları ve kaydırma çubukları tarayıcıya koyu olarak bildirilir.
+- **Hafif mod artık varsayılan (her cihazda):** bulanıklık, animasyon, geçiş efekti ve gölgeler kapalı. Ayarlar → Performans modu'ndan "Tam efekt" ile cam görünümü geri açılır. Sekme arka plandayken duvar kağıdı ve arka plan çizimi durur.
+- **Sunucu:** statik dosyalar bellekte tutulur, metin dosyaları (index.html, js, json) bir kez gzip'lenir (index.html 351 KB → yaklaşık 100 KB), duvar kağıtları ve vendor dosyaları tarayıcıda 7 gün önbelleğe alınır. Yeni sürüm kontrolü 45 sn yerine 3 dakikada bir.
+- **Kalıcı duvar kağıtları:** `public/sw.js` hazır duvar kağıtlarını (`/bg/`) ilk indirmede cihazın kalıcı önbelleğine alır; süre sınırı yok, çevrimdışı da açılır. Görselleri değiştirirsen `BG_CACHE` sürümünü artır.
