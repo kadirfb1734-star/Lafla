@@ -301,6 +301,9 @@
   .srange{display:flex;align-items:center;gap:10px}
   .srange input{flex:1;min-width:0}
   .sval{min-width:44px;text-align:right;font-size:13px;opacity:.8}
+  /* canlı video üstünde cam bulanıklığı her karede yeniden hesaplanır: arama ekranında video varken kapat */
+  #call.rv *,#call.rscreen *,#call.selfscr *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  html[data-idle] *,html[data-idle] *::before,html[data-idle] *::after{animation-play-state:paused !important}
   html[data-perf] *,html[data-perf] *::before,html[data-perf] *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;animation:none !important}
   html[data-perf] body::before{inset:0 !important;filter:none !important}
   html[data-perf] #side,html[data-perf] #main,html[data-perf] #composer,html[data-perf] .auth-card,html[data-perf] .sheetbox,html[data-perf] .msgmenu,html[data-perf] .b,html[data-perf] .item{box-shadow:none !important}
@@ -386,7 +389,8 @@
       radial-gradient(34% 34% at 82% 14%,rgba(108,140,255,.42),transparent 62%),
       radial-gradient(40% 40% at 72% 86%,rgba(255,110,196,.30),transparent 62%),
       radial-gradient(30% 30% at 12% 82%,rgba(255,186,80,.24),transparent 62%);
-    filter:blur(28px);animation:aurora 26s ease-in-out infinite alternate}
+    /* sabit: canlı blur + sonsuz animasyon her karede tüm ekranı + üstündeki cam bulanıklığını yeniden çiziyordu (CPU/GPU) */
+    transform:translateZ(0)}
   [data-theme="dark"] body::before{opacity:.75}
   @keyframes aurora{0%{transform:translate3d(0,0,0) rotate(0) scale(1)}50%{transform:translate3d(3%,-2%,0) rotate(5deg) scale(1.06)}100%{transform:translate3d(-3%,3%,0) rotate(-4deg) scale(1.12)}}
   @media (prefers-reduced-motion:reduce){body::before,*{animation:none !important;transition:none !important}}
@@ -491,7 +495,7 @@
   /* --- arama ekranı --- */
   #call{background:radial-gradient(120% 90% at 20% 10%,#164e63 0,transparent 55%),radial-gradient(90% 80% at 90% 90%,#4c1d95 0,transparent 55%),#0a0f24}
   #call::before{content:"";position:absolute;inset:-20%;pointer-events:none;
-    background:radial-gradient(30% 30% at 25% 30%,rgba(22,199,154,.35),transparent 60%),radial-gradient(30% 30% at 75% 65%,rgba(120,100,255,.4),transparent 60%);filter:blur(30px);animation:aurora 14s ease-in-out infinite alternate}
+    background:radial-gradient(30% 30% at 25% 30%,rgba(22,199,154,.35),transparent 60%),radial-gradient(30% 30% at 75% 65%,rgba(120,100,255,.4),transparent 60%);transform:translateZ(0)}
   #call.rv::before{display:none}
   .cinfo .avatar{width:124px;height:124px;font-size:50px;border:3px solid rgba(255,255,255,.35)}
   #call.ringing .cinfo .avatar,#call.calling .cinfo .avatar{animation:pulse 1.8s infinite}
@@ -3241,6 +3245,11 @@ function applyPerf(){
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
 }
 applyPerf();
+/* pencere gizli/odak dışıyken sonsuz animasyonlar (nokta, yazıyor…, logo) durur */
+(function(){
+  function idle(){ var d = document.hidden || !document.hasFocus(); if(d) document.documentElement.setAttribute('data-idle', '1'); else document.documentElement.removeAttribute('data-idle'); }
+  document.addEventListener('visibilitychange', idle); window.addEventListener('blur', idle); window.addEventListener('focus', idle); idle();
+})();
 var LOOK = {design:'ios', skin:'ios27', acc:'auto', tr:0.38, blur:26};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
@@ -4639,7 +4648,8 @@ function adaptVideo(c, rep, o){
 function applyShareQuality(c){
   if(!c || !c.screenTrack) return;
   var q = SHARE_Q[sharePrefs.q];
-  try{ c.screenTrack.contentHint = sharePrefs.motion ? 'motion' : 'detail'; }catch(e){}
+  /* 'motion' ipucu kodlayıcıyı yazılıma (CPU) düşürüyordu; akıcılık degradationPreference ile sağlanır */
+  try{ c.screenTrack.contentHint = 'detail'; }catch(e){}
   c.screenTrack.__cap = null;   // setVideoParams yakalamayı yeni kaliteye göre ayarlar
   c.tier = null; c.adapt = null;
   setVideoParams(c);
@@ -5410,7 +5420,7 @@ function gToggleScreen(){
     c.sharing = false;
     if(gc !== c){ stopStream(s); return; }
     var t = s.getVideoTracks()[0], a = s.getAudioTracks()[0] || null;
-    try{ t.contentHint = sharePrefs.motion ? 'motion' : 'detail'; }catch(e){}
+    try{ t.contentHint = 'detail'; }catch(e){}
     c.screenTrack = t; c.scrStream = new MediaStream([t]);
     Object.keys(c.peers).forEach(function(u){ c.peers[u].viewerOff = false; });
     t.onended = function(){ if(gc === c && c.screenTrack === t) gStopScreen(c); };
@@ -5463,7 +5473,7 @@ function openGSettings(){
       s2.appendChild(chips);
       s2.appendChild(h('p', {class:'note'}, 'Grup aramasında herkes herkese ayrı gönderir; kişi sayısı arttıkça kalite otomatik düşürülür.'));
       s2.appendChild(toggleRow('Ekran sesini paylaş', 'Cihazının sesini de gönderir (bir sonraki paylaşımda geçerli)', sharePrefs.audio, function(v){ sharePrefs.audio = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); }));
-      s2.appendChild(toggleRow('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs.motion, function(v){ sharePrefs.motion = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); if(gc){ if(gc.screenTrack){ try{ gc.screenTrack.contentHint = v ? 'motion' : 'detail'; }catch(e){} } gPushAll(gc); } }));
+      s2.appendChild(toggleRow('Hareket modu', 'Oyun/video için akıcılık öncelikli. Kapalıysa yazı ve detay öncelikli', sharePrefs.motion, function(v){ sharePrefs.motion = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); if(gc){ if(gc.screenTrack){ try{ gc.screenTrack.contentHint = 'detail'; }catch(e){} } gPushAll(gc); } }));
       s2.appendChild(toggleRow('GPU öncelikli', 'Video kodlama ve çözmede önce ekran kartını (donanım) kullanır. Bir sonraki aramada geçerli olur', sharePrefs.gpu, function(v){ sharePrefs.gpu = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); codecOrderP = null; }));
       s2.appendChild(toggleRow('İşlemci koruması', 'Ekran kartı kodlayamazsa otomatik 720p·30\'a düşer, işlemci (CPU) yüksek kullanılmaz', sharePrefs.guard !== false, function(v){ sharePrefs.guard = v; store.set('sharePrefs', JSON.stringify(sharePrefs)); }));
       box.appendChild(s2);
@@ -5759,11 +5769,12 @@ function endCall(reason, notify, outcome){
   [c.localStream && c.localStream.getTracks(), [c.camTrack, c.screenTrack, c.screenAudioTrack]].forEach(function(list){
     (list || []).forEach(function(t){ try{ if(t) { t.onended = null; t.stop(); } }catch(e){} });
   });
+  try{ if(c.screenStream){ c.screenStream.getTracks().forEach(function(t){ t.onended = null; t.stop(); }); c.screenStream = null; } }catch(e){}
   $('remoteVideo').srcObject = null; $('localVideo').srcObject = null; $('localVideo')._t = null;
   $('screenAudio').srcObject = null;
   var ov = $('call');
   ov.classList.add('hidden');
-  ['rv','rscreen','lv','nomirror','live','ringing','mini','unwatch'].forEach(function(k){ ov.classList.remove(k); });
+  ['rv','rscreen','lv','selfscr','nomirror','live','ringing','mini','unwatch'].forEach(function(k){ ov.classList.remove(k); });
   try{ if(document.fullscreenElement === ov) document.exitFullscreen(); }catch(e){}
   c.watchOff = false;
   $('viewBar').classList.add('hidden'); $('unwatchMsg').classList.add('hidden');
@@ -5930,6 +5941,15 @@ function clearMediaSession(){
   }catch(e){}
 }
 try{ $('remoteVideo').autoPictureInPicture = true; }catch(e){}
+/* masaüstü uygulaması: arama yokken pencere gizlenince/küçülünce çizim ve zamanlayıcılar kısılsın (arkada CPU/GPU yememek için) */
+(function(){
+  var last = null;
+  setInterval(function(){
+    var on = !!(call || gc);
+    if(on === last) return; last = on;
+    try{ if(window.sohbetDesktop && sohbetDesktop.callActive) sohbetDesktop.callActive(on); }catch(e){}
+  }, 1500);
+})();
 document.addEventListener('visibilitychange', function(){ if(call) syncAutoWatch(call); if(gc) gSyncAuto(gc); if(call && call.screenTrack){ try{ updateCallClasses(call); }catch(e){} } });
 document.addEventListener('visibilitychange', function(){
   var c = call; if(!c) return;
