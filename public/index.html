@@ -195,6 +195,12 @@
   #gifGrid .gadd{aspect-ratio:1/1;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:13px;line-height:1.2}
   #gifGrid .gadd .plus{font-size:28px;line-height:1;color:var(--acc)}
   #gifBtn{font-size:11px;font-weight:800;letter-spacing:.2px}
+  #localVideo{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+  #localVideo:active{cursor:grabbing}
+  #lvResize{position:absolute;z-index:4;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:14px;line-height:26px;text-align:center;touch-action:none;cursor:nwse-resize;display:none;-webkit-user-select:none;user-select:none;border:1px solid rgba(255,255,255,.35)}
+  #call.lv:not(.mini) #lvResize{display:block}
+  html.bgpaused *,html.bgpaused *::before,html.bgpaused *::after{animation-play-state:paused !important}
+  .olderBtn{display:block;margin:6px auto 10px;padding:7px 16px;border-radius:999px;background:var(--panel2);color:var(--acc);font-size:13px;font-weight:600;border:1px solid var(--line)}
   #gifBtn span{border:1.8px solid currentColor;border-radius:6px;padding:1px 4px;line-height:1.25}
 
   #lightbox{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
@@ -376,13 +382,13 @@
   }
   html{background:var(--bg)}
   body{background:transparent;letter-spacing:.005em}
-  body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
     background:
       radial-gradient(38% 38% at 18% 22%,rgba(22,199,154,.40),transparent 62%),
       radial-gradient(34% 34% at 82% 14%,rgba(108,140,255,.42),transparent 62%),
       radial-gradient(40% 40% at 72% 86%,rgba(255,110,196,.30),transparent 62%),
       radial-gradient(30% 30% at 12% 82%,rgba(255,186,80,.24),transparent 62%);
-    filter:blur(28px);animation:aurora 26s ease-in-out infinite alternate}
+    }
   [data-theme="dark"] body::before{opacity:.75}
   @keyframes aurora{0%{transform:translate3d(0,0,0) rotate(0) scale(1)}50%{transform:translate3d(3%,-2%,0) rotate(5deg) scale(1.06)}100%{transform:translate3d(-3%,3%,0) rotate(-4deg) scale(1.12)}}
   @media (prefers-reduced-motion:reduce){body::before,*{animation:none !important;transition:none !important}}
@@ -429,7 +435,7 @@
   .item.sel{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
   .item .nm{font-weight:650}
   .avatar{box-shadow:0 4px 14px rgba(40,50,110,.22);text-shadow:0 1px 2px rgba(0,0,0,.25)}
-  .avatar .dot{width:14px;height:14px;right:-1px;bottom:-1px;background:#2ee59d;border:2.5px solid var(--bg);animation:ping 2.2s infinite}
+  .avatar .dot{width:14px;height:14px;right:-1px;bottom:-1px;background:#2ee59d;border:2.5px solid var(--bg);animation:none}
   @keyframes ping{0%{box-shadow:0 0 0 0 rgba(46,229,157,.55)}70%,100%{box-shadow:0 0 0 8px rgba(46,229,157,0)}}
   .topbar .avatar .dot{border-color:var(--bg)}
   .badge{background:linear-gradient(135deg,#16c79a,#3b82f6);box-shadow:0 3px 10px rgba(50,130,230,.4);animation:pop .25s}
@@ -441,15 +447,15 @@
   .item .tick.read{color:#3b9cff}
   .tick.read{color:var(--tickread)}
   .tick.failed{color:#ffb4c3}
-  #hStat.green::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ee59d;margin-right:6px;animation:ping 2.2s infinite}
+  #hStat.green::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#2ee59d;margin-right:6px;animation:none}
 
   /* --- mesajlar --- */
   #msgs{gap:4px;padding:16px 5%}
-  .day{background:var(--panel2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;box-shadow:none;font-weight:600}
+  .day{background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:none;font-weight:600}
   .callmsg{background:var(--panel2);border:1px solid var(--line);border-radius:16px;box-shadow:none}
   .b{border-radius:20px;padding:8px 12px 5px 13px;font-size:15.5px;box-shadow:var(--shadow);border:1px solid var(--line)}
   .b.out{background:var(--outbg);color:#fff;border:0;border-top-right-radius:6px;box-shadow:0 6px 18px rgba(40,110,230,.28)}
-  .b.in{background:var(--in);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top-left-radius:6px}
+  .b.in{background:var(--in);border-top-left-radius:6px}
   .b.out a{color:#d6f0ff}
   .b.out .meta{color:rgba(255,255,255,.78)}
   .b.hasmedia{padding:4px 4px 5px}
@@ -777,6 +783,7 @@
 <div id="call" class="hidden">
   <video id="remoteVideo" autoplay playsinline></video>
   <video id="localVideo" autoplay playsinline muted></video>
+  <div id="lvResize" title="Boyutu değiştir">↘</div>
   <audio id="screenAudio" autoplay></audio>
   <div class="cinfo">
     <div id="callAv"></div>
@@ -1838,9 +1845,13 @@ function markRead(user){
   updateTitle();
 }
 
+/* bellek: ekranda ve bellekte en fazla bu kadar mesaj tutulur, eskileri istenince yüklenir */
+var HIST_PAGE = 120, RENDER_MAX = 100, KEEP_BG = 40;
+var histMore = {}, renderLimit = {}, bubbleCache = new Map();
 function loadHistory(user){
   var gk = isG(user);
-  return api(gk ? '/api/ghistory?g=' + user.slice(2) : '/api/history?with=' + encodeURIComponent(user)).then(function(r){
+  return api(gk ? '/api/ghistory?g=' + user.slice(2) + '&limit=' + HIST_PAGE : '/api/history?with=' + encodeURIComponent(user) + '&limit=' + HIST_PAGE).then(function(r){
+    histMore[user] = !!r.more;
     if(gk){ ingestGroup(r.group); r.messages = r.messages.map(gm); var gc = chats.get(user); if(gc){ gc.name = r.group.name; gc.group = r.group; } }
     var arr = msgs.get(user) || [];
     var pending = arr.filter(function(m){ return m.status === 'pending' || m.status === 'failed'; });
@@ -1968,6 +1979,9 @@ function openChat(user){
   $('chatView').classList.remove('hidden');
   if(!history.state || !history.state.chat) history.pushState({chat:true}, '');
   if(!msgs.has(user)) msgs.set(user, []);
+  bubbleCache = new Map();
+  renderLimit[user] = RENDER_MAX;
+  trimBackground(user);
   updateHeader();
   renderMessages(true);
   renderList();
@@ -1985,6 +1999,9 @@ function openChat(user){
 
 function closeChat(fromPop){
   if(!current) return;
+  trimBackground(null);
+  bubbleCache = new Map();
+  clear($('msgs'));
   current = null;
   $('app').classList.remove('chat-open');
   showEmpty();
@@ -2090,7 +2107,7 @@ function mediaNode(m){
   var node;
   if(m.kind === 'image'){
     var st = (f.w && f.h) ? 'aspect-ratio:' + f.w + '/' + f.h : null;
-    node = h('img', {class:'mimg', src:src, alt:'', loading:'lazy', style:st, onclick:function(){ openLightbox(src, f.name); }});
+    node = h('img', {class:'mimg', src:src, alt:'', loading:'lazy', decoding:'async', style:st, onclick:function(){ openLightbox(src, f.name); }});
   } else if(m.kind === 'video'){
     node = h('video', {class:'mvid', src:src, controls:'', playsinline:'', preload:'metadata'});
   } else if(m.kind === 'audio'){
@@ -2369,22 +2386,44 @@ function renderMessages(forceBottom){
   // ses ya da video oynatılırken yeniden çizip kesme
   if(!forceBottom && mediaPlaying()){ renderDeferred = true; return; }
   renderDeferred = false;
-  var arr = msgs.get(current) || [];
+  var all = msgs.get(current) || [];
+  var lim = renderLimit[current] || RENDER_MAX;
+  var arr = all.length > lim ? all.slice(all.length - lim) : all;
   var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-  clear(box);
+  var want = [], nc = new Map();
+  if(all.length > lim || histMore[current]){
+    want.push(h('button', {type:'button', class:'olderBtn', onclick:showOlder}, 'Daha eski mesajlar'));
+  }
   var lastDay = '', lastOutEl = null, lastOutM = null;
   arr.forEach(function(m){
     var d = dayKey(m.ts);
-    if(d !== lastDay){ box.appendChild(h('div', {class:'day', text:dayLabel(m.ts)})); lastDay = d; }
-    var el = bubble(m);
-    box.appendChild(el);
+    if(d !== lastDay){ want.push(h('div', {class:'day', text:dayLabel(m.ts)})); lastDay = d; }
+    // değişmeyen balonu yeniden kurma: fotoğraf/video tekrar çözülmesin, bellek ve işlemci boşa gitmesin
+    var sig = JSON.stringify(m) + '|' + (m.kind !== 'call' && m.kind !== 'sys' ? nameOf(m.from) : '');
+    var hit = bubbleCache.get(m.id);
+    var el;
+    if(hit && hit.sig === sig){ el = hit.el; }
+    else { el = bubble(m); }
+    nc.set(m.id, {sig:sig, el:el});
+    want.push(el);
     if(m.from === me.username && m.kind !== 'call' && m.kind !== 'deleted' && m.kind !== 'sys'){ lastOutEl = el; lastOutM = m; }
   });
+  bubbleCache = nc;
   if(lastOutEl && lastOutM && lastOutM.status !== 'pending' && lastOutM.status !== 'failed'){
     var lbl = {sent:'Gönderildi', delivered:'İletildi', read:'Görüldü'}[lastOutM.status];
     if(lbl && isG(current) && lastOutM.status === 'read'){ var gg = GROUPS[current.slice(2)]; lbl += ' · ' + lastOutM.rb + '/' + (gg ? gg.members.length - 1 : '?'); }
-    if(lbl) lastOutEl.insertAdjacentElement('afterend', h('div', {class:'seen' + (lastOutM.status === 'read' ? ' read' : '')}, ic(lastOutM.status === 'sent' ? 'check1' : 'check2'), lbl));
+    if(lbl){
+      var seen = h('div', {class:'seen' + (lastOutM.status === 'read' ? ' read' : '')}, ic(lastOutM.status === 'sent' ? 'check1' : 'check2'), lbl);
+      want.splice(want.indexOf(lastOutEl) + 1, 0, seen);
+    }
   }
+  // yerinde güncelle: sadece değişen düğümler eklenir/çıkarılır
+  var cur = box.firstChild;
+  want.forEach(function(n){
+    if(n === cur){ cur = cur.nextSibling; }
+    else { box.insertBefore(n, cur); }
+  });
+  while(cur){ var nx = cur.nextSibling; box.removeChild(cur); cur = nx; }
   var lastEl = box.lastElementChild;
   if(arr.length && lastEl){
     var lm = arr[arr.length - 1];
@@ -2392,6 +2431,41 @@ function renderMessages(forceBottom){
     if(popEl && lm.id !== lastPopId){ lastPopId = lm.id; popEl.classList.add('pop'); }
   }
   if(atBottom || forceBottom) box.scrollTop = box.scrollHeight;
+}
+
+// eski mesajları göster: önce bellekteki gizli kısım, bitince sunucudan bir sayfa daha
+function showOlder(){
+  var user = current; if(!user) return;
+  var box = $('msgs');
+  var prevH = box.scrollHeight, prevTop = box.scrollTop;
+  function keepPos(){ renderMessages(true); box.scrollTop = prevTop + (box.scrollHeight - prevH); }
+  var arr = msgs.get(user) || [];
+  var lim = renderLimit[user] || RENDER_MAX;
+  if(arr.length > lim){ renderLimit[user] = lim + 100; keepPos(); return; }
+  if(!histMore[user]) return;
+  var gk = isG(user), oldest = arr.length ? arr[0].ts : Date.now();
+  api((gk ? '/api/ghistory?g=' + user.slice(2) : '/api/history?with=' + encodeURIComponent(user)) + '&limit=' + HIST_PAGE + '&before=' + oldest).then(function(r){
+    var older = gk ? r.messages.map(gm) : r.messages;
+    histMore[user] = !!r.more;
+    var curArr = msgs.get(user) || [], have = {};
+    curArr.forEach(function(m){ have[m.id] = 1; });
+    older = older.filter(function(m){ return !have[m.id]; });
+    msgs.set(user, older.concat(curArr));
+    renderLimit[user] = (renderLimit[user] || RENDER_MAX) + older.length;
+    if(current === user) keepPos();
+  }).catch(function(){ toast('Eski mesajlar yüklenemedi.'); });
+}
+
+// arka plandaki sohbetlerin mesajlarını bellekten at (açılınca sunucudan tekrar gelir)
+function trimBackground(keepUser){
+  msgs.forEach(function(arr, k){
+    if(k === keepUser || arr.length <= KEEP_BG) return;
+    var tail = arr.slice(arr.length - KEEP_BG);
+    arr.forEach(function(m){ if((m.status === 'pending' || m.status === 'failed') && tail.indexOf(m) < 0) tail.push(m); });
+    msgs.set(k, tail);
+    histMore[k] = true;
+    delete renderLimit[k];
+  });
 }
 
 /* ================= fotoğraf görüntüleyici ================= */
@@ -2687,7 +2761,7 @@ function renderGifTabs(){
 }
 
 function gifTile(it, deletable){
-  var img = h('img', {src:gifSrc(it), alt:'GIF', loading:'lazy', onclick:function(){ sendGifItem(it); }});
+  var img = h('img', {src:gifSrc(it), alt:'GIF', loading:'lazy', decoding:'async', onclick:function(){ sendGifItem(it); }});
   if(!deletable) return img;
   return h('div', {class:'gtile'}, img,
     h('button', {type:'button', class:'gdel', title:'Sil', onclick:function(e){ e.stopPropagation(); delMyGif(it); }}, '✕'));
@@ -2806,6 +2880,137 @@ function delMyGif(it){
     renderGif();
   }).catch(function(e){ toast(e.message); });
 }
+
+/* ================= görüntülü arama: kendi görüntüm taşınır, büyür, küçülür ================= */
+(function(){
+  var lv = $('localVideo'), hd = $('lvResize'), call = $('call');
+  var RATIO = 136 / 96, MARGIN = 8, SIZES = [96, 150, 220];
+  function c01(v){ return typeof v === 'number' && isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; }
+  var pip = {w:96, fx:1, fy:0};
+  try{
+    var sv = JSON.parse(store.get('pip') || 'null');
+    if(sv && sv.w >= 60 && sv.w <= 600){ pip.w = sv.w; pip.fx = c01(sv.fx); pip.fy = c01(sv.fy); }
+  }catch(e){}
+  function savePip(){ store.set('pip', JSON.stringify({w:Math.round(pip.w), fx:+pip.fx.toFixed(3), fy:+pip.fy.toFixed(3)})); }
+  var probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
+  document.body.appendChild(probe);
+  function bounds(){
+    var cw = call.clientWidth, ch = call.clientHeight;
+    var top = Math.max(MARGIN, (parseFloat(getComputedStyle(probe).paddingTop) || 0) + 8);
+    return {cw:cw, ch:ch, top:top, minW:72, maxW:Math.max(80, Math.min(cw - 2 * MARGIN, 440, (ch - top - MARGIN) / RATIO))};
+  }
+  var cur = {w:96, h:136, x:0, y:0};
+  function place(w, h, x, y){
+    cur = {w:w, h:h, x:x, y:y};
+    lv.style.width = w + 'px'; lv.style.height = Math.round(h) + 'px';
+    lv.style.left = Math.round(x) + 'px'; lv.style.top = Math.round(y) + 'px'; lv.style.right = 'auto';
+    hd.style.left = Math.round(x + w - 30) + 'px'; hd.style.top = Math.round(y + h - 30) + 'px';
+  }
+  function layout(){
+    if(!call.classList.contains('lv') || call.classList.contains('mini')) return;
+    var b = bounds(); if(!b.cw) return;
+    var w = Math.max(b.minW, Math.min(b.maxW, pip.w)), h = w * RATIO;
+    place(w, h, MARGIN + pip.fx * Math.max(0, b.cw - w - 2 * MARGIN), b.top + pip.fy * Math.max(0, b.ch - h - b.top - MARGIN));
+  }
+  // ekrandaki piksel konumunu oranlara çevirip kaydeder (pencere boyu değişse de yerinde kalır)
+  function commit(){
+    var b = bounds();
+    pip.w = cur.w;
+    pip.fx = c01((cur.x - MARGIN) / Math.max(1, b.cw - cur.w - 2 * MARGIN));
+    pip.fy = c01((cur.y - b.top) / Math.max(1, b.ch - cur.h - b.top - MARGIN));
+    savePip();
+  }
+  function clampPos(x, y, w, h){
+    var b = bounds();
+    return {x:Math.min(Math.max(MARGIN, x), Math.max(MARGIN, b.cw - w - MARGIN)), y:Math.min(Math.max(b.top, y), Math.max(b.top, b.ch - h - MARGIN))};
+  }
+  function setSize(w, keepCenter){
+    var b = bounds();
+    w = Math.max(b.minW, Math.min(b.maxW, w));
+    var h = w * RATIO;
+    var cx = cur.x + cur.w / 2, cy = cur.y + cur.h / 2;
+    var p = keepCenter ? clampPos(cx - w / 2, cy - h / 2, w, h) : clampPos(cur.x, cur.y, w, h);
+    place(w, h, p.x, p.y);
+  }
+
+  // --- taşıma + iki parmakla büyütme/küçültme
+  var pts = new Map(), g = null, lastTap = 0;
+  function dist(){ var a = Array.from(pts.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; }
+  function startGesture(){
+    var a = Array.from(pts.values());
+    g = {x0:cur.x, y0:cur.y, w0:cur.w, px:a[0].x, py:a[0].y, d0:a.length > 1 ? dist() : 0, cx:cur.x + cur.w / 2, cy:cur.y + cur.h / 2, moved:false};
+  }
+  lv.addEventListener('pointerdown', function(e){
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    try{ lv.setPointerCapture(e.pointerId); }catch(_){}
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    startGesture();
+    e.preventDefault();
+  });
+  lv.addEventListener('pointermove', function(e){
+    if(!pts.has(e.pointerId) || !g) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(pts.size >= 2){
+      g.moved = true;
+      setSizeAbs(g.w0 * dist() / g.d0, g.cx, g.cy);
+    } else {
+      var a = Array.from(pts.values())[0], dx = a.x - g.px, dy = a.y - g.py;
+      if(Math.abs(dx) + Math.abs(dy) > 4) g.moved = true;
+      if(!g.moved) return;
+      var p = clampPos(g.x0 + dx, g.y0 + dy, cur.w, cur.h);
+      place(cur.w, cur.h, p.x, p.y);
+    }
+  });
+  function setSizeAbs(w, cx, cy){
+    var b = bounds();
+    w = Math.max(b.minW, Math.min(b.maxW, w));
+    var h = w * RATIO, p = clampPos(cx - w / 2, cy - h / 2, w, h);
+    place(w, h, p.x, p.y);
+  }
+  function endPtr(e){
+    if(!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if(pts.size > 0){ startGesture(); return; }
+    var moved = g && g.moved; g = null;
+    if(moved){ commit(); return; }
+    // çift dokunuş: küçük → orta → büyük
+    var now = Date.now();
+    if(now - lastTap < 320){
+      lastTap = 0;
+      var next = SIZES.filter(function(w){ return w > cur.w + 8; })[0] || SIZES[0];
+      setSize(next, true); commit();
+    } else lastTap = now;
+  }
+  lv.addEventListener('pointerup', endPtr);
+  lv.addEventListener('pointercancel', endPtr);
+  lv.addEventListener('wheel', function(e){
+    e.preventDefault();
+    setSize(cur.w * (e.deltaY < 0 ? 1.1 : 0.9), true); commit();
+  }, {passive:false});
+
+  // --- köşe tutacağı: sürükleyerek boyutlandır
+  var rs = null;
+  hd.addEventListener('pointerdown', function(e){
+    try{ hd.setPointerCapture(e.pointerId); }catch(_){}
+    rs = {px:e.clientX, py:e.clientY, w0:cur.w, x0:cur.x, y0:cur.y};
+    e.preventDefault(); e.stopPropagation();
+  });
+  hd.addEventListener('pointermove', function(e){
+    if(!rs) return;
+    var b = bounds();
+    var w = Math.max(b.minW, Math.min(b.maxW, rs.w0 + ((e.clientX - rs.px) + (e.clientY - rs.py) / RATIO) * 0.8));
+    var h = w * RATIO, p = clampPos(rs.x0, rs.y0, w, h);
+    place(w, h, p.x, p.y);
+  });
+  function endRs(){ if(!rs) return; rs = null; commit(); }
+  hd.addEventListener('pointerup', endRs);
+  hd.addEventListener('pointercancel', endRs);
+
+  new MutationObserver(layout).observe(call, {attributes:true, attributeFilter:['class']});
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function(){ setTimeout(layout, 250); });
+})();
 
 /* ================= ses mesajı ================= */
 var rec = null;
@@ -3082,6 +3287,7 @@ var SKINS = {
     dark: {bg:'#08090c', pc:'26,28,34',    blobs:['rgba(120,130,160,.30)','rgba(70,78,100,.36)','rgba(150,158,180,.18)','rgba(90,98,120,.26)']}}
 };
 var ACCENTS = ['#0a84ff','#5e5ce6','#bf5af2','#ff4f9a','#ff3b30','#ff9500','#ffcc00','#30d158','#16c79a','#64d2ff'];
+document.addEventListener('visibilitychange', function(){ document.documentElement.classList.toggle('bgpaused', document.hidden); });
 /* performans modu: Android ve zayıf cihazlarda cam bulanıklığı, canlı animasyon ve gölgeleri kapatır */
 var perfMode = store.get('perf') || 'auto';   // auto | on | off
 function perfAuto(){
@@ -3135,7 +3341,7 @@ function applyLook(){
     st.setProperty('--hover', 'rgba(255,255,255,' + Math.max(0.2, pa - 0.1).toFixed(2) + ')');
   }
   var sat = LOOK.skin === 'ios27' ? '1.9' : '1.6';
-  st.setProperty('--glass', 'blur(' + LOOK.blur + 'px) saturate(' + sat + ')');
+  st.setProperty('--glass', 'blur(' + Math.min(LOOK.blur, 18) + 'px) saturate(' + Math.min(sat, 1.4) + ')');
   var b = v.blobs;
   st.setProperty('--aurora',
     'radial-gradient(38% 38% at 18% 22%,' + b[0] + ',transparent 62%),radial-gradient(34% 34% at 82% 14%,' + b[1] + ',transparent 62%),' +

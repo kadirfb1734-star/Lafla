@@ -52,7 +52,25 @@ let saveTimer = null;
 function saveNow() {
   try {
     const tmp = DATA_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db));
+    // tüm veritabanını tek metne çevirmek belleği ikiye katlıyordu: parça parça diske yaz
+    const fd = fs.openSync(tmp, 'w');
+    try {
+      const w = (str) => fs.writeSync(fd, str);
+      w('{');
+      let first = true;
+      for (const k of Object.keys(db)) {
+        const v = db[k];
+        if (v === undefined) continue;
+        w((first ? '' : ',') + JSON.stringify(k) + ':');
+        first = false;
+        if (Array.isArray(v) && v.length > 500) {
+          w('[');
+          for (let i = 0; i < v.length; i += 500) w((i ? ',' : '') + JSON.stringify(v.slice(i, i + 500)).slice(1, -1));
+          w(']');
+        } else w(JSON.stringify(v));
+      }
+      w('}');
+    } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, DATA_FILE);
   } catch (e) {
     console.error('Kayıt hatası:', e.message);
@@ -400,6 +418,22 @@ function copyMyGif(me, id, to) {
     db.files[nid] = { from: me, to, mime: g.mime, name: g.name || 'GIF', size, ts: Date.now() };
     return { id: nid, mime: g.mime, name: g.name || 'GIF', size, w: g.w, h: g.h };
   } catch (e) { return null; }
+}
+
+// Geçmiş sayfalama: sondan başlayıp en fazla `limit` mesaj toplar (tüm sohbeti bellekte kopyalamaz)
+function pageOf(arr, test, mk, url) {
+  const limit = Math.min(400, Math.max(1, parseInt(url.searchParams.get('limit'), 10) || 120));
+  const before = parseInt(url.searchParams.get('before'), 10) || Infinity;
+  const out = [];
+  let more = false;
+  for (let i = arr.length - 1; i >= 0; i--) {
+    const m = arr[i];
+    if (!(m.ts < before) || !test(m)) continue;
+    if (out.length >= limit) { more = true; break; }
+    out.push(mk(m));
+  }
+  out.reverse();
+  return { list: out, more };
 }
 const avPath = (key) => path.join(UP_DIR, 'av_' + key);
 
@@ -1017,11 +1051,8 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/history' && method === 'GET') {
     const w = String(url.searchParams.get('with') || '').toLowerCase();
-    const list = [];
-    for (const m of db.messages) {
-      if (((m.from === me && m.to === w) || (m.from === w && m.to === me)) && !hiddenFor(m, me)) list.push(pub(m));
-    }
-    return json(res, 200, { messages: list.slice(-400) });
+    const pg = pageOf(db.messages, (m) => ((m.from === me && m.to === w) || (m.from === w && m.to === me)) && !hiddenFor(m, me), pub, url);
+    return json(res, 200, { messages: pg.list, more: pg.more });
   }
 
   if (route === '/api/send' && method === 'POST') {
@@ -1391,9 +1422,8 @@ async function handleApi(req, res, url) {
   if (route === '/api/ghistory' && method === 'GET') {
     const g = gOf(url.searchParams.get('g'));
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
-    const list = [];
-    for (const m of db.gmsgs) if (m.g === g.id && !hiddenFor(m, me)) list.push(pubG(m));
-    return json(res, 200, { messages: list.slice(-400), group: pubGroup(g) });
+    const pg = pageOf(db.gmsgs, (m) => m.g === g.id && !hiddenFor(m, me), pubG, url);
+    return json(res, 200, { messages: pg.list, more: pg.more, group: pubGroup(g) });
   }
   if (route === '/api/gsend' && method === 'POST') {
     if (limited('send|' + me, 120, 60 * 1000)) return fail(res, 429, 'Çok hızlı mesaj gönderiyorsun.');
@@ -1621,7 +1651,7 @@ function serveStatic(req, res, pathname) {
     }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': rel.startsWith('/gifpack/') && rel.endsWith('.gif') ? 'public, max-age=604800' : 'no-cache',   // hazır GIF'ler her açılışta tekrar inmesin
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
       'Permissions-Policy': 'microphone=(self), camera=(self), display-capture=(self)',
