@@ -81,22 +81,3 @@ self.addEventListener('notificationclick', function (e) {
     await self.clients.openWindow(user ? '/?open=' + encodeURIComponent(user) : '/');
   })());
 });
-
-/* Hazır duvar kağıtları: bir kez inince cihazda kalıcı saklanır (süre sınırı yok), internet olmasa da açılır.
-   Görseller değişirse BG_CACHE adındaki sürüm numarasını artır. */
-var BG_CACHE = 'sohbet-bg-v2';
-self.addEventListener('fetch', function (e) {
-  var req = e.request;
-  if (req.method !== 'GET') return;
-  var u = new URL(req.url);
-  if (u.origin !== self.location.origin || u.pathname.indexOf('/bg/') !== 0) return;
-  e.respondWith(caches.open(BG_CACHE).then(function (c) {
-    return c.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.ok) c.put(req, res.clone());
-        return res;
-      });
-    });
-  }));
-});

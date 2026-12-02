@@ -13,7 +13,6 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const zlib = require('zlib');
 
 const PORT = parseInt(process.env.PORT, 10) || 3000;
 const DATA_DIR = process.env.DATA_DIR || __dirname;
@@ -1750,53 +1749,26 @@ function buildId() {
     return buildCache.id;
   } catch (e) { return ''; }
 }
-// statik dosyalar bellekte tutulur (değişince yenilenir) ve metin dosyaları bir kez sıkıştırılır:
-// her istekte diskten okuma, özet hesaplama ve sıkıştırma yapılmaz, işlemci boşa harcanmaz
-const staticCache = new Map();
-const COMPRESSIBLE = new Set(['.html', '.js', '.css', '.json', '.svg', '.txt']);
-function staticEntry(file, rel, cb) {
-  fs.stat(file, (err, st) => {
-    if (err || !st.isFile()) return cb(null);
-    const hit = staticCache.get(file);
-    if (hit && hit.m === st.mtimeMs && hit.s === st.size) return cb(hit);
-    fs.readFile(file, (err2, buf) => {
-      if (err2) return cb(null);
-      const ext = path.extname(file).toLowerCase();
-      const ent = { m: st.mtimeMs, s: st.size, buf, gz: null, big: st.size > 2 * 1024 * 1024 };
-      if (rel === '/index.html') {
-        const id = buildId();
-        if (id) ent.buf = Buffer.from(buf.toString('utf8').replace(/<head[^>]*>/i, (m) => m + '<meta name="build" content="' + id + '">'));
-      }
-      if (COMPRESSIBLE.has(ext) && ent.buf.length > 1024) { try { ent.gz = zlib.gzipSync(ent.buf, { level: 9 }); } catch (e) { ent.gz = null; } }
-      if (!ent.big && staticCache.size < 200) staticCache.set(file, ent);
-      cb(ent);
-    });
-  });
-}
 function serveStatic(req, res, pathname) {
   let rel;
   try { rel = decodeURIComponent(pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (rel === '/') rel = '/index.html';
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (file !== PUBLIC_DIR && !file.startsWith(PUBLIC_DIR + path.sep)) { res.writeHead(403); return res.end(); }
-  staticEntry(file, rel, (ent) => {
-    if (!ent) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Bulunamadı'); }
-    const ext = path.extname(file).toLowerCase();
-    const longCache = (rel.startsWith('/gifpack/') && ext === '.gif') || (rel.startsWith('/bg/') && ext === '.webp') || rel.startsWith('/vendor/');
-    const useGz = ent.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-    const body = useGz ? ent.gz : ent.buf;
-    const h = {
-      'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': longCache ? 'public, max-age=604800' : 'no-cache',   // hazır GIF, duvar kağıdı ve vendor dosyaları her açılışta tekrar inmesin
-      'Content-Length': body.length,
-      'Vary': 'Accept-Encoding',
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Bulunamadı'); }
+    if (rel === '/index.html') {
+      const id = buildId();
+      if (id) buf = Buffer.from(buf.toString('utf8').replace(/<head[^>]*>/i, (m) => m + '<meta name="build" content="' + id + '">'));
+    }
+    res.writeHead(200, {
+      'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': rel.startsWith('/gifpack/') && rel.endsWith('.gif') ? 'public, max-age=604800' : 'no-cache',   // hazır GIF'ler her açılışta tekrar inmesin
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
       'Permissions-Policy': 'microphone=(self), camera=(self), display-capture=(self)',
-    };
-    if (useGz) h['Content-Encoding'] = 'gzip';
-    res.writeHead(200, h);
-    res.end(body);
+    });
+    res.end(buf);
   });
 }
 

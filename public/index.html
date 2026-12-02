@@ -707,119 +707,6 @@
   html[data-skin="ios27"] .tchip{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
   html[data-skin="ios27"] .auth-card{border-radius:38px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 30px 80px rgba(20,30,90,.28)}
   html[data-skin="ios27"] #toast{border-radius:22px;max-width:min(92vw,420px);line-height:1.4}
-
-  /* =====================================================================
-     v4: arayüz düzenleri, koyu tema dengesi, hafif mod
-     ===================================================================== */
-  .uis{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:2px 4px}
-  .uic{text-align:left;padding:10px 12px;border-radius:14px;background:var(--panel2);border:2px solid var(--line);display:flex;flex-direction:column;gap:2px}
-  .uic b{font-size:14px}.uic small{font-size:11.5px;color:var(--muted);line-height:1.3}
-  .uic.on{border-color:var(--acc);background:var(--sel)}
-  .wgrid{max-height:46vh;overflow:auto;overscroll-behavior:contain;padding:2px}
-
-  /* koyu tema: açık temadaki kontrast ve derinlik dengesi */
-  html[data-theme="dark"] .b.in{border:1px solid rgba(255,255,255,.12)}
-  html[data-theme="dark"] .b.out{box-shadow:none;border:1px solid rgba(255,255,255,.10)}
-  html[data-theme="dark"] .b.out a{color:#d3ecff}
-  html[data-theme="dark"] .tabs button.on{background:rgba(255,255,255,.14);box-shadow:none}
-  html[data-theme="dark"] .field input,html[data-theme="dark"] .searchwrap input,html[data-theme="dark"] .nrow input,html[data-theme="dark"] .linkbox{border-color:rgba(255,255,255,.14)}
-  html[data-theme="dark"] .field input:focus,html[data-theme="dark"] .searchwrap input:focus{box-shadow:0 0 0 3px rgba(255,255,255,.10)}
-  html[data-theme="dark"] .avatar{box-shadow:0 2px 8px rgba(0,0,0,.4)}
-  html[data-theme="dark"] .day,html[data-theme="dark"] .callmsg,html[data-theme="dark"] .sysmsg{border-color:rgba(255,255,255,.12)}
-  html[data-theme="dark"] .item:hover{background:var(--hover)}
-  html[data-theme="dark"] #toast{background:rgba(40,46,78,.96);border-color:rgba(255,255,255,.16)}
-  html[data-theme="dark"] .seen.read{color:#7fc4ff}
-  html[data-theme="dark"] ::placeholder{color:#8f99c0;opacity:1}
-  html[data-theme="light"] ::placeholder{color:#8a93b0;opacity:1}
-
-  /* hafif mod: geçiş, gölge ve gölgeli yazı yok; çizim maliyeti en aza iner */
-  html[data-perf] *,html[data-perf] *::before,html[data-perf] *::after{transition:none !important;text-shadow:none !important;scroll-behavior:auto !important}
-  html[data-perf] .avatar,html[data-perf] .cb,html[data-perf] .pbtn,html[data-perf] #sendBtn,html[data-perf] .logo,html[data-perf] #empty .big,html[data-perf] .primary,
-  html[data-perf] .badge,html[data-perf] .tchip,html[data-perf] #toast,html[data-perf] #emoji,html[data-perf] #gifPanel,html[data-perf] #attachMenu,html[data-perf] .item,
-  html[data-perf] .skin,html[data-perf] .seg button,html[data-perf] .tabs button,html[data-perf] .ibtn{box-shadow:none !important}
-  html[data-perf] #wall{will-change:auto}
-  html[data-perf] .item:hover,html[data-perf] .ibtn:hover,html[data-perf] .primary:hover,html[data-perf] #sendBtn:hover{transform:none !important}
-  html.bgpaused #wall,html.bgpaused body::before{visibility:hidden}
-
-  /* ---- ortak: düz arayüzlerde sohbet alanı duvar kağıdını gösterir, üst çubuk ve yazı alanı dolu kalır ---- */
-  html[data-ui]:not([data-ui="cam"])[data-theme] .topbar,html[data-ui]:not([data-ui="cam"])[data-theme] #composer{background:var(--panel)}
-  html[data-ui]:not([data-ui="cam"])[data-wall][data-theme] #main{background:transparent}
-  html[data-ui]:not([data-ui="cam"])[data-theme] #side,html[data-ui]:not([data-ui="cam"])[data-theme] #main,html[data-ui]:not([data-ui="cam"])[data-theme] #composer,
-  html[data-ui]:not([data-ui="cam"])[data-theme] .b,html[data-ui]:not([data-ui="cam"])[data-theme] .auth-card{backdrop-filter:none;-webkit-backdrop-filter:none}
-  html[data-ui]:not([data-ui="cam"])[data-theme] .b.pop{animation:none}
-
-  /* ---- Klasik: düz, tam ekran, tek renkli giden balon ---- */
-  html[data-ui="klasik"][data-theme] #side,html[data-ui="klasik"][data-theme] #main{border-radius:0;box-shadow:none}
-  html[data-ui="klasik"][data-theme] #side{border-width:0 1px 0 0}
-  html[data-ui="klasik"][data-theme] #main{border-width:0}
-  html[data-ui="klasik"][data-theme] .item{margin:0;border-radius:0;border-bottom:1px solid var(--line)}
-  html[data-ui="klasik"][data-theme] .item.sel{box-shadow:none}
-  html[data-ui="klasik"][data-theme] .b{border-radius:10px;border:0;box-shadow:0 1px 1px rgba(0,0,0,.14)}
-  html[data-ui="klasik"][data-theme] .b.out{background:var(--outsolid);border-top-right-radius:2px;box-shadow:0 1px 1px rgba(0,0,0,.18)}
-  html[data-ui="klasik"][data-theme] .b.in{border-top-left-radius:2px}
-  html[data-ui="klasik"][data-theme] #composer{margin:0;border-radius:0;border-width:1px 0 0;box-shadow:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-  html[data-ui="klasik"][data-theme] #sendBtn{background:var(--outsolid);box-shadow:none}
-  @media (min-width:821px){html[data-ui="klasik"][data-theme] #app.show{gap:0;padding:0}}
-
-  /* ---- Sade: çizgili, boş, gölgesiz ---- */
-  html[data-ui="sade"][data-theme] #side,html[data-ui="sade"][data-theme] #main{border-radius:14px;box-shadow:none;border:1px solid var(--line)}
-  html[data-ui="sade"][data-theme] .item{border-radius:10px;margin:1px 6px}
-  html[data-ui="sade"][data-theme] .item.sel{box-shadow:none;border:1px solid var(--acc)}
-  html[data-ui="sade"][data-theme] .b{border-radius:14px;box-shadow:none}
-  html[data-ui="sade"][data-theme] .b.out{background:var(--panel);color:var(--text);border:1.5px solid var(--acc)}
-  html[data-ui="sade"][data-theme] .b.out .meta{color:var(--muted)}
-  html[data-ui="sade"][data-theme] .b.out a{color:var(--acc)}
-  html[data-ui="sade"][data-theme] .b.in{background:var(--panel);border:1px solid var(--line)}
-  html[data-ui="sade"][data-theme] #composer{border-radius:14px;box-shadow:none;border:1px solid var(--line)}
-  html[data-ui="sade"][data-theme] #sendBtn{background:transparent;color:var(--acc);box-shadow:none;border:1.5px solid var(--acc)}
-  html[data-ui="sade"][data-theme] .avatar{box-shadow:none}
-  @media (min-width:821px){html[data-ui="sade"][data-theme] #app.show{gap:10px;padding:10px}}
-
-  /* ---- Kompakt: daha çok sohbet, daha az boşluk ---- */
-  html[data-ui="kompakt"][data-theme] #side,html[data-ui="kompakt"][data-theme] #main{border-radius:10px;box-shadow:none}
-  html[data-ui="kompakt"][data-theme] .item{margin:0 4px;padding:6px 10px;border-radius:8px}
-  html[data-ui="kompakt"][data-theme] .item .avatar{transform:scale(.86);transform-origin:center}
-  html[data-ui="kompakt"][data-theme] .b{border-radius:10px;padding:4px 9px 3px;font-size:14px;line-height:1.3;box-shadow:none}
-  html[data-ui="kompakt"][data-theme] #msgs{gap:2px;padding:8px 3%}
-  html[data-ui="kompakt"][data-theme] .ibtn{width:36px;height:36px;font-size:19px}
-  html[data-ui="kompakt"][data-theme] .searchwrap{padding:6px 10px}
-  html[data-ui="kompakt"][data-theme] .searchwrap input{padding-top:8px;padding-bottom:8px}
-  html[data-ui="kompakt"][data-theme] #composer{margin:4px 8px 8px;border-radius:16px;box-shadow:none;padding:3px 4px 3px 6px}
-  html[data-ui="kompakt"][data-theme] #sendBtn{width:38px;height:38px;box-shadow:none}
-  @media (min-width:821px){html[data-ui="kompakt"][data-theme] #app.show{gap:8px;padding:8px}}
-
-  /* ---- Yumuşak: büyük yuvarlaklar, pastel kartlar ---- */
-  html[data-ui="yumusak"][data-theme] #side,html[data-ui="yumusak"][data-theme] #main{border-radius:34px;box-shadow:none;border-color:transparent}
-  html[data-ui="yumusak"][data-theme] .item{border-radius:26px;margin:3px 10px;padding:12px 14px}
-  html[data-ui="yumusak"][data-theme] .item.sel{box-shadow:none}
-  html[data-ui="yumusak"][data-theme] .b{border-radius:26px;padding:9px 15px 6px;border:0;box-shadow:none}
-  html[data-ui="yumusak"][data-theme] .b.out{border-bottom-right-radius:8px}
-  html[data-ui="yumusak"][data-theme] .b.in{border-bottom-left-radius:8px}
-  html[data-ui="yumusak"][data-theme] .searchwrap input{border-radius:999px}
-  html[data-ui="yumusak"][data-theme] #composer{border-radius:999px;box-shadow:none;margin:6px 16px 16px}
-  html[data-ui="yumusak"][data-theme] .tchip,html[data-ui="yumusak"][data-theme] .seg,html[data-ui="yumusak"][data-theme] .seg button{border-radius:999px}
-  @media (min-width:821px){html[data-ui="yumusak"][data-theme] #app.show{gap:16px;padding:16px}}
-
-  /* ---- Terminal: köşeli, eş aralıklı yazı, vurgu rengi çerçeveler ---- */
-  html[data-ui="terminal"][data-theme] body{font-family:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,"Liberation Mono",monospace;letter-spacing:0}
-  html[data-ui="terminal"][data-theme] #side,html[data-ui="terminal"][data-theme] #main{border-radius:2px;box-shadow:none;border:1px solid var(--acc)}
-  html[data-ui="terminal"][data-theme] .item{border-radius:2px;margin:0 4px}
-  html[data-ui="terminal"][data-theme] .item.sel{box-shadow:none;border-left:3px solid var(--acc)}
-  html[data-ui="terminal"][data-theme] .b{border-radius:2px;box-shadow:none;font-size:14.5px;border:1px solid var(--line)}
-  html[data-ui="terminal"][data-theme] .b.out{background:var(--panel);color:var(--text);border:1px solid var(--acc)}
-  html[data-ui="terminal"][data-theme] .b.out .meta{color:var(--muted)}
-  html[data-ui="terminal"][data-theme] .b.out a{color:var(--acc)}
-  html[data-ui="terminal"][data-theme] .b.in{background:var(--panel)}
-  html[data-ui="terminal"][data-theme] #composer{border-radius:2px;box-shadow:none;border:1px solid var(--acc)}
-  html[data-ui="terminal"][data-theme] #sendBtn{border-radius:2px;background:var(--acc);box-shadow:none}
-  html[data-ui="terminal"][data-theme] .avatar{border-radius:3px}
-  html[data-ui="terminal"][data-theme] .avatar .avimg{border-radius:3px}
-  html[data-ui="terminal"][data-theme] .searchwrap input,html[data-ui="terminal"][data-theme] .field input,html[data-ui="terminal"][data-theme] .auth-card{border-radius:2px}
-  @media (min-width:821px){html[data-ui="terminal"][data-theme] #app.show{gap:6px;padding:6px}}
-
-  /* hafif modda da duvar kağıdı görünsün: sohbet alanı saydam, üst çubuk ve yazı alanı dolu kalır */
-  html[data-perf][data-wall] #main{background:transparent}
-  html[data-perf][data-wall] .topbar,html[data-perf][data-wall] #composer{background:var(--panel)}
 </style>
 </head>
 <body>
@@ -2460,7 +2347,7 @@ document.addEventListener('pointerdown', function(e){ if(!(e.target.closest && e
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideMsgMenu(); });
 window.addEventListener('scroll', hideMsgMenu, true);
 
-/* ================= yanıtla / düzenle / sabitle (sohbet uygulamalarındaki gibi) ================= */
+/* ================= yanıtla / düzenle / sabitle (WhatsApp gibi) ================= */
 function rpLabel(k, t){
   if(t) return t;
   return {image:'📷 Fotoğraf', video:'🎥 Video', audio:'🎤 Ses mesajı', gif:'GIF', file:'📄 Dosya'}[k] || 'Mesaj';
@@ -2620,7 +2507,7 @@ function attachMenu(el, m){
   el.addEventListener('click', function(e){
     if(fired || swDid){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; swDid = false; }
   }, true);
-  // sağa kaydır = yanıtla (sohbet uygulamalarındaki gibi)
+  // sağa kaydır = yanıtla (WhatsApp gibi)
   if(m.kind !== 'deleted' && m.kind !== 'call' && m.kind !== 'sys' && String(m.id).indexOf('t-') !== 0){
     var x0 = 0, y0 = 0, sw = false, pull = 0, buzz = false;
     el.addEventListener('touchstart', function(e){ var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; sw = false; pull = 0; buzz = false; swDid = false; }, {passive:true});
@@ -3731,30 +3618,9 @@ var SKINS = {
   seker:    {name:'Şeker', acc:'#ff4f9a', acc2:'#ff9a3c',
     light:{bg:'#ffe6f1', pc:'255,255,255', blobs:['rgba(255,79,154,.42)','rgba(255,154,60,.36)','rgba(120,210,255,.38)','rgba(190,150,255,.36)']},
     dark: {bg:'#160812', pc:'48,22,40',    blobs:['rgba(255,79,154,.40)','rgba(255,154,60,.28)','rgba(80,180,240,.26)','rgba(170,120,255,.28)']}},
-  kiraz:    {name:'Kiraz', acc:'#e5365f', acc2:'#ff7a59',
-    light:{bg:'#ffe4ea', pc:'255,255,255', blobs:['rgba(229,54,95,.40)','rgba(255,122,89,.34)','rgba(255,190,200,.50)','rgba(180,90,200,.22)']},
-    dark: {bg:'#14070b', pc:'44,20,28',    blobs:['rgba(229,54,95,.38)','rgba(255,122,89,.26)','rgba(160,60,120,.26)','rgba(255,150,150,.16)']}},
-  nane:     {name:'Nane', acc:'#14b88c', acc2:'#3fb8e8',
-    light:{bg:'#dff7ef', pc:'255,255,255', blobs:['rgba(20,184,140,.40)','rgba(63,184,232,.34)','rgba(170,240,210,.50)','rgba(120,220,255,.34)']},
-    dark: {bg:'#04120e', pc:'16,40,34',    blobs:['rgba(20,184,140,.36)','rgba(63,184,232,.28)','rgba(40,150,120,.28)','rgba(120,230,200,.14)']}},
-  kehribar: {name:'Kehribar', acc:'#e89a14', acc2:'#e0572b',
-    light:{bg:'#fff1d6', pc:'255,255,255', blobs:['rgba(232,154,20,.42)','rgba(224,87,43,.30)','rgba(255,214,120,.50)','rgba(255,170,110,.30)']},
-    dark: {bg:'#130d04', pc:'44,32,14',    blobs:['rgba(232,154,20,.34)','rgba(224,87,43,.28)','rgba(255,200,90,.18)','rgba(180,90,40,.26)']}},
-  kagit:    {name:'Kağıt', acc:'#3d6df5', acc2:'#6b8cff',
-    light:{bg:'#f4f1ea', pc:'255,255,255', blobs:['rgba(255,236,200,.60)','rgba(220,230,250,.50)','rgba(255,220,220,.40)','rgba(235,235,225,.60)']},
-    dark: {bg:'#0e0f12', pc:'28,29,34',    blobs:['rgba(70,80,110,.26)','rgba(50,56,80,.30)','rgba(90,70,70,.16)','rgba(60,62,70,.26)']}},
   grafit:   {name:'Grafit', acc:'#7d8aa3', acc2:'#4f5b73',
     light:{bg:'#e6e8ee', pc:'255,255,255', blobs:['rgba(140,150,175,.40)','rgba(190,195,210,.46)','rgba(110,120,145,.30)','rgba(220,224,235,.50)']},
     dark: {bg:'#08090c', pc:'26,28,34',    blobs:['rgba(120,130,160,.30)','rgba(70,78,100,.36)','rgba(150,158,180,.18)','rgba(90,98,120,.26)']}}
-};
-/* arayüz düzenleri: tasarım dili. solid=true olanlar bulanıklık/saydamlık kullanmaz (en az işlemci/ekran kartı) */
-var UIS = {
-  cam:     {name:'Cam',     desc:'Yüzen, saydam paneller', solid:false},
-  klasik:  {name:'Klasik',  desc:'Düz, tam ekran, klasik sohbet görünümü', solid:true},
-  sade:    {name:'Sade',    desc:'Çizgili, gölgesiz, hafif', solid:true},
-  kompakt: {name:'Kompakt', desc:'Sıkışık liste, küçük yazı', solid:true},
-  yumusak: {name:'Yumuşak', desc:'Çok yuvarlak, pastel kartlar', solid:true},
-  terminal:{name:'Terminal',desc:'Köşeli, eş aralıklı yazı', solid:true}
 };
 var ACCENTS = ['#0a84ff','#5e5ce6','#bf5af2','#ff4f9a','#ff3b30','#ff9500','#ffcc00','#30d158','#16c79a','#64d2ff'];
 document.addEventListener('visibilitychange', function(){ document.documentElement.classList.toggle('bgpaused', document.hidden); });
@@ -3774,12 +3640,11 @@ function applyPerf(){
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
 }
 applyPerf();
-var LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28};
+var LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
   if(lk){
     if(SKINS[lk.skin]) LOOK.skin = lk.skin;
-    if(UIS[lk.ui]) LOOK.ui = lk.ui;
     if(typeof lk.acc === 'string' && (lk.acc === 'auto' || /^#[0-9a-f]{6}$/i.test(lk.acc))) LOOK.acc = lk.acc;
     if(typeof lk.tr === 'number' && lk.tr >= 0 && lk.tr <= 0.92) LOOK.tr = lk.tr;
     if(typeof lk.blur === 'number' && lk.blur >= 0 && lk.blur <= 50) LOOK.blur = lk.blur;
@@ -3791,64 +3656,45 @@ function rgbHex(a){ return '#' + a.map(function(v){ v = Math.max(0, Math.min(255
 function shade(hex, k){ return rgbHex(hexRgb(hex).map(function(v){ return v * k; })); }
 function applyLook(){
   var root = document.documentElement, st = root.style;
-  var sk = SKINS[LOOK.skin] || SKINS.ios27, ui = UIS[LOOK.ui] || UIS.cam;
+  var sk = SKINS[LOOK.skin] || SKINS.ios27;
   var dark = root.getAttribute('data-theme') === 'dark';
   var v = dark ? sk.dark : sk.light;
   var pa = Math.max(0.06, 1 - LOOK.tr);                    // panel görünürlüğü
-  if(dark) pa = Math.max(pa, 0.5);                         // koyuda yazı okunaklı kalsın
-  if(perfOn()) pa = Math.max(pa, 0.88);                    // bulanıklık kapalıyken panel daha dolgun olsun
-  if(ui.solid) pa = 0.97;                                  // düz arayüzlerde panel dolu: saydamlık hesabı yok
+  if(perfOn()) pa = Math.max(pa, 0.86);                    // bulanıklık kapalıyken panel daha dolgun olsun
   var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
   var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : sk.acc2;
   var ar = hexRgb(acc).join(',');
   root.setAttribute('data-skin', LOOK.skin);
-  root.setAttribute('data-ui', LOOK.ui in UIS ? LOOK.ui : 'cam');
-  st.colorScheme = dark ? 'dark' : 'light';
   st.setProperty('--bg', v.bg);
   st.setProperty('--panel', 'rgba(' + v.pc + ',' + pa.toFixed(2) + ')');
   if(dark){
-    // koyu tema açık temayla aynı kontrast dengesini taşısın: baloncuk, ayırıcı çizgi ve yazı renkleri
-    st.setProperty('--panel2', 'rgba(255,255,255,' + (0.07 + pa * 0.03).toFixed(3) + ')');
-    st.setProperty('--in', 'rgba(255,255,255,0.14)');
-    st.setProperty('--hover', 'rgba(255,255,255,.09)');
-    st.setProperty('--line', 'rgba(255,255,255,.12)');
-    st.setProperty('--edge', 'rgba(255,255,255,.16)');
-    st.setProperty('--text', '#f1f3ff');
-    st.setProperty('--muted', '#a9b2d6');
+    st.setProperty('--panel2', 'rgba(255,255,255,' + (0.025 + pa * 0.05).toFixed(3) + ')');
+    st.setProperty('--in', 'rgba(255,255,255,' + (0.04 + pa * 0.07).toFixed(3) + ')');
+    st.setProperty('--hover', 'rgba(255,255,255,.07)');
   } else {
     st.setProperty('--panel2', 'rgba(255,255,255,' + Math.max(0.18, pa - 0.1).toFixed(2) + ')');
     st.setProperty('--in', 'rgba(255,255,255,' + Math.min(0.97, pa + 0.24).toFixed(2) + ')');
     st.setProperty('--hover', 'rgba(255,255,255,' + Math.max(0.2, pa - 0.1).toFixed(2) + ')');
-    st.setProperty('--line', 'rgba(22,26,51,.09)');
-    st.setProperty('--edge', 'rgba(255,255,255,.55)');
-    st.setProperty('--text', '#161a33');
-    st.setProperty('--muted', '#656d8c');
   }
-  var sat = LOOK.skin === 'ios27' ? 1.8 : 1.5;
-  st.setProperty('--glass', ui.solid ? 'none' : 'blur(' + Math.min(LOOK.blur, 30) + 'px) saturate(' + sat + ')');
+  var sat = LOOK.skin === 'ios27' ? '1.9' : '1.6';
+  st.setProperty('--glass', 'blur(' + Math.min(LOOK.blur, 18) + 'px) saturate(' + Math.min(sat, 1.4) + ')');
   var b = v.blobs;
   st.setProperty('--aurora',
     'radial-gradient(38% 38% at 18% 22%,' + b[0] + ',transparent 62%),radial-gradient(34% 34% at 82% 14%,' + b[1] + ',transparent 62%),' +
     'radial-gradient(40% 40% at 72% 86%,' + b[2] + ',transparent 62%),radial-gradient(30% 30% at 12% 82%,' + b[3] + ',transparent 62%)');
   st.setProperty('--acc', acc); st.setProperty('--acc-d', shade(acc, 0.82)); st.setProperty('--acc2', acc2);
   st.setProperty('--out', shade(acc, 0.82));
-  // giden baloncuk: koyuda vurgu rengi biraz koyulaşır, beyaz yazı açıktaki kadar okunur kalır
-  var oa = dark ? shade(acc, 0.78) : acc, ob = dark ? shade(acc2, 0.78) : acc2;
-  st.setProperty('--outbg', 'linear-gradient(135deg,' + oa + ',' + ob + ')');
-  st.setProperty('--outsolid', dark ? shade(acc, 0.72) : shade(acc, 0.88));
-  st.setProperty('--sel', 'rgba(' + ar + ',' + (dark ? '.22' : '.16') + ')');
-  st.setProperty('--accglow', 'rgba(' + ar + ',' + (dark ? '.22' : '.34') + ')');
+  st.setProperty('--outbg', 'linear-gradient(135deg,' + acc + ',' + acc2 + ')');
+  st.setProperty('--sel', 'rgba(' + ar + ',.16)');
+  st.setProperty('--accglow', 'rgba(' + ar + ',.34)');
   var m = document.querySelector('meta[name=theme-color]');
   if(m) m.setAttribute('content', v.bg);
-  var w = document.getElementById('wall');
-  if(w && typeof wallPref !== 'undefined') w.style.setProperty('--wdim', String(wdimEff()));
 }
 function skinPreview(k){
   var d = (document.documentElement.getAttribute('data-theme') === 'dark') ? SKINS[k].dark : SKINS[k].light, b = d.blobs;
   return 'radial-gradient(60% 70% at 15% 20%,' + b[0] + ',transparent 70%),radial-gradient(60% 70% at 85% 25%,' + b[1] + ',transparent 70%),radial-gradient(60% 70% at 70% 95%,' + b[2] + ',transparent 70%),' + d.bg;
 }
-var wallRedraw = null;
-function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); applyWall(); if(wallRedraw) wallRedraw(); themeIcon(); }
+function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); themeIcon(); }
 function openLookSection(box){
   var sec = h('section', null, h('h4', null, 'Görünüm'));
   // açık / koyu
@@ -3862,17 +3708,6 @@ function openLookSection(box){
     seg.appendChild(bt);
   });
   sec.appendChild(seg);
-  // arayüz düzeni
-  sec.appendChild(h('div', {class:'lab'}, 'Arayüz'));
-  var ug = h('div', {class:'uis'}), uBtns = {};
-  Object.keys(UIS).forEach(function(k){
-    var bt = h('button', {type:'button', class:'uic' + (LOOK.ui === k ? ' on' : ''), onclick:function(){
-      LOOK.ui = k; saveLook(); applyLook();
-      Object.keys(uBtns).forEach(function(x){ uBtns[x].classList.toggle('on', x === k); });
-    }}, h('b', null, UIS[k].name), h('small', null, UIS[k].desc));
-    uBtns[k] = bt; ug.appendChild(bt);
-  });
-  sec.appendChild(ug);
   // temalar
   sec.appendChild(h('div', {class:'lab'}, 'Tema'));
   var grid = h('div', {class:'skins'}), skBtns = {};
@@ -3914,7 +3749,7 @@ function openLookSection(box){
   // performans
   sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
   var pseg = h('div', {class:'seg'});
-  [['auto', 'Otomatik'], ['on', 'Hafif'], ['off', 'Tam efekt']].forEach(function(o){
+  [['auto', 'Otomatik'], ['on', 'Açık'], ['off', 'Kapalı']].forEach(function(o){
     var bt = h('button', {type:'button', class:o[0] === perfMode ? 'on' : '', onclick:function(){
       perfMode = o[0]; store.set('perf', perfMode); applyPerf(); applyLook();
       Array.prototype.forEach.call(pseg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
@@ -3922,9 +3757,9 @@ function openLookSection(box){
     pseg.appendChild(bt);
   });
   sec.appendChild(pseg);
-  sec.appendChild(h('p', {class:'note'}, 'Tam efekt: cam bulanıklığı ve saydamlık (iOS 27 görünümü). Hafif: bulanıklık, animasyon ve gölgeleri kapatır; işlemci, ekran kartı ve pil kullanımı en aza iner. Otomatik: Android ve zayıf cihazlarda hafif, diğerlerinde tam efekt. Düz arayüzler (Klasik, Sade, Kompakt, Yumuşak, Terminal) bulanıklık kullanmaz.'));
+  sec.appendChild(h('p', {class:'note'}, 'Takılma varsa aç: bulanıklık ve hareketli efektleri kapatır, pil de harcamaz. Otomatik: Android ve zayıf cihazlarda açılır.'));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
-    LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28}; saveLook(); applyLook(); openSettings();
+    LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26}; saveLook(); applyLook(); openSettings();
   }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
   box.appendChild(sec);
 }
@@ -3932,21 +3767,7 @@ function openLookSection(box){
 /* ================= arka plan görselleri ================= */
 var WALLS = [
   ['dag-gunbatimi', 'Dağ gün batımı'], ['orman-sis', 'Sisli orman'], ['okyanus-ufuk', 'Okyanus'], ['gece-gol', 'Gece gölü'],
-  ['col-kum', 'Çöl'], ['cicek-tepeler', 'Çiçekli tepeler'], ['kuzey-isiklari', 'Kuzey ışıkları'], ['bulutlar', 'Bulutlar'],
-  ['sehir-gecesi', 'Şehir gecesi'], ['kar-daglari', 'Karlı dağlar'], ['sakura', 'Sakura'], ['uzay', 'Uzay'],
-  ['dalgalar', 'Dalgalar'], ['geometrik', 'Geometrik'], ['plaj', 'Plaj'], ['synthwave', 'Synthwave'],
-  ['sonbahar', 'Sonbahar'], ['kamp-atesi', 'Kamp ateşi'], ['mor-sis', 'Mor sis'], ['yildizli-gece', 'Yıldızlı gece']
-];
-/* görsel dosyası yok: sadece CSS gradyanı, hiç indirme ve çözme maliyeti yok */
-var WALLG = [
-  ['gun-dogumu', 'Gün doğumu', 'linear-gradient(160deg,#ff9a8b,#ff6a88 55%,#6a82fb)', 'linear-gradient(160deg,#3a1f3d,#5c2a52 55%,#1f2a5c)'],
-  ['okyanus', 'Derin deniz', 'linear-gradient(160deg,#a8e6f5,#6fc3de 50%,#4a9cc0)', 'linear-gradient(160deg,#0f2027,#203a43 50%,#2c5364)'],
-  ['nane-sekeri', 'Nane', 'linear-gradient(160deg,#d4fc79,#96e6a1)', 'linear-gradient(160deg,#10281a,#1d4a33)'],
-  ['gece-mavisi', 'Mavi', 'linear-gradient(160deg,#cfe2ff,#9bb8ff 60%,#7a90f0)', 'linear-gradient(160deg,#0a1128,#1b2a5c 60%,#3a4a9a)'],
-  ['mor-pembe', 'Mor pembe', 'linear-gradient(160deg,#e3b8ff,#ff9ee8)', 'linear-gradient(160deg,#3a0f6b,#7a0f8a)'],
-  ['sicak-kum', 'Sıcak kum', 'linear-gradient(160deg,#f6d365,#fda085)', 'linear-gradient(160deg,#4a3410,#6b3a22)'],
-  ['komur', 'Kömür', 'linear-gradient(160deg,#e4e6ea,#c8ccd4)', 'linear-gradient(160deg,#141414,#2b2b2e)'],
-  ['kagit-krem', 'Krem', 'linear-gradient(160deg,#fdfbf4,#efe7d6)', 'linear-gradient(160deg,#1c1a16,#2a2620)']
+  ['col-kum', 'Çöl'], ['cicek-tepeler', 'Çiçekli tepeler'], ['kuzey-isiklari', 'Kuzey ışıkları'], ['bulutlar', 'Bulutlar']
 ];
 var wallPref = {sel:'', dim:0.25};
 try{
@@ -3987,29 +3808,15 @@ function wallAdd(blob){ var id = rand(); return wallTx('readwrite', function(st)
 function wallDel(id){ return wallTx('readwrite', function(st){ return st.delete(id); }); }
 function wallGet(id){ return wallTx('readonly', function(st){ return st.get(id); }); }
 
-// koyu temada duvar kağıdı biraz daha karartılır: yazılar açık temadaki kadar okunur
-function isDark(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
-function wdimEff(){
-  var d = (typeof wallPref !== 'undefined' && wallPref) ? wallPref.dim : 0.25;
-  // hazır görsellerin gece sürümü zaten koyu: ek karartma az. Kendi görselin ve düz renkler için daha fazla
-  var ready = (typeof wallPref !== 'undefined' && wallPref && /^[pg]:/.test(wallPref.sel));
-  if(isDark()) d = Math.min(0.85, d + (ready ? 0.05 : 0.2));
-  return d;
-}
 var wallUrl = null;
 function applyWall(){
   var root = document.documentElement, el = $('wall');
   if(!el){ el = h('div', {id:'wall'}); document.body.insertBefore(el, document.body.firstChild); }
-  el.style.setProperty('--wdim', String(wdimEff()));
+  el.style.setProperty('--wdim', String(wallPref.dim));
   var sel = wallPref.sel;
   function show(url){ el.style.backgroundImage = 'url("' + url + '")'; root.setAttribute('data-wall', '1'); }
-  function showCss(css){ el.style.backgroundImage = css; root.setAttribute('data-wall', '1'); }
   function none(){ el.style.backgroundImage = ''; root.removeAttribute('data-wall'); }
-  if(sel.slice(0, 2) === 'p:' && /^[a-z0-9-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + (isDark() ? '-k' : '') + '.webp');
-  else if(sel.slice(0, 2) === 'g:'){
-    var gw = WALLG.filter(function(x){ return x[0] === sel.slice(2); })[0];
-    if(gw) showCss(isDark() ? gw[3] : gw[2]); else none();
-  }
+  if(sel.slice(0, 2) === 'p:' && /^[a-z-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + '.svg');
   else if(sel.slice(0, 2) === 'u:'){
     wallGet(sel.slice(2)).then(function(r){
       if(!r || !r.blob || wallPref.sel !== sel){ if(!r){ wallPref.sel = ''; saveWall(); none(); } return; }
@@ -4023,11 +3830,11 @@ function wallFromFile(file){
     var url = URL.createObjectURL(file), img = new Image();
     img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('bad')); };
     img.onload = function(){
-      var k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      var k = Math.min(1, 2000 / Math.max(img.width, img.height));
       var cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
       cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
       URL.revokeObjectURL(url);
-      cv.toBlob(function(b){ b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.8);
+      cv.toBlob(function(b){ b ? res(b) : rej(new Error('blob')); }, 'image/jpeg', 0.86);
     };
     img.src = url;
   });
@@ -4046,8 +3853,7 @@ function wallSection(box){
     urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = [];
     clear(grid);
     tile('', '', 'Yok');
-    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + (isDark() ? '-k' : '') + '.webp)', w[1]); });
-    WALLG.forEach(function(w){ tile('g:' + w[0], 'background-image:' + (isDark() ? w[3] : w[2]), w[1]); });
+    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + '.svg)', w[1]); });
     wallList().then(function(list){
       list.forEach(function(r){
         var u = URL.createObjectURL(r.blob); urls.push(u);
@@ -4060,7 +3866,6 @@ function wallSection(box){
     }).catch(function(){});
   }
   draw();
-  wallRedraw = draw;
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
     pickPhoto(function(f){
       wallFromFile(f).then(wallAdd).then(function(id){
@@ -4071,7 +3876,7 @@ function wallSection(box){
   }}, ic('image') , 'Kendi görselini ekle'));
   var out = h('span', null, Math.round(wallPref.dim * 100) + '%');
   var inp = h('input', {type:'range', min:'0', max:'0.8', step:'0.01', value:String(wallPref.dim)});
-  inp.addEventListener('input', function(){ wallPref.dim = parseFloat(inp.value); out.textContent = Math.round(wallPref.dim * 100) + '%'; $('wall').style.setProperty('--wdim', String(wdimEff())); });
+  inp.addEventListener('input', function(){ wallPref.dim = parseFloat(inp.value); out.textContent = Math.round(wallPref.dim * 100) + '%'; $('wall').style.setProperty('--wdim', String(wallPref.dim)); });
   inp.addEventListener('change', saveWall);
   sec.appendChild(h('div', {class:'lrow'}, h('span', null, 'Karartma'), inp, out));
   sec.appendChild(h('p', {class:'note'}, 'Görseller bu cihazda saklanır, çıkış yapsan da silinmez. Telefon ve bilgisayar için ayrı ayrı seçebilirsin.'));
@@ -4137,7 +3942,7 @@ function checkUpdate(known){
   }).catch(function(){ upd.busy = false; });
 }
 checkUpdate();
-setInterval(checkUpdate, 180 * 1000);
+setInterval(checkUpdate, 45 * 1000);
 window.addEventListener('pageshow', function(){ checkUpdate(); });
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(); });
 window.addEventListener('online', checkUpdate);
