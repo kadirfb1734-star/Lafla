@@ -211,6 +211,7 @@
   #call.rscreen #remoteVideo{object-fit:contain}
   #localVideo{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:96px;height:136px;object-fit:cover;border-radius:12px;background:#222;transform:scaleX(-1) scale(var(--z,1));display:none;box-shadow:0 4px 18px rgba(0,0,0,.5);z-index:3}
   #call.lv #localVideo{display:block}
+  #call.selfscr #localVideo{display:block;width:176px;height:99px;object-fit:contain;transform:none;border-radius:10px;border:2px solid rgba(37,211,102,.7)}
   #call.nomirror #localVideo{transform:scale(var(--z,1))}
   .cinfo{position:relative;text-align:center;z-index:2}
   .cinfo .avatar{width:112px;height:112px;font-size:46px;margin:0 auto 18px}
@@ -3779,6 +3780,7 @@ function updateCallClasses(c){
   ov.classList.toggle('rscreen', !!c.remoteScreen);
   ov.classList.toggle('unwatch', !!(c.remoteScreen && c.watchOff));
   ov.classList.toggle('lv', !!(c.camTrack && !c.screenTrack));
+  ov.classList.toggle('selfscr', !!(c.screenTrack && !document.hidden && !c.mini));   // paylaştığın ekran küçük önizlemede görünür
   ov.classList.toggle('nomirror', !!(c.screenTrack || c.facing === 'environment'));
   ov.classList.toggle('live', c.state === 'connected');
   ov.classList.toggle('ringing', c.state === 'incoming' || c.state === 'calling');
@@ -3786,7 +3788,8 @@ function updateCallClasses(c){
   ov.classList.toggle('mini', mini);
   if(!mini){ ov.style.left = ''; ov.style.top = ''; ov.style.right = ''; ov.style.bottom = ''; }
   var lv = $('localVideo');
-  var t = c.screenTrack ? null : ((c.fx && c.fx.track) || c.camTrack);   // kendi ekranın canlı önizlenmez (her kare CPU'dan geçer)
+  // Paylaşılan ekran küçük önizlemede görünür; pencere gizliyken/küçükken önizleme kapanır (boşuna kare işlenmesin)
+  var t = c.screenTrack ? ((document.hidden || c.mini) ? null : c.screenTrack) : ((c.fx && c.fx.track) || c.camTrack);
   if(t){
     if(lv._t !== t){ lv.srcObject = new MediaStream([t]); lv._t = t; }
   } else { lv.srcObject = null; lv._t = null; }
@@ -4661,7 +4664,7 @@ function toggleScreen(){
     if(call !== c){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
     var t = s.getVideoTracks()[0];
     var a = s.getAudioTracks()[0] || null;
-    c.screenTrack = t; c.peerUnwatch = false;
+    c.screenTrack = t; c.screenStream = s; c.peerUnwatch = false;
     t.onended = function(){ if(call === c && c.screenTrack === t) stopScreen(c); };
     if(a){
       try{ a.contentHint = 'music'; }catch(e){}
@@ -4688,9 +4691,12 @@ function toggleScreen(){
 }
 function stopScreen(c){
   if(!c.screenTrack) return;
-  var t = c.screenTrack;
-  c.screenTrack = null; c.peerUnwatch = false;
+  var t = c.screenTrack, st = c.screenStream;
+  c.screenTrack = null; c.screenStream = null; c.peerUnwatch = false;
   try{ t.onended = null; t.stop(); }catch(e){}
+  // yakalama oturumunu tamamen kapat: akıştaki tüm izleri durdur, önizlemeyi boşalt (arkada GPU/CPU yemesin)
+  try{ if(st) st.getTracks().forEach(function(x){ try{ x.onended = null; x.stop(); }catch(e){} }); }catch(e){}
+  try{ var lv0 = $('localVideo'); lv0.srcObject = null; lv0._t = null; }catch(e){}
   dropScreenAudio(c);
   hideShareInfo();
   c.tier = null; c.adapt = null;
@@ -5924,7 +5930,7 @@ function clearMediaSession(){
   }catch(e){}
 }
 try{ $('remoteVideo').autoPictureInPicture = true; }catch(e){}
-document.addEventListener('visibilitychange', function(){ if(call) syncAutoWatch(call); if(gc) gSyncAuto(gc); });
+document.addEventListener('visibilitychange', function(){ if(call) syncAutoWatch(call); if(gc) gSyncAuto(gc); if(call && call.screenTrack){ try{ updateCallClasses(call); }catch(e){} } });
 document.addEventListener('visibilitychange', function(){
   var c = call; if(!c) return;
   if(document.hidden){
