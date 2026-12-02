@@ -38,7 +38,7 @@ Günlük kullanım ve arka plan bildirimi için:
 - **Mesajlaşma:** ✓ gönderildi, ✓✓ iletildi, mavi ✓✓ görüldü, "yazıyor...", son görülme.
 - **Medya:** 📎 ile fotoğraf, video, dosya (varsayılan en fazla 100 GB, `MAX_UPLOAD_MB` ile değişir). Fotoğraflar otomatik küçültülür.
   Mikrofon simgesine basıp ses mesajı kaydedilir. Fotoğrafa dokununca büyür.
-- **Mesaj işlemleri (WhatsApp gibi):** bilgisayarda mesaja **sağ tıkla**, telefonda **basılı tut**: Yanıtla, Kopyala, Düzenle,
+- **Mesaj işlemleri (sohbet uygulamalarındaki gibi):** bilgisayarda mesaja **sağ tıkla**, telefonda **basılı tut**: Yanıtla, Kopyala, Düzenle,
   Sabitle, Benden sil, Herkesten sil. Telefonda mesajı **sağa kaydırınca** yanıtlama açılır.
   - **Yanıtla:** mesajın alıntısı balonun içinde görünür, alıntıya dokununca asıl mesaja gidilir.
   - **Düzenle:** sadece kendi metin mesajların, gönderdikten sonra ilk 15 dakika. Düzenlenen mesajda "düzenlendi" yazar.
@@ -190,10 +190,11 @@ Sunucu `index.html`'e `<meta name="build">` ekler ve `/api/version` ile güncel 
 Gist yedeği artık profil ve grup fotoğraflarını da içerir (`sohbet-avatars.json`). Sunucu boş diskle açılınca hesaplarla birlikte fotoğraflar da geri yüklenir. Mesajlarla gönderilen medya dosyaları yedeğe dahil değildir.
 
 ## Yeni: Arayüzler, duvar kağıtları, koyu tema, hafif çalışma
-- **Arayüz düzenleri (Ayarlar → Görünüm → Arayüz):** Cam, Klasik (WhatsApp tarzı düz), Sade (çizgili), Kompakt (sıkışık liste), Yumuşak (çok yuvarlak) ve Terminal (köşeli, eş aralıklı yazı). Renk temasından bağımsızdır; istediğin renk temasıyla birleştirilir. Klasik, Sade, Kompakt, Yumuşak ve Terminal bulanıklık ve saydamlık hesabı kullanmaz.
+- **Arayüz düzenleri (Ayarlar → Görünüm → Arayüz):** Cam, Klasik (düz, tam ekran), Sade (çizgili), Kompakt (sıkışık liste), Yumuşak (çok yuvarlak) ve Terminal (köşeli, eş aralıklı yazı). Renk temasından bağımsızdır; istediğin renk temasıyla birleştirilir. Klasik, Sade, Kompakt, Yumuşak ve Terminal bulanıklık ve saydamlık hesabı kullanmaz.
 - **4 yeni renk teması:** Kiraz, Nane, Kehribar, Kağıt (toplam 12).
 - **Duvar kağıtları:** 8 yerine 20 hazır görsel (şehir gecesi, karlı dağlar, sakura, uzay, dalgalar, geometrik, plaj, synthwave, sonbahar, kamp ateşi, mor sis, yıldızlı gece...) ve görsel dosyası olmayan 8 gradyan. Hazır görseller artık küçük WebP dosyaları (4-36 KB), eskiden bulanıklık filtreli SVG'lerdi; tarayıcı çözerken işlemci harcamıyor. Kendi görselin 1600 px'e küçültülerek saklanır.
 - **Koyu tema:** açık temayla aynı kontrast dengesi. Giden baloncuk, gelen baloncuk, ayırıcı çizgiler, yazı ve ikincil yazı renkleri yeniden ayarlandı; duvar kağıdı koyuda otomatik biraz daha karartılır; giriş kutuları ve kaydırma çubukları tarayıcıya koyu olarak bildirilir.
-- **Hafif mod artık varsayılan (her cihazda):** bulanıklık, animasyon, geçiş efekti ve gölgeler kapalı. Ayarlar → Performans modu'ndan "Tam efekt" ile cam görünümü geri açılır. Sekme arka plandayken duvar kağıdı ve arka plan çizimi durur.
+- **Cam efekti (iOS 27 görünümü) varsayılan:** daha saydam (%50) ve bulanık. Android ve zayıf cihazlarda Otomatik mod hafife geçer; Ayarlar → Performans modu'ndan "Hafif" (bulanıklık, animasyon, gölge yok) ya da "Tam efekt" seçilir. Sekme arka plandayken duvar kağıdı ve arka plan çizimi durur.
 - **Sunucu:** statik dosyalar bellekte tutulur, metin dosyaları (index.html, js, json) bir kez gzip'lenir (index.html 351 KB → yaklaşık 100 KB), duvar kağıtları ve vendor dosyaları tarayıcıda 7 gün önbelleğe alınır. Yeni sürüm kontrolü 45 sn yerine 3 dakikada bir.
 - **Kalıcı duvar kağıtları:** `public/sw.js` hazır duvar kağıtlarını (`/bg/`) ilk indirmede cihazın kalıcı önbelleğine alır; süre sınırı yok, çevrimdışı da açılır. Görselleri değiştirirsen `BG_CACHE` sürümünü artır.
+- **Gündüz/gece duvar kağıtları:** 20 hazır duvar kağıdının ve 8 gradyanın hepsinin iki sürümü var. Açık temada gündüz (`ad.webp`), koyu temada gece (`ad-k.webp`) görünür; tema düğmesine basınca anında değişir. Gece sürümlerde gökyüzü karanlık, yıldızlı; gündüz sürümlerde güneşli ve aydınlık. 40 dosya toplam yaklaşık 400 KB. Önbellek sürümü `sohbet-bg-v2`.

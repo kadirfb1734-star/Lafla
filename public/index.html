@@ -2460,7 +2460,7 @@ document.addEventListener('pointerdown', function(e){ if(!(e.target.closest && e
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideMsgMenu(); });
 window.addEventListener('scroll', hideMsgMenu, true);
 
-/* ================= yanıtla / düzenle / sabitle (WhatsApp gibi) ================= */
+/* ================= yanıtla / düzenle / sabitle (sohbet uygulamalarındaki gibi) ================= */
 function rpLabel(k, t){
   if(t) return t;
   return {image:'📷 Fotoğraf', video:'🎥 Video', audio:'🎤 Ses mesajı', gif:'GIF', file:'📄 Dosya'}[k] || 'Mesaj';
@@ -2620,7 +2620,7 @@ function attachMenu(el, m){
   el.addEventListener('click', function(e){
     if(fired || swDid){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; swDid = false; }
   }, true);
-  // sağa kaydır = yanıtla (WhatsApp gibi)
+  // sağa kaydır = yanıtla (sohbet uygulamalarındaki gibi)
   if(m.kind !== 'deleted' && m.kind !== 'call' && m.kind !== 'sys' && String(m.id).indexOf('t-') !== 0){
     var x0 = 0, y0 = 0, sw = false, pull = 0, buzz = false;
     el.addEventListener('touchstart', function(e){ var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; sw = false; pull = 0; buzz = false; swDid = false; }, {passive:true});
@@ -3750,7 +3750,7 @@ var SKINS = {
 /* arayüz düzenleri: tasarım dili. solid=true olanlar bulanıklık/saydamlık kullanmaz (en az işlemci/ekran kartı) */
 var UIS = {
   cam:     {name:'Cam',     desc:'Yüzen, saydam paneller', solid:false},
-  klasik:  {name:'Klasik',  desc:'Düz, tam ekran, WhatsApp tarzı', solid:true},
+  klasik:  {name:'Klasik',  desc:'Düz, tam ekran, klasik sohbet görünümü', solid:true},
   sade:    {name:'Sade',    desc:'Çizgili, gölgesiz, hafif', solid:true},
   kompakt: {name:'Kompakt', desc:'Sıkışık liste, küçük yazı', solid:true},
   yumusak: {name:'Yumuşak', desc:'Çok yuvarlak, pastel kartlar', solid:true},
@@ -3760,14 +3760,21 @@ var ACCENTS = ['#0a84ff','#5e5ce6','#bf5af2','#ff4f9a','#ff3b30','#ff9500','#ffc
 document.addEventListener('visibilitychange', function(){ document.documentElement.classList.toggle('bgpaused', document.hidden); });
 /* performans modu: Android ve zayıf cihazlarda cam bulanıklığı, canlı animasyon ve gölgeleri kapatır */
 var perfMode = store.get('perf') || 'auto';   // auto | on | off
-function perfAuto(){ return true; }   // varsayılan: her cihazda hafif mod (bulanıklık, animasyon, gölge yok)
+function perfAuto(){
+  try{
+    if(/Android/i.test(navigator.userAgent)) return true;
+    if(navigator.deviceMemory && navigator.deviceMemory <= 3) return true;
+    if(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4 && /Mobi/i.test(navigator.userAgent)) return true;
+  }catch(e){}
+  return false;
+}
 function perfOn(){ return perfMode === 'on' || (perfMode === 'auto' && perfAuto()); }
 function applyPerf(){
   var on = perfOn();
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
 }
 applyPerf();
-var LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.38, blur:26};
+var LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
   if(lk){
@@ -3788,7 +3795,7 @@ function applyLook(){
   var dark = root.getAttribute('data-theme') === 'dark';
   var v = dark ? sk.dark : sk.light;
   var pa = Math.max(0.06, 1 - LOOK.tr);                    // panel görünürlüğü
-  if(dark) pa = Math.max(pa, 0.66);                        // koyuda yazı okunaklı kalsın
+  if(dark) pa = Math.max(pa, 0.5);                         // koyuda yazı okunaklı kalsın
   if(perfOn()) pa = Math.max(pa, 0.88);                    // bulanıklık kapalıyken panel daha dolgun olsun
   if(ui.solid) pa = 0.97;                                  // düz arayüzlerde panel dolu: saydamlık hesabı yok
   var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
@@ -3817,8 +3824,8 @@ function applyLook(){
     st.setProperty('--text', '#161a33');
     st.setProperty('--muted', '#656d8c');
   }
-  var sat = LOOK.skin === 'ios27' ? 1.9 : 1.6;
-  st.setProperty('--glass', ui.solid ? 'none' : 'blur(' + Math.min(LOOK.blur, 18) + 'px) saturate(' + Math.min(sat, 1.4) + ')');
+  var sat = LOOK.skin === 'ios27' ? 1.8 : 1.5;
+  st.setProperty('--glass', ui.solid ? 'none' : 'blur(' + Math.min(LOOK.blur, 30) + 'px) saturate(' + sat + ')');
   var b = v.blobs;
   st.setProperty('--aurora',
     'radial-gradient(38% 38% at 18% 22%,' + b[0] + ',transparent 62%),radial-gradient(34% 34% at 82% 14%,' + b[1] + ',transparent 62%),' +
@@ -3840,7 +3847,8 @@ function skinPreview(k){
   var d = (document.documentElement.getAttribute('data-theme') === 'dark') ? SKINS[k].dark : SKINS[k].light, b = d.blobs;
   return 'radial-gradient(60% 70% at 15% 20%,' + b[0] + ',transparent 70%),radial-gradient(60% 70% at 85% 25%,' + b[1] + ',transparent 70%),radial-gradient(60% 70% at 70% 95%,' + b[2] + ',transparent 70%),' + d.bg;
 }
-function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); themeIcon(); }
+var wallRedraw = null;
+function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); applyWall(); if(wallRedraw) wallRedraw(); themeIcon(); }
 function openLookSection(box){
   var sec = h('section', null, h('h4', null, 'Görünüm'));
   // açık / koyu
@@ -3906,7 +3914,7 @@ function openLookSection(box){
   // performans
   sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
   var pseg = h('div', {class:'seg'});
-  [['auto', 'Otomatik (hafif)'], ['on', 'Hafif'], ['off', 'Tam efekt']].forEach(function(o){
+  [['auto', 'Otomatik'], ['on', 'Hafif'], ['off', 'Tam efekt']].forEach(function(o){
     var bt = h('button', {type:'button', class:o[0] === perfMode ? 'on' : '', onclick:function(){
       perfMode = o[0]; store.set('perf', perfMode); applyPerf(); applyLook();
       Array.prototype.forEach.call(pseg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
@@ -3914,9 +3922,9 @@ function openLookSection(box){
     pseg.appendChild(bt);
   });
   sec.appendChild(pseg);
-  sec.appendChild(h('p', {class:'note'}, 'Hafif mod: bulanıklık, animasyon ve gölgeleri kapatır; işlemci, ekran kartı ve pil kullanımı en aza iner. Otomatik de hafif çalışır. "Tam efekt" cam görünümünü açar. Düz arayüzler (Klasik, Sade, Kompakt, Yumuşak, Terminal) zaten bulanıklık kullanmaz.'));
+  sec.appendChild(h('p', {class:'note'}, 'Tam efekt: cam bulanıklığı ve saydamlık (iOS 27 görünümü). Hafif: bulanıklık, animasyon ve gölgeleri kapatır; işlemci, ekran kartı ve pil kullanımı en aza iner. Otomatik: Android ve zayıf cihazlarda hafif, diğerlerinde tam efekt. Düz arayüzler (Klasik, Sade, Kompakt, Yumuşak, Terminal) bulanıklık kullanmaz.'));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
-    LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.38, blur:26}; saveLook(); applyLook(); openSettings();
+    LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28}; saveLook(); applyLook(); openSettings();
   }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
   box.appendChild(sec);
 }
@@ -3931,14 +3939,14 @@ var WALLS = [
 ];
 /* görsel dosyası yok: sadece CSS gradyanı, hiç indirme ve çözme maliyeti yok */
 var WALLG = [
-  ['gun-dogumu', 'Gün doğumu', 'linear-gradient(160deg,#ff9a8b,#ff6a88 55%,#6a82fb)'],
-  ['okyanus', 'Derin deniz', 'linear-gradient(160deg,#0f2027,#203a43 50%,#2c5364)'],
-  ['nane-sekeri', 'Nane', 'linear-gradient(160deg,#d4fc79,#96e6a1)'],
-  ['gece-mavisi', 'Gece mavisi', 'linear-gradient(160deg,#0a1128,#1b2a5c 60%,#3a4a9a)'],
-  ['mor-pembe', 'Mor pembe', 'linear-gradient(160deg,#7f00ff,#e100ff)'],
-  ['sicak-kum', 'Sıcak kum', 'linear-gradient(160deg,#f6d365,#fda085)'],
-  ['komur', 'Kömür', 'linear-gradient(160deg,#141414,#2b2b2e)'],
-  ['kagit-krem', 'Krem', 'linear-gradient(160deg,#fdfbf4,#efe7d6)']
+  ['gun-dogumu', 'Gün doğumu', 'linear-gradient(160deg,#ff9a8b,#ff6a88 55%,#6a82fb)', 'linear-gradient(160deg,#3a1f3d,#5c2a52 55%,#1f2a5c)'],
+  ['okyanus', 'Derin deniz', 'linear-gradient(160deg,#a8e6f5,#6fc3de 50%,#4a9cc0)', 'linear-gradient(160deg,#0f2027,#203a43 50%,#2c5364)'],
+  ['nane-sekeri', 'Nane', 'linear-gradient(160deg,#d4fc79,#96e6a1)', 'linear-gradient(160deg,#10281a,#1d4a33)'],
+  ['gece-mavisi', 'Mavi', 'linear-gradient(160deg,#cfe2ff,#9bb8ff 60%,#7a90f0)', 'linear-gradient(160deg,#0a1128,#1b2a5c 60%,#3a4a9a)'],
+  ['mor-pembe', 'Mor pembe', 'linear-gradient(160deg,#e3b8ff,#ff9ee8)', 'linear-gradient(160deg,#3a0f6b,#7a0f8a)'],
+  ['sicak-kum', 'Sıcak kum', 'linear-gradient(160deg,#f6d365,#fda085)', 'linear-gradient(160deg,#4a3410,#6b3a22)'],
+  ['komur', 'Kömür', 'linear-gradient(160deg,#e4e6ea,#c8ccd4)', 'linear-gradient(160deg,#141414,#2b2b2e)'],
+  ['kagit-krem', 'Krem', 'linear-gradient(160deg,#fdfbf4,#efe7d6)', 'linear-gradient(160deg,#1c1a16,#2a2620)']
 ];
 var wallPref = {sel:'', dim:0.25};
 try{
@@ -3980,9 +3988,12 @@ function wallDel(id){ return wallTx('readwrite', function(st){ return st.delete(
 function wallGet(id){ return wallTx('readonly', function(st){ return st.get(id); }); }
 
 // koyu temada duvar kağıdı biraz daha karartılır: yazılar açık temadaki kadar okunur
+function isDark(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
 function wdimEff(){
   var d = (typeof wallPref !== 'undefined' && wallPref) ? wallPref.dim : 0.25;
-  if(document.documentElement.getAttribute('data-theme') === 'dark') d = Math.min(0.85, d + 0.2);
+  // hazır görsellerin gece sürümü zaten koyu: ek karartma az. Kendi görselin ve düz renkler için daha fazla
+  var ready = (typeof wallPref !== 'undefined' && wallPref && /^[pg]:/.test(wallPref.sel));
+  if(isDark()) d = Math.min(0.85, d + (ready ? 0.05 : 0.2));
   return d;
 }
 var wallUrl = null;
@@ -3994,10 +4005,10 @@ function applyWall(){
   function show(url){ el.style.backgroundImage = 'url("' + url + '")'; root.setAttribute('data-wall', '1'); }
   function showCss(css){ el.style.backgroundImage = css; root.setAttribute('data-wall', '1'); }
   function none(){ el.style.backgroundImage = ''; root.removeAttribute('data-wall'); }
-  if(sel.slice(0, 2) === 'p:' && /^[a-z0-9-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + '.webp');
+  if(sel.slice(0, 2) === 'p:' && /^[a-z0-9-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + (isDark() ? '-k' : '') + '.webp');
   else if(sel.slice(0, 2) === 'g:'){
     var gw = WALLG.filter(function(x){ return x[0] === sel.slice(2); })[0];
-    if(gw) showCss(gw[2]); else none();
+    if(gw) showCss(isDark() ? gw[3] : gw[2]); else none();
   }
   else if(sel.slice(0, 2) === 'u:'){
     wallGet(sel.slice(2)).then(function(r){
@@ -4035,8 +4046,8 @@ function wallSection(box){
     urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = [];
     clear(grid);
     tile('', '', 'Yok');
-    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + '.webp)', w[1]); });
-    WALLG.forEach(function(w){ tile('g:' + w[0], 'background-image:' + w[2], w[1]); });
+    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + (isDark() ? '-k' : '') + '.webp)', w[1]); });
+    WALLG.forEach(function(w){ tile('g:' + w[0], 'background-image:' + (isDark() ? w[3] : w[2]), w[1]); });
     wallList().then(function(list){
       list.forEach(function(r){
         var u = URL.createObjectURL(r.blob); urls.push(u);
@@ -4049,6 +4060,7 @@ function wallSection(box){
     }).catch(function(){});
   }
   draw();
+  wallRedraw = draw;
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
     pickPhoto(function(f){
       wallFromFile(f).then(wallAdd).then(function(id){

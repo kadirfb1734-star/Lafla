@@ -84,7 +84,7 @@ self.addEventListener('notificationclick', function (e) {
 
 /* Hazır duvar kağıtları: bir kez inince cihazda kalıcı saklanır (süre sınırı yok), internet olmasa da açılır.
    Görseller değişirse BG_CACHE adındaki sürüm numarasını artır. */
-var BG_CACHE = 'sohbet-bg-v1';
+var BG_CACHE = 'sohbet-bg-v2';
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
