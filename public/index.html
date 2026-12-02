@@ -195,6 +195,28 @@
   #gifGrid .gadd{aspect-ratio:1/1;border:2px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);font-size:13px;line-height:1.2}
   #gifGrid .gadd .plus{font-size:28px;line-height:1;color:var(--acc)}
   #gifBtn{font-size:11px;font-weight:800;letter-spacing:.2px}
+  #msgs{overflow-x:hidden}
+  #msgs .b{touch-action:pan-y}
+  .quote{display:block;margin:0 0 6px;padding:5px 9px;border-left:3px solid var(--acc);border-radius:7px;background:rgba(0,0,0,.08);cursor:pointer;max-width:100%;overflow:hidden;font-size:13px;line-height:1.3}
+  .b.out .quote{background:rgba(255,255,255,.2);border-left-color:rgba(255,255,255,.9)}
+  .quote .qn{display:block;font-weight:700;font-size:12.5px;color:var(--acc);margin-bottom:1px}
+  .b.out .quote .qn{color:#fff}
+  .quote .qt{display:block;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta .edited{opacity:.75;margin-right:5px;font-style:italic}
+  .meta .pinic{opacity:.8;margin-right:4px;display:inline-flex;vertical-align:-2px;font-size:12px}
+  #pinBar{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--panel2);cursor:pointer;flex:none}
+  #pinBar .pi{color:var(--acc);display:flex;font-size:18px}
+  #pinBar .pt{flex:1;min-width:0}
+  #pinBar .pt b{display:block;font-size:12px;color:var(--acc)}
+  #pinBar .pt span{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #pinBar .pu{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);flex:none}
+  #pinBar .pu:hover{background:var(--sel)}
+  #replyBar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel2);flex:none}
+  #replyBar .ri{color:var(--acc);display:flex;font-size:18px}
+  #replyBar .rq{flex:1;min-width:0;border-left:3px solid var(--acc);padding-left:9px}
+  #replyBar .rq b{display:block;font-size:12.5px;color:var(--acc)}
+  #replyBar .rq span{display:block;font-size:13.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #swipeIc{position:fixed;z-index:60;width:34px;height:34px;border-radius:50%;background:var(--panel);color:var(--acc);display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 10px rgba(0,0,0,.25);pointer-events:none;opacity:0}
   #gifGrid .gmore{grid-column:1/-1;padding:11px;border-radius:12px;background:var(--panel2);color:var(--acc);font-size:13.5px;font-weight:600;border:1px solid var(--line)}
   #localVideo{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
   #localVideo:active{cursor:grabbing}
@@ -739,6 +761,7 @@
         <button class="ibtn" id="audBtn" title="Sesli ara">📞</button>
       </div>
       <div id="gbanner" class="hidden"></div>
+      <div id="pinBar" class="hidden"></div>
       <div id="msgs"></div>
       <div id="emoji" class="hidden">
         <div id="emojiTabs"></div>
@@ -754,6 +777,7 @@
         <button type="button" id="pickFile"><span class="ic">📄</span>Dosya</button>
         <button type="button" id="pickGif" class="hidden"><span class="ic">🎞️</span>GIF ara</button>
       </div>
+      <div id="replyBar" class="hidden"></div>
       <form id="composer" autocomplete="off">
         <button type="button" class="ibtn" id="emojiBtn" title="Emoji">😊</button>
         <button type="button" class="ibtn" id="gifBtn" title="GIF ve meme"><span>GIF</span></button>
@@ -945,6 +969,9 @@ Object.assign(ICONS, {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  reply:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',
+  pin:'<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
+  pinOff:'<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M3 3l18 18"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
   userplus:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
@@ -1600,6 +1627,10 @@ function connect(){
   es.addEventListener('readsync', function(ev){ onReadSync(JSON.parse(ev.data)); });
   es.addEventListener('signal', function(ev){ onSignal(JSON.parse(ev.data)); });
   es.addEventListener('deleted', function(ev){ onDeleted(JSON.parse(ev.data)); });
+es.addEventListener('edit', function(ev){ var p = JSON.parse(ev.data); applyEdit(p.with, p.id, p.text, p.edited); });
+es.addEventListener('gedit', function(ev){ var p = JSON.parse(ev.data); applyEdit('g:' + p.g, p.id, p.text, p.edited); });
+es.addEventListener('pinned', function(ev){ var p = JSON.parse(ev.data); applyPin(p.with, p.id, p.pin); });
+es.addEventListener('gpinned', function(ev){ var p = JSON.parse(ev.data); applyPin('g:' + p.g, p.id, p.pin); });
   es.addEventListener('gmsg', function(ev){ onGMsg(JSON.parse(ev.data)); });
   es.addEventListener('group', function(ev){ onGroupEvt(JSON.parse(ev.data)); });
   es.addEventListener('gcall', function(ev){ onGCall(JSON.parse(ev.data)); });
@@ -1849,6 +1880,7 @@ function markRead(user){
 /* bellek: ekranda ve bellekte en fazla bu kadar mesaj tutulur, eskileri istenince yüklenir */
 var HIST_PAGE = 120, RENDER_MAX = 100, KEEP_BG = 40;
 var histMore = {}, renderLimit = {}, bubbleCache = new Map();
+var replyTo = null, editing = null, pinsOf = {}, pinIdx = {};   // yanıtlanan mesaj özeti, düzenlenen mesaj, sohbet başına sabit mesajlar
 function loadHistory(user){
   var gk = isG(user);
   return api(gk ? '/api/ghistory?g=' + user.slice(2) + '&limit=' + HIST_PAGE : '/api/history?with=' + encodeURIComponent(user) + '&limit=' + HIST_PAGE).then(function(r){
@@ -1861,7 +1893,8 @@ function loadHistory(user){
     msgs.set(user, merged);
     var c = chats.get(user);
     if(c && merged.length){ c.last = merged[merged.length - 1]; }
-    if(current === user){ renderMessages(true); }
+    pinsOf[user] = (r.pins || []).map(function(x){ return gk ? gm(x) : x; });
+    if(current === user){ renderMessages(true); renderPinBar(); }
     renderList();
   }).catch(function(){});
 }
@@ -1983,6 +2016,8 @@ function openChat(user){
   bubbleCache = new Map();
   renderLimit[user] = RENDER_MAX;
   trimBackground(user);
+  resetCompose();
+  renderPinBar();
   updateHeader();
   renderMessages(true);
   renderList();
@@ -2001,6 +2036,8 @@ function openChat(user){
 function closeChat(fromPop){
   if(!current) return;
   trimBackground(null);
+  resetCompose();
+  $('pinBar').classList.add('hidden');
   bubbleCache = new Map();
   clear($('msgs'));
   current = null;
@@ -2276,7 +2313,11 @@ function showMsgMenu(m, x, y){
   function item(icon, label, cls, fn){
     box.appendChild(h('button', {type:'button', class:cls || '', onclick:function(){ hideMsgMenu(); fn(); }}, ic(icon), h('span', null, label)));
   }
+  var canAct = !pending && m.kind !== 'deleted' && m.kind !== 'call' && m.kind !== 'sys';
+  if(canAct) item('reply', 'Yanıtla', '', function(){ startReply(m); });
   if(m.text && m.kind !== 'deleted') item('copy', 'Kopyala', '', function(){ copyText(m.text); });
+  if(canAct && canEdit(m)) item('pencil', 'Düzenle', '', function(){ startEdit(m); });
+  if(canAct) item(m.pin ? 'pinOff' : 'pin', m.pin ? 'Sabitlemeyi kaldır' : 'Sabitle', '', function(){ togglePin(m); });
   if(pending) item('trash', 'Sil', 'danger', function(){ removeLocal(m); });
   else {
     item('trash', 'Benden sil', '', function(){ deleteMsg(m, 'me'); });
@@ -2292,6 +2333,153 @@ document.addEventListener('pointerdown', function(e){ if(!(e.target.closest && e
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') hideMsgMenu(); });
 window.addEventListener('scroll', hideMsgMenu, true);
 
+/* ================= yanıtla / düzenle / sabitle (WhatsApp gibi) ================= */
+function rpLabel(k, t){
+  if(t) return t;
+  return {image:'📷 Fotoğraf', video:'🎥 Video', audio:'🎤 Ses mesajı', gif:'GIF', file:'📄 Dosya'}[k] || 'Mesaj';
+}
+function replySnap(m){
+  var k = '';
+  if(m.file){
+    var mt = m.file.mime || '';
+    k = mt === 'image/gif' ? 'gif' : mt.indexOf('image/') === 0 ? 'image' : mt.indexOf('video/') === 0 ? 'video' : mt.indexOf('audio/') === 0 ? 'audio' : 'file';
+  }
+  return {id:m.id, from:m.from, t:(m.text || '').slice(0, 140), k:k};
+}
+// gönderilen mesaja yanıt bilgisini ekler ve yanıt çubuğunu kapatır
+function takeReply(m, to){
+  if(replyTo && current === to){ m.rp = replyTo; replyTo = null; renderReplyBar(); }
+}
+function renderReplyBar(){
+  var bar = $('replyBar'); clear(bar);
+  if(!editing && !replyTo){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  var title = editing ? 'Mesajı düzenle' : (replyTo.from === me.username ? 'Sen' : nameOf(replyTo.from));
+  var body = editing ? editing.text : rpLabel(replyTo.k, replyTo.t);
+  bar.appendChild(h('span', {class:'ri'}, ic(editing ? 'pencil' : 'reply')));
+  bar.appendChild(h('div', {class:'rq'}, h('b', null, title), h('span', null, body)));
+  bar.appendChild(h('button', {type:'button', class:'ibtn', title:'Vazgeç', onclick:function(){ if(editing) cancelEdit(); else cancelReply(); }}, ic('x')));
+}
+function resetCompose(){
+  if(editing){ $('text').value = ''; autoGrow(); updateSendIcon(); }
+  editing = null; replyTo = null; renderReplyBar();
+}
+function startReply(m){
+  if(!current || String(m.id).indexOf('t-') === 0 || m.kind === 'deleted' || m.kind === 'call' || m.kind === 'sys') return;
+  if(editing) cancelEdit();
+  replyTo = replySnap(m);
+  renderReplyBar();
+  $('text').focus();
+}
+function cancelReply(){ replyTo = null; renderReplyBar(); }
+
+function canEdit(m){
+  return m.from === me.username && m.kind === 'text' && !m.file && String(m.id).indexOf('t-') !== 0 && Date.now() - m.ts <= 15 * 60 * 1000;
+}
+function startEdit(m){
+  if(!current) return;
+  replyTo = null; editing = m;
+  $('text').value = m.text; autoGrow(); updateSendIcon(); renderReplyBar();
+  var t = $('text'); t.focus();
+  try{ t.setSelectionRange(t.value.length, t.value.length); }catch(e){}
+}
+function cancelEdit(){ editing = null; $('text').value = ''; autoGrow(); updateSendIcon(); renderReplyBar(); }
+function submitEdit(t){
+  var m = editing;
+  if(!t){ toast('Mesaj boş olamaz.'); return; }
+  if(t === m.text){ cancelEdit(); return; }
+  api('/api/edit', {body:{id:m.id, text:t}}).then(function(r){
+    applyEdit(keyOf(m), m.id, r.text || t, r.edited);
+    cancelEdit();
+  }).catch(function(e){ toast(e.message || 'Düzenlenemedi.'); });
+}
+function applyEdit(key, id, text, edited){
+  (msgs.get(key) || []).forEach(function(x){ if(x.id === id){ x.text = text; x.edited = edited; } });
+  (pinsOf[key] || []).forEach(function(x){ if(x.id === id){ x.text = text; x.edited = edited; } });
+  var c = chats.get(key); if(c && c.last && c.last.id === id){ c.last.text = text; c.last.edited = edited; }
+  renderList();
+  if(current === key){ renderMessages(); renderPinBar(); }
+}
+
+function togglePin(m){
+  var pin = !m.pin, key = keyOf(m);
+  api('/api/pin', {body:{id:m.id, pin:pin}}).then(function(r){
+    applyPin(key, m.id, r.pin);
+    toast(pin ? 'Mesaj sabitlendi.' : 'Sabit kaldırıldı.');
+  }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+function applyPin(key, id, pin){
+  var found = null;
+  (msgs.get(key) || []).forEach(function(x){ if(x.id === id){ found = x; if(pin) x.pin = pin; else delete x.pin; } });
+  var list = pinsOf[key] || (pinsOf[key] = []), i = -1;
+  for(var k = 0; k < list.length; k++){ if(list[k].id === id){ i = k; break; } }
+  if(pin){
+    if(i >= 0) list[i].pin = pin;
+    else if(found){ list.push(found); }
+    else { refreshPins(key); return; }   // mesaj yüklü değil: sabit listesini sunucudan al
+  } else if(i >= 0) list.splice(i, 1);
+  list.sort(function(a, b){ return b.pin - a.pin; });
+  pinIdx[key] = 0;
+  if(current === key){ renderMessages(); renderPinBar(); }
+}
+function refreshPins(key){
+  var gk = isG(key);
+  api((gk ? '/api/ghistory?g=' + key.slice(2) : '/api/history?with=' + encodeURIComponent(key)) + '&limit=1').then(function(r){
+    pinsOf[key] = (r.pins || []).map(function(x){ return gk ? gm(x) : x; });
+    if(current === key) renderPinBar();
+  }).catch(function(){});
+}
+function renderPinBar(){
+  var bar = $('pinBar'), list = current ? (pinsOf[current] || []) : [];
+  clear(bar);
+  if(!list.length){ bar.classList.add('hidden'); return; }
+  var i = (pinIdx[current] || 0) % list.length, m = list[i];
+  bar.classList.remove('hidden');
+  bar.appendChild(h('span', {class:'pi'}, ic('pin')));
+  bar.appendChild(h('div', {class:'pt'},
+    h('b', null, list.length > 1 ? 'Sabitlenmiş mesaj ' + (i + 1) + '/' + list.length : 'Sabitlenmiş mesaj'),
+    h('span', null, m.text || rpLabel(replySnap(m).k, ''))));
+  bar.appendChild(h('button', {type:'button', class:'pu', title:'Sabitlemeyi kaldır', onclick:function(e){ e.stopPropagation(); togglePin(m); }}, ic('x')));
+  bar.onclick = function(){ pinIdx[current] = (i + 1) % list.length; jumpHere(m.id); renderPinBar(); };
+}
+
+// bir mesaja git: gerekirse eski sayfaları yükleyerek bul
+function jumpHere(id){
+  var key = current; if(!key) return;
+  function go(){
+    var arr = msgs.get(key) || [], idx = -1;
+    for(var i = 0; i < arr.length; i++){ if(arr[i].id === id){ idx = i; break; } }
+    if(idx < 0) return false;
+    var lim = renderLimit[key] || RENDER_MAX;
+    if(arr.length - idx > lim) renderLimit[key] = arr.length - idx + 20;
+    var el = $('msgs').querySelector('[data-mid="' + id + '"]');
+    if(!el){ renderMessages(true); el = $('msgs').querySelector('[data-mid="' + id + '"]'); }
+    if(!el) return false;
+    el.scrollIntoView({block:'center'});
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    return true;
+  }
+  if(go()) return;
+  var tries = 0;
+  (function step(){
+    if(current !== key) return;
+    if(tries++ >= 5 || !histMore[key]){ toast('Bu mesaj silinmiş ya da çok eski.'); return; }
+    fetchOlder(key).then(function(){ if(!go()) step(); }).catch(function(){ toast('Mesaj yüklenemedi.'); });
+  })();
+}
+
+// sağa kaydırırken çıkan yanıt simgesi
+var swipeIcEl = null;
+function showSwipeIc(el, prog){
+  if(!swipeIcEl){ swipeIcEl = h('div', {id:'swipeIc'}, ic('reply')); document.body.appendChild(swipeIcEl); }
+  var r = el.getBoundingClientRect(), p = Math.max(0, Math.min(1, prog));
+  swipeIcEl.style.left = Math.max(6, r.left - 40) + 'px';
+  swipeIcEl.style.top = (r.top + r.height / 2 - 17) + 'px';
+  swipeIcEl.style.opacity = p;
+  swipeIcEl.style.transform = 'scale(' + (0.6 + 0.4 * p) + ')';
+}
+function hideSwipeIc(){ if(swipeIcEl) swipeIcEl.style.opacity = 0; }
+
 function attachMenu(el, m){
   el.addEventListener('contextmenu', function(e){ e.preventDefault(); if(Date.now() - menuAt > 700) showMsgMenu(m, e.clientX, e.clientY); });
   var tm = null, sx = 0, sy = 0, fired = false;
@@ -2301,7 +2489,41 @@ function attachMenu(el, m){
     tm = setTimeout(function(){ fired = true; showMsgMenu(m, sx, sy); if(navigator.vibrate) try{ navigator.vibrate(15); }catch(x){} }, 450);
   }, {passive:true});
   ['touchmove', 'touchend', 'touchcancel'].forEach(function(ev){ el.addEventListener(ev, function(){ clearTimeout(tm); }, {passive:true}); });
-  el.addEventListener('click', function(e){ if(fired){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+  var swDid = false;
+  el.addEventListener('click', function(e){
+    if(fired || swDid){ e.stopImmediatePropagation(); e.preventDefault(); fired = false; swDid = false; }
+  }, true);
+  // sağa kaydır = yanıtla (WhatsApp gibi)
+  if(m.kind !== 'deleted' && m.kind !== 'call' && m.kind !== 'sys' && String(m.id).indexOf('t-') !== 0){
+    var x0 = 0, y0 = 0, sw = false, pull = 0, buzz = false;
+    el.addEventListener('touchstart', function(e){ var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; sw = false; pull = 0; buzz = false; swDid = false; }, {passive:true});
+    el.addEventListener('touchmove', function(e){
+      if(e.touches.length !== 1) return;
+      var t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if(!sw){
+        if(x0 < 24) return;   // ekran kenarından başlayan geri hareketine karışma
+        if(dx > 12 && dx > Math.abs(dy) * 1.6) sw = true; else return;
+      }
+      pull = Math.max(0, Math.min(dx * 0.6, 72));
+      el.style.transition = 'none';
+      el.style.transform = 'translateX(' + pull + 'px)';
+      showSwipeIc(el, pull / 56);
+      if(pull >= 56 && !buzz){ buzz = true; if(navigator.vibrate) try{ navigator.vibrate(12); }catch(x){} }
+      if(pull < 56) buzz = false;
+    }, {passive:true});
+    var endSw = function(doReply){
+      if(!sw) return;
+      var done = doReply && pull >= 56;
+      sw = false;
+      el.style.transition = 'transform .18s ease';
+      el.style.transform = '';
+      hideSwipeIc();
+      setTimeout(function(){ el.style.transition = ''; }, 220);
+      if(done){ swDid = true; startReply(m); }
+    };
+    el.addEventListener('touchend', function(){ endSw(true); }, {passive:true});
+    el.addEventListener('touchcancel', function(){ endSw(false); }, {passive:true});
+  }
   var btn = h('button', {type:'button', class:'mm', title:'Seçenekler', 'aria-label':'Mesaj seçenekleri', onclick:function(e){
     e.stopPropagation(); var r = btn.getBoundingClientRect(); showMsgMenu(m, r.left - 120, r.bottom + 4);
   }}, ic('down'));
@@ -2324,6 +2546,7 @@ function deleteMsg(m, scope){
 function onDeleted(p){
   var other = p.with, arr = msgs.get(other), chat = chats.get(other), refresh = false;
   p.ids.forEach(function(id){
+    if(pinsOf[other]) pinsOf[other] = pinsOf[other].filter(function(x){ return x.id !== id; });
     var m = null, idx = -1;
     if(arr){ for(var i = 0; i < arr.length; i++){ if(arr[i].id === id){ m = arr[i]; idx = i; break; } } }
     var incomingUnread = m && m.from !== me.username && m.status !== 'read';
@@ -2338,7 +2561,7 @@ function onDeleted(p){
     }
   });
   if(refresh) refreshAll();
-  renderList(); if(current === other) renderMessages(); updateTitle();
+  renderList(); if(current === other){ renderMessages(); renderPinBar(); } updateTitle();
 }
 
 function bubble(m){
@@ -2356,12 +2579,17 @@ function bubble(m){
   }
   var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')}); b.setAttribute('data-mid', m.id);
   if(isG(m.to) && !out){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sn = h('span', {class:'snd', style:'color:hsl(' + hs + ',70%,62%)', text:nameOf(m.from)}); if(gg0 && gg0.owner === m.from) sn.appendChild(h('span', {class:'adm', text:'yönetici'})); b.appendChild(sn); }
+  if(m.rp){
+    b.appendChild(h('div', {class:'quote', onclick:function(e){ e.stopPropagation(); jumpHere(m.rp.id); }},
+      h('span', {class:'qn', text:m.rp.from === me.username ? 'Sen' : nameOf(m.rp.from)}),
+      h('span', {class:'qt', text:rpLabel(m.rp.k, m.rp.t)})));
+  }
   if(m.file) b.appendChild(mediaNode(m));
   if(m.text){
     var t = h('span', {class:'t'}); t.appendChild(linkify(m.text));
     b.appendChild(t);
   }
-  b.appendChild(h('span', {class:'meta'}, hm(m.ts), out ? tickNode(m.status) : null));
+  b.appendChild(h('span', {class:'meta'}, m.pin ? h('span', {class:'pinic'}, ic('pin')) : null, m.edited ? h('span', {class:'edited'}, 'düzenlendi') : null, hm(m.ts), out ? tickNode(m.status) : null));
   if(m.status === 'failed'){
     b.title = 'Gönderilemedi. Tekrar denemek için dokun.';
     b.style.cursor = 'pointer';
@@ -2400,7 +2628,7 @@ function renderMessages(forceBottom){
     var d = dayKey(m.ts);
     if(d !== lastDay){ want.push(h('div', {class:'day', text:dayLabel(m.ts)})); lastDay = d; }
     // değişmeyen balonu yeniden kurma: fotoğraf/video tekrar çözülmesin, bellek ve işlemci boşa gitmesin
-    var sig = JSON.stringify(m) + '|' + (m.kind !== 'call' && m.kind !== 'sys' ? nameOf(m.from) : '');
+    var sig = JSON.stringify(m) + '|' + (m.kind !== 'call' && m.kind !== 'sys' ? nameOf(m.from) : '') + (m.rp ? '|' + nameOf(m.rp.from) : '');
     var hit = bubbleCache.get(m.id);
     var el;
     if(hit && hit.sig === sig){ el = hit.el; }
@@ -2444,8 +2672,12 @@ function showOlder(){
   var lim = renderLimit[user] || RENDER_MAX;
   if(arr.length > lim){ renderLimit[user] = lim + 100; keepPos(); return; }
   if(!histMore[user]) return;
-  var gk = isG(user), oldest = arr.length ? arr[0].ts : Date.now();
-  api((gk ? '/api/ghistory?g=' + user.slice(2) : '/api/history?with=' + encodeURIComponent(user)) + '&limit=' + HIST_PAGE + '&before=' + oldest).then(function(r){
+  fetchOlder(user).then(function(){ if(current === user) keepPos(); }).catch(function(){ toast('Eski mesajlar yüklenemedi.'); });
+}
+// bir sayfa eski mesajı sunucudan getirip listenin başına ekler
+function fetchOlder(user){
+  var arr = msgs.get(user) || [], gk = isG(user), oldest = arr.length ? arr[0].ts : Date.now();
+  return api((gk ? '/api/ghistory?g=' + user.slice(2) : '/api/history?with=' + encodeURIComponent(user)) + '&limit=' + HIST_PAGE + '&before=' + oldest).then(function(r){
     var older = gk ? r.messages.map(gm) : r.messages;
     histMore[user] = !!r.more;
     var curArr = msgs.get(user) || [], have = {};
@@ -2453,8 +2685,8 @@ function showOlder(){
     older = older.filter(function(m){ return !have[m.id]; });
     msgs.set(user, older.concat(curArr));
     renderLimit[user] = (renderLimit[user] || RENDER_MAX) + older.length;
-    if(current === user) keepPos();
-  }).catch(function(){ toast('Eski mesajlar yüklenemedi.'); });
+    return older.length;
+  });
 }
 
 // arka plandaki sohbetlerin mesajlarını bellekten at (açılınca sunucudan tekrar gelir)
@@ -2485,6 +2717,7 @@ function sendMessage(to, text, kind){
   if(kind !== 'call') playSent();
   var cid = rand();
   var m = {id:'t-' + cid, cid:cid, from:me.username, to:to, text:text, kind:kind || 'text', ts:Date.now(), status:'pending'};
+  if(kind !== 'call') takeReply(m, to);
   addLocal(to, m);
   postMessage(m);
 }
@@ -2500,6 +2733,7 @@ function postMessage(m){
   var body = g ? {g:m.to.slice(2), text:m.text, cid:m.cid} : {to:m.to, text:m.text, kind:m.kind, cid:m.cid};
   if(m.mygif) body.mygif = m.mygif;
   else if(m.file && m.file.url) body.gif = {url:m.file.url, w:m.file.w, h:m.file.h};
+  if(m.rp) body.reply = m.rp.id;
   api(g ? '/api/gsend' : '/api/send', {body:body}).then(function(r){
     var rm = g ? gm(r.msg) : r.msg;
     var arr = msgs.get(m.to) || [];
@@ -2525,7 +2759,7 @@ var lastTypingSent = 0;
 function autoGrow(){ var t = $('text'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; }
 function updateSendIcon(){
   var hasText = $('text').value.trim().length > 0;
-  var canRec = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+  var canRec = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext && !editing);
   clear($('sendBtn')); $('sendBtn').appendChild(ic((!hasText && canRec) ? 'mic' : 'send'));
   $('sendBtn').title = (!hasText && canRec) ? 'Ses mesajı kaydet' : 'Gönder';
 }
@@ -2538,6 +2772,7 @@ $('text').addEventListener('input', function(){
   }
 });
 $('text').addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ if(editing) cancelEdit(); else if(replyTo) cancelReply(); return; }
   if(e.key === 'Enter' && !e.shiftKey && !isTouch()){
     e.preventDefault();
     $('composer').dispatchEvent(new Event('submit', {cancelable:true}));
@@ -2547,6 +2782,7 @@ $('composer').addEventListener('submit', function(e){
   e.preventDefault();
   var t = $('text').value.trim();
   if(!current) return;
+  if(editing){ submitEdit(t); return; }
   if(!t){ startRec(); return; }
   sendMessage(current, t, 'text');
   $('text').value = ''; autoGrow(); updateSendIcon();
@@ -2676,6 +2912,7 @@ function queueUpload(to, file, caption, meta){
     file:{local:URL.createObjectURL(file), mime:type, name:file.name || 'dosya', size:file.size, w:meta.w, h:meta.h, dur:meta.dur},
     ts:Date.now(), status:'pending', progress:0, uploading:true, _file:file, _meta:meta
   };
+  takeReply(m, to);
   addLocal(to, m);
   startUpload(m);
 }
@@ -2686,7 +2923,8 @@ function startUpload(m){
   if(current === m.to) renderMessages();
   var q = (isG(m.to) ? '?g=' + m.to.slice(2) : '?to=' + encodeURIComponent(m.to)) + '&cid=' + encodeURIComponent(m.cid) +
     '&name=' + encodeURIComponent(m.file.name) + '&caption=' + encodeURIComponent(m.text || '') +
-    (meta.w ? '&w=' + meta.w : '') + (meta.h ? '&h=' + meta.h : '') + (meta.dur ? '&dur=' + meta.dur : '');
+    (meta.w ? '&w=' + meta.w : '') + (meta.h ? '&h=' + meta.h : '') + (meta.dur ? '&dur=' + meta.dur : '') +
+    (m.rp ? '&reply=' + encodeURIComponent(m.rp.id) : '');
   var xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/upload' + q);
   xhr.setRequestHeader('Authorization', 'Bearer ' + token);
@@ -2859,6 +3097,7 @@ function sendGifItem(it){
   var m = {id:'t-' + cid, cid:cid, from:me.username, to:current, text:'', kind:'image',
     file:{url:url, mime:'image/gif', name:'GIF', size:0, w:it.w, h:it.h}, ts:Date.now(), status:'pending'};
   if(it.t === 'm') m.mygif = it.id;
+  takeReply(m, current);
   pushRecent(it);
   addLocal(current, m);
   postMessage(m);

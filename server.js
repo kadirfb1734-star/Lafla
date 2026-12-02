@@ -264,6 +264,9 @@ function pub(m) {
   const o = { id: m.id, cid: m.cid, from: m.from, to: m.to, text: m.text, kind: m.kind, ts: m.ts, status: m.status };
   if (m.file) o.file = m.file;
   if (m.exp) o.exp = m.exp;
+  if (m.rp) o.rp = m.rp;
+  if (m.edited) o.edited = m.edited;
+  if (m.pin) o.pin = m.pin.ts;
   return o;
 }
 const hiddenFor = (m, u) => !!(m.hid && m.hid.includes(u));
@@ -334,6 +337,9 @@ function pubG(m) {
   const o = Object.assign(base, { text: m.text, kind: m.kind, rb: (m.rb || []).length });
   if (m.file) o.file = m.file;
   if (m.exp) o.exp = m.exp;
+  if (m.rp) o.rp = m.rp;
+  if (m.edited) o.edited = m.edited;
+  if (m.pin) o.pin = m.pin.ts;
   return o;
 }
 function toGroup(g, event, data, except) {
@@ -434,6 +440,50 @@ function pageOf(arr, test, mk, url) {
   }
   out.reverse();
   return { list: out, more };
+}
+
+/* ------------------------------------------ yanıtla / düzenle / sabitle */
+const EDIT_WINDOW = 15 * 60 * 1000;   // mesaj ilk 15 dakika içinde düzenlenebilir
+const MAX_PINS = 3;                   // sohbet başına en fazla 3 sabit mesaj
+function mkReply(m) {
+  let k = '';
+  if (m.file) {
+    const mt = String(m.file.mime || '');
+    k = mt === 'image/gif' ? 'gif' : mt.startsWith('image/') ? 'image' : mt.startsWith('video/') ? 'video' : mt.startsWith('audio/') ? 'audio' : 'file';
+  }
+  return { id: m.id, from: m.from, t: String(m.text || '').slice(0, 140), k };
+}
+// yanıtlanan mesaj gerçekten bu sohbette mi? (alıntı sunucuda oluşturulur, istemci uyduramaz)
+function findReply(me, id, inChat) {
+  id = String(id || '').slice(0, 40);
+  if (!id) return null;
+  for (let i = db.messages.length - 1; i >= 0; i--) {
+    const m = db.messages[i];
+    if (m.id !== id) continue;
+    return inChat(m) && !m.deleted && m.kind !== 'sys' && m.kind !== 'call' && !hiddenFor(m, me) ? mkReply(m) : null;
+  }
+  return null;
+}
+const replyDM = (me, to, id) => findReply(me, id, (m) => (m.from === me && m.to === to) || (m.from === to && m.to === me));
+function replyG(me, gid, id) {
+  id = String(id || '').slice(0, 40);
+  if (!id) return null;
+  for (let i = db.gmsgs.length - 1; i >= 0; i--) {
+    const m = db.gmsgs[i];
+    if (m.id !== id) continue;
+    return m.g === gid && !m.deleted && m.kind !== 'sys' && !hiddenFor(m, me) ? mkReply(m) : null;
+  }
+  return null;
+}
+function pinsOfDM(me, w) {
+  const out = [];
+  for (const x of db.messages) if (x.pin && !x.deleted && ((x.from === me && x.to === w) || (x.from === w && x.to === me)) && !hiddenFor(x, me)) out.push(pub(x));
+  return out.sort((a, b) => b.pin - a.pin);
+}
+function pinsOfG(me, gid) {
+  const out = [];
+  for (const x of db.gmsgs) if (x.pin && !x.deleted && x.g === gid && !hiddenFor(x, me)) out.push(pubG(x));
+  return out.sort((a, b) => b.pin - a.pin);
 }
 const avPath = (key) => path.join(UP_DIR, 'av_' + key);
 
@@ -748,6 +798,7 @@ function receiveUpload(req, res, me, url) {
       if (grp) {
         const gm = { id: crypto.randomBytes(8).toString('hex'), cid: String(url.searchParams.get('cid') || '').slice(0, 40), g: grp.id, from: me,
           text: cleanText(url.searchParams.get('caption'), 1000), kind, file, ts: Date.now(), rb: [] };
+        const rpg = replyG(me, grp.id, url.searchParams.get('reply')); if (rpg) gm.rp = rpg;
         addGmsg(grp, gm);
         json(res, 200, { msg: pubG(gm) });
         return resolve();
@@ -761,6 +812,7 @@ function receiveUpload(req, res, me, url) {
         ts: Date.now(),
         status: isOnline(to) ? 'delivered' : 'sent',
       };
+      const rpd = replyDM(me, to, url.searchParams.get('reply')); if (rpd) m.rp = rpd;
       deliver(m);
       json(res, 200, { msg: pub(m) });
       resolve();
@@ -1052,7 +1104,7 @@ async function handleApi(req, res, url) {
   if (route === '/api/history' && method === 'GET') {
     const w = String(url.searchParams.get('with') || '').toLowerCase();
     const pg = pageOf(db.messages, (m) => ((m.from === me && m.to === w) || (m.from === w && m.to === me)) && !hiddenFor(m, me), pub, url);
-    return json(res, 200, { messages: pg.list, more: pg.more });
+    return json(res, 200, { messages: pg.list, more: pg.more, pins: pinsOfDM(me, w) });
   }
 
   if (route === '/api/send' && method === 'POST') {
@@ -1093,6 +1145,7 @@ async function handleApi(req, res, url) {
       status: isOnline(to) ? 'delivered' : 'sent',
     };
     if (file) m.file = file;
+    const rp = replyDM(me, to, b.reply); if (rp) m.rp = rp;
     deliver(m);
     return json(res, 200, { msg: pub(m) });
   }
@@ -1179,6 +1232,60 @@ async function handleApi(req, res, url) {
     }
   }
 
+  // ---- mesajı düzenle (sadece kendi metin mesajın, ilk 15 dakika)
+  if (route === '/api/edit' && method === 'POST') {
+    if (limited('edit|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık düzenliyorsun.');
+    const b = await readBody(req);
+    const id = String(b.id || '').slice(0, 40);
+    const text = String(b.text == null ? '' : b.text).replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
+    let m = null, g = null;
+    for (let i = db.messages.length - 1; i >= 0; i--) if (db.messages[i].id === id) { m = db.messages[i]; break; }
+    if (!m) { for (let i = db.gmsgs.length - 1; i >= 0; i--) if (db.gmsgs[i].id === id) { m = db.gmsgs[i]; g = gOf(m.g); break; } }
+    if (!m || m.from !== me || (g && !inGroup(g, me))) return fail(res, 404, 'Mesaj bulunamadı.');
+    if (m.deleted || m.kind !== 'text') return fail(res, 400, 'Bu mesaj düzenlenemez.');
+    if (Date.now() - m.ts > EDIT_WINDOW) return fail(res, 400, 'Mesajı sadece ilk 15 dakika içinde düzenleyebilirsin.');
+    if (!text) return fail(res, 400, 'Mesaj boş olamaz.');
+    if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
+    if (text === m.text) return json(res, 200, { ok: true, edited: m.edited || 0, text });
+    m.text = text; m.edited = Date.now();
+    save();
+    if (g) toGroup(g, 'gedit', { g: g.id, id, text, edited: m.edited });
+    else {
+      pushTo(m.to, 'edit', { id, with: m.from, text, edited: m.edited });
+      pushTo(me, 'edit', { id, with: m.to, text, edited: m.edited });
+    }
+    return json(res, 200, { ok: true, edited: m.edited, text });
+  }
+
+  // ---- mesajı sabitle / sabitten kaldır (sohbet başına en fazla 3)
+  if (route === '/api/pin' && method === 'POST') {
+    if (limited('pin|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık işlem yapıyorsun.');
+    const b = await readBody(req);
+    const id = String(b.id || '').slice(0, 40);
+    const pin = !!b.pin;
+    let m = null, g = null;
+    for (let i = db.messages.length - 1; i >= 0; i--) { const x = db.messages[i]; if (x.id === id) { if (x.from === me || x.to === me) m = x; break; } }
+    if (!m) { for (let i = db.gmsgs.length - 1; i >= 0; i--) { const x = db.gmsgs[i]; if (x.id === id) { g = gOf(x.g); if (inGroup(g, me)) m = x; break; } } }
+    if (!m || hiddenFor(m, me)) return fail(res, 404, 'Mesaj bulunamadı.');
+    if (m.deleted || m.kind === 'sys' || m.kind === 'call' || m.kind === 'deleted') return fail(res, 400, 'Bu mesaj sabitlenemez.');
+    if (pin && !m.pin) {
+      const arr = g ? db.gmsgs : db.messages;
+      const same = g ? (x) => x.g === g.id : (x) => (x.from === m.from && x.to === m.to) || (x.from === m.to && x.to === m.from);
+      let n = 0;
+      for (const x of arr) if (x.pin && !x.deleted && same(x)) n++;
+      if (n >= MAX_PINS) return fail(res, 400, 'En fazla ' + MAX_PINS + ' mesaj sabitleyebilirsin. Önce birinin sabitini kaldır.');
+      m.pin = { by: me, ts: Date.now() };
+    } else if (!pin) delete m.pin;
+    save();
+    const payload = { id, pin: m.pin ? m.pin.ts : 0, by: me };
+    if (g) toGroup(g, 'gpinned', Object.assign({ g: g.id }, payload));
+    else {
+      pushTo(m.from, 'pinned', Object.assign({ with: m.to }, payload));
+      pushTo(m.to, 'pinned', Object.assign({ with: m.from }, payload));
+    }
+    return json(res, 200, { ok: true, pin: payload.pin });
+  }
+
   // ---- mesaj silme: scope "me" = sadece benden, "all" = herkesten (sadece gönderen)
   if (route === '/api/delete' && method === 'POST') {
     const b = await readBody(req);
@@ -1191,7 +1298,7 @@ async function handleApi(req, res, url) {
       if (scope === 'all') {
         if (m.from !== me || m.kind === 'call' || m.deleted) continue;
         wipeFile(m);
-        m.deleted = true; m.text = ''; m.kind = 'deleted'; delete m.file;
+        m.deleted = true; delete m.pin; m.text = ''; m.kind = 'deleted'; delete m.file;
       } else {
         m.hid = m.hid || [];
         if (!m.hid.includes(me)) m.hid.push(me);
@@ -1427,7 +1534,7 @@ async function handleApi(req, res, url) {
     const g = gOf(url.searchParams.get('g'));
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
     const pg = pageOf(db.gmsgs, (m) => m.g === g.id && !hiddenFor(m, me), pubG, url);
-    return json(res, 200, { messages: pg.list, more: pg.more, group: pubGroup(g) });
+    return json(res, 200, { messages: pg.list, more: pg.more, pins: pinsOfG(me, g.id), group: pubGroup(g) });
   }
   if (route === '/api/gsend' && method === 'POST') {
     if (limited('send|' + me, 120, 60 * 1000)) return fail(res, 429, 'Çok hızlı mesaj gönderiyorsun.');
@@ -1454,6 +1561,7 @@ async function handleApi(req, res, url) {
     if (!text && !file) return fail(res, 400, 'Mesaj boş.');
     const m = { id: crypto.randomBytes(8).toString('hex'), cid: String(b.cid || '').slice(0, 40), g: g.id, from: me, text, kind: file ? 'image' : 'text', ts: Date.now(), rb: [] };
     if (file) m.file = file;
+    const rp = replyG(me, g.id, b.reply); if (rp) m.rp = rp;
     addGmsg(g, m);
     return json(res, 200, { msg: pubG(m) });
   }
@@ -1484,7 +1592,7 @@ async function handleApi(req, res, url) {
       if (scope === 'all') {
         if (m.from !== me && g.owner !== me) continue;
         if (m.deleted) continue;
-        wipeFile(m); m.deleted = true; m.text = ''; m.kind = 'deleted'; delete m.file;
+        wipeFile(m); m.deleted = true; delete m.pin; m.text = ''; m.kind = 'deleted'; delete m.file;
       } else { m.hid = m.hid || []; if (!m.hid.includes(me)) m.hid.push(me); }
       done.push(m.id);
     }
