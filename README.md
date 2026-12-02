@@ -183,37 +183,3 @@ Sunucu `index.html`'e `<meta name="build">` ekler ve `/api/version` ile güncel 
 
 ## Yedek
 Gist yedeği artık profil ve grup fotoğraflarını da içerir (`sohbet-avatars.json`). Sunucu boş diskle açılınca hesaplarla birlikte fotoğraflar da geri yüklenir. Mesajlarla gönderilen medya dosyaları yedeğe dahil değildir.
-
-
-## Yeni: Diller, davet bağlantısı, daha fazla GIF
-
-**Diller (13):** Türkçe, English, Deutsch, Français, Español, Italiano, Português, Русский, العربية (sağdan sola), 中文, 日本語, 한국어, हिन्दी.
-- İlk girişte tarayıcının dili otomatik seçilir. Giriş ekranının sağ üstündeki kutudan ya da **Ayarlar → 🌐 Dil** bölümünden değişir; seçim hatırlanır.
-- Dil, bağlantıyla da seçilebilir: `https://adresin.onrender.com/?lang=en`
-- Çevirisi olmayan metin önce İngilizce, o da yoksa Türkçe görünür. Eksik çeviri uygulamayı bozmaz.
-- **Yeni dil / yeni çeviri eklemek:** `tools/build_i18n.py` içindeki tabloya satır ya da sütun ekle, `python3 tools/build_i18n.py` çalıştır
-  (`public/i18n-data.js` yeniden yazılır). Yeni dil için ayrıca `public/i18n.js` içindeki `LANGS` listesine bir satır ekle.
-- Yazışma metinleri (senin ve karşı tarafın yazdıkları) hiçbir zaman çevrilmez.
-
-**İlk kez girenler için direkt bağlantı:** Giriş yaptıktan sonra boş sohbet ekranında **Bağlantıyı paylaş** düğmesi çıkar.
-Telefonda paylaşma menüsünü açar, bilgisayarda bağlantıyı kopyalar. Bağlantı seçili dili de taşır.
-
-**Render'a tek tıkla kurulum:** Projeyi bir GitHub deposuna yükle, Render'da *New + → Blueprint* de, depoyu seç.
-`render.yaml` her şeyi hazırlar. Kurulum bitince Render sana `https://sohbet-xxxx.onrender.com` gibi bir adres verir; arkadaşlarına o adresi gönder.
-Render panelinde *Environment* bölümünden `GIPHY_API_KEY` değerini gir.
-
-**GIF:** Hazır paket 49 animasyonlu GIF'e çıktı (Tepki + Meme, Türkçe ve İngilizce aramayla bulunur).
-Giphy araması **Ara** sekmesinde: boş bırakınca popüler GIF'ler, yazınca arama sonuçları gelir, "Daha fazla" ile devamı yüklenir.
-Giphy için `GIPHY_API_KEY` şart (ücretsiz: developers.giphy.com → Create an App → API). Anahtar yoksa Ara sekmesi bunu söyler.
-
-
-## Yeni: Arayüz tasarımları ve duvar kağıdı uyumu
-
-**6 arayüz tasarımı** (Ayarlar → Görünüm → Arayüz tasarımı): iOS, Cam, Klasik (WhatsApp tarzı düz), Sade (tek renk, ince çizgi), Balon (yuvarlak, oyuncu), Neon (keskin köşe, parlayan çerçeve).
-Her biri açık ve koyu temada çalışır. Klasik, Sade ve Neon kendi renk paletini kullanır; bu yüzden "Renk paleti" ve "Cam efekti" ayarları o tasarımlarda gizlenir. Vurgu rengi hepsinde seçilebilir.
-Eski kullanıcıların seçimi korunur (iOS 27 paleti → iOS tasarımı, diğer paletler → Cam).
-
-**Duvar kağıdı artık temaya uyar:** her hazır görselin gündüz (`-light`) ve gece (`-dark`) sürümü var. Açık temada pastel, koyu temada gece tonlarıyla görünür;
-kendi görselini eklersen koyu temada otomatik karartılır. "Duvar kağıdını temaya göre uyarla" kutusunu kapatırsan görsel olduğu gibi kalır.
-Karartma çubuğu koyu temada karartır, açık temada aydınlatır.
-Yeni bir duvar kağıdı eklemek için `public/bg/` içine `ad.svg` koy ve `python3 tools/make_walls.py` çalıştır, ardından `index.html` içindeki `WALLS` listesine ekle.

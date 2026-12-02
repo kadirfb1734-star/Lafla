@@ -421,61 +421,6 @@ def m_patla(t):
     return im
 
 
-def make_react(ch, c1, c2, text, anim):
-    """Tek emojili, hareketli tepki GIF'i üretir. anim: bounce, spin, pulse, shake, float, sway"""
-    def fn(t):
-        im = canvas(c1, c2)
-        x, y, sz, rot, sy = W / 2, 108, 125, 0, 1
-        if anim == 'bounce':
-            y -= 18 * abs(S(t, 2)); sy = 1 + .08 * S(t, 4)
-        elif anim == 'spin':
-            rot = 360 * t
-        elif anim == 'pulse':
-            sz *= 1 + .18 * max(0, S(t, 2)) ** 2
-        elif anim == 'shake':
-            x += 8 * S(t, 6); rot = 8 * S(t, 6)
-        elif anim == 'float':
-            y += 8 * S(t, 1); rot = 5 * S(t, 1)
-        elif anim == 'sway':
-            x += 14 * S(t, 1); rot = 10 * S(t, 1)
-        put(im, ch, x, y, sz, rot=rot, sy=sy)
-        caption(im, text)
-        return im
-    return fn
-
-
-# (ad, emoji, üst renk, alt renk, yazı, hareket, arama etiketleri)
-EXTRA = [
-    ('dans', '💃', (255, 120, 200), (120, 40, 180), 'DANS ZAMANI', 'sway', 'dans dance parti müzik eğlence'),
-    ('muzik', '🎧', (80, 90, 240), (30, 20, 110), 'MÜZİK AÇ', 'bounce', 'müzik music kulaklık şarkı'),
-    ('pizza', '🍕', (255, 190, 70), (210, 80, 40), 'PİZZA?', 'spin', 'pizza yemek food aç acıktım'),
-    ('kahve', '☕', (180, 120, 80), (70, 40, 25), 'KAHVE MOLASI', 'float', 'kahve coffee mola break'),
-    ('gol', '⚽', (70, 190, 90), (20, 100, 50), 'GOOOL!', 'bounce', 'gol goal futbol football maç'),
-    ('kupa', '🏆', (255, 215, 90), (200, 130, 20), 'ŞAMPİYON', 'pulse', 'kupa şampiyon champion winner kazandım'),
-    ('yagmur', '🌧️', (110, 140, 190), (40, 60, 110), 'YAĞMURLU', 'float', 'yağmur rain hava bulut'),
-    ('gunes', '☀️', (120, 200, 255), (60, 130, 230), 'GÜNEŞ AÇTI', 'spin', 'güneş sun yaz sıcak'),
-    ('yildiz', '⭐', (60, 40, 140), (20, 10, 60), 'YILDIZ GİBİSİN', 'pulse', 'yıldız star süper harikasın'),
-    ('korku', '😱', (110, 70, 170), (40, 20, 80), 'KORKTUM', 'shake', 'korku scared fear şok'),
-    ('duygu', '🥺', (255, 170, 190), (210, 90, 130), 'DUYGULANDIM', 'pulse', 'duygulandım touched ağlıyorum sevimli please'),
-    ('hediye', '🎁', (255, 110, 120), (170, 30, 70), 'SANA HEDİYE', 'bounce', 'hediye gift doğum günü sürpriz'),
-    ('geceler', '🌙', (50, 60, 140), (15, 15, 50), 'İYİ GECELER', 'float', 'iyi geceler good night gece uyku'),
-    ('nazar', '🧿', (90, 170, 250), (20, 60, 160), 'NAZAR DEĞMESİN', 'pulse', 'nazar boncuğu evil eye maşallah'),
-    ('guc', '💪', (255, 150, 80), (190, 60, 30), 'GÜÇLÜYÜM', 'pulse', 'güç spor kas strong gym'),
-    ('bravo', '🙌', (90, 210, 190), (20, 120, 120), 'HARİKASIN', 'sway', 'bravo yaşasın hooray harika great'),
-]
-# Arama İngilizce de çalışsın diye eski GIF'lere İngilizce etiket
-ENG = {
-    'kalp': 'heart love', 'kahkaha': 'laugh funny lol', 'alkis': 'clap applause bravo', 'ates': 'fire hot awesome',
-    'saskin': 'shocked surprised wow', 'aglama': 'cry sad tears', 'asik': 'in love crush', 'havali': 'cool sunglasses',
-    'dusun': 'thinking hmm', 'super': 'thumbs up like great', 'selam': 'hello hi wave', 'parti': 'party celebrate confetti',
-    'uyku': 'sleep goodnight tired', 'kizgin': 'angry mad', 'tesekkur': 'thanks thank you', 'opucuk': 'kiss',
-    'gunaydin': 'good morning', 'tamam': 'ok okay', 'yangin': 'this is fine fire dog', 'drake': 'drake meme',
-    'uyku5': 'sleep alarm snooze', 'maas': 'salary money', 'moai': 'stone statue read', 'bekle': 'waiting skeleton',
-    'cay': 'tea', 'internet': 'slow internet wifi snail', 'pazartesi': 'monday work', 'bidakika': 'wait a minute sus',
-    'kedi': 'cat', 'pil': 'battery tired low', 'calis': 'working computer office', 'eyvallah': 'respect handshake thanks',
-    'patla': 'mind blown shock',
-}
-
 # ad, işlev, etiketler (arama için)
 REACT = [
     ('kalp', r_kalp, 'kalp sevgi aşk love seni seviyorum'),
@@ -497,7 +442,6 @@ REACT = [
     ('gunaydin', r_gunaydin, 'günaydın sabah güneş'),
     ('tamam', r_tamam, 'tamam ok olur'),
 ]
-REACT += [(n, make_react(e, c1, c2, tx, an), tg) for n, e, c1, c2, tx, an, tg in EXTRA]
 MEME = [
     ('yangin', m_yangin, 'yangın iyiyim köpek this is fine'),
     ('drake', m_drake, 'erken yat telefon tercih'),
@@ -527,7 +471,7 @@ if __name__ == '__main__':
             frames = [fn(i / N) for i in range(N)]
             size = save(name, frames)
             total += size
-            pack['items'].append({'f': name + '.gif', 'w': W, 'h': W, 't': name + ' ' + tags + ' ' + ENG.get(name, '')})
+            pack['items'].append({'f': name + '.gif', 'w': W, 'h': W, 't': name + ' ' + tags})
             print('%-12s %5.1f KB' % (name, size / 1024))
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as fh:
         json.dump({'packs': packs}, fh, ensure_ascii=False, indent=1)

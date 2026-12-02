@@ -1126,11 +1126,9 @@ async function handleApi(req, res, url) {
   if (route === '/api/gifs' && method === 'GET') {
     if (!GIPHY_KEY) return json(res, 200, { gifs: [] });
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
-    const off = Math.max(0, Math.min(400, parseInt(url.searchParams.get('offset'), 10) || 0));
-    const lg = /^[a-z]{2}$/.test(String(url.searchParams.get('lang') || '')) ? url.searchParams.get('lang') : '';
     const ep = q ? 'search' : 'trending';
     const api = 'https://api.giphy.com/v1/gifs/' + ep + '?api_key=' + encodeURIComponent(GIPHY_KEY) +
-      '&limit=36&offset=' + off + '&rating=pg-13' + (q ? '&q=' + encodeURIComponent(q) : '') + (lg && q ? '&lang=' + lg : '');
+      '&limit=24&rating=pg-13' + (q ? '&q=' + encodeURIComponent(q) : '');
     try {
       const r = await fetch(api);
       const j = await r.json();
