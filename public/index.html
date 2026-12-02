@@ -4781,10 +4781,10 @@ function videoCodecOrder(){
   return codecOrderP;
 }
 function h264Sub(co){
-  var m = /profile-level-id=([0-9a-f]{2})[0-9a-f]{2}([0-9a-f]{2})/i.exec(co.sdpFmtpLine || '');
-  if(!m) return 50;
-  var prof = {'64':0, '4d':1, '42':2}[m[1].toLowerCase()];
-  return (prof === undefined ? 3 : prof) * 0.01 - parseInt(m[2], 16) * 0.00001;
+  // Profil sırasını (High önce) ZORLAMA: yalnızca yazılım kodlayıcının sunduğu bir profil seçilirse CPU kodlar.
+  // Chromium kendi listesinde donanımın desteklediği profilleri öne koyar; o sırayı koru.
+  // Sadece packetization-mode=1 olanları öne al (donanım kodlayıcılar yalnızca onu destekler).
+  return /packetization-mode=0/i.test(co.sdpFmtpLine || '') ? 0.05 : 0;
 }
 function applyCodecPrefs(c){
   var tr = c.videoTr;
