@@ -326,6 +326,9 @@
   #wall{position:fixed;inset:0;z-index:-1;display:none;background-size:cover;background-position:center;background-repeat:no-repeat}
   #wall::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,var(--wdim,.25))}
   html[data-wall] #wall{display:block}
+  html:not([data-theme="dark"]) #wall.adapt::after{background:rgba(255,255,255,calc(var(--wdim,.25) * .9))}
+  #wall.up.adapt{filter:brightness(1.04) saturate(1.05)}
+  html[data-theme="dark"] #wall.up.adapt{filter:brightness(.7) saturate(1.05)}
   html[data-wall] body::before{display:none !important}
   .wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
   .wt{position:relative;aspect-ratio:4/3;border-radius:12px;background:var(--panel2) center/cover no-repeat;border:2px solid transparent;overflow:hidden;color:#fff;text-align:left}
@@ -646,26 +649,26 @@
   .fbadge{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);padding:1px 7px;border-radius:9px;font-size:10px;font-weight:800;letter-spacing:.02em;line-height:1.5;background:var(--acc);color:#fff;border:1.5px solid rgba(255,255,255,.85);white-space:nowrap;pointer-events:none}
 
   /* ---------- iOS 27 sıvı cam teması ---------- */
-  html[data-skin="ios27"] body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.005em}
-  html[data-skin="ios27"] #side,html[data-skin="ios27"] #main{border-radius:36px;border:1px solid var(--edge);
+  html[data-design="ios"] body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;letter-spacing:-.005em}
+  html[data-design="ios"] #side,html[data-design="ios"] #main{border-radius:36px;border:1px solid var(--edge);
     box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(255,255,255,.12),inset 0 0 22px rgba(255,255,255,.06),0 24px 70px rgba(20,30,90,.26)}
-  html[data-skin="ios27"][data-theme="dark"] #side,html[data-skin="ios27"][data-theme="dark"] #main{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 70px rgba(0,0,0,.55)}
-  html[data-skin="ios27"] #composer{border-radius:34px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.1),0 12px 34px rgba(20,30,90,.2)}
-  html[data-skin="ios27"] #text{background:transparent}
-  html[data-skin="ios27"] .b{border-radius:22px}
-  html[data-skin="ios27"] .b.out{border-top-right-radius:22px;border-bottom-right-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px var(--accglow,rgba(10,132,255,.3))}
-  html[data-skin="ios27"] .b.in{border-top-left-radius:22px;border-bottom-left-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(20,30,90,.10)}
-  html[data-skin="ios27"] .item{border-radius:24px}
-  html[data-skin="ios27"] .item.sel{box-shadow:inset 0 1px 0 rgba(255,255,255,.5);background:var(--sel)}
-  html[data-skin="ios27"] .avatar{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 4px 12px rgba(20,30,90,.2)}
-  html[data-skin="ios27"] .cb{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.28)}
-  html[data-skin="ios27"] .msgmenu,html[data-skin="ios27"] .sheetbox,html[data-skin="ios27"] #attachMenu,html[data-skin="ios27"] #emoji,html[data-skin="ios27"] #gifPanel{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 20px 60px rgba(10,20,70,.3)}
-  html[data-skin="ios27"] .sheetbox{border-radius:34px 34px 0 0}
-  html[data-skin="ios27"] .pbtn,html[data-skin="ios27"] .seg,html[data-skin="ios27"] .seg button{border-radius:999px}
-  html[data-skin="ios27"] .pbtn{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 22px var(--accglow,rgba(10,132,255,.3))}
-  html[data-skin="ios27"] .tchip{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
-  html[data-skin="ios27"] .auth-card{border-radius:38px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 30px 80px rgba(20,30,90,.28)}
-  html[data-skin="ios27"] #toast{border-radius:22px;max-width:min(92vw,420px);line-height:1.4}
+  html[data-design="ios"][data-theme="dark"] #side,html[data-design="ios"][data-theme="dark"] #main{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 24px 70px rgba(0,0,0,.55)}
+  html[data-design="ios"] #composer{border-radius:34px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(255,255,255,.1),0 12px 34px rgba(20,30,90,.2)}
+  html[data-design="ios"] #text{background:transparent}
+  html[data-design="ios"] .b{border-radius:22px}
+  html[data-design="ios"] .b.out{border-top-right-radius:22px;border-bottom-right-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 26px var(--accglow,rgba(10,132,255,.3))}
+  html[data-design="ios"] .b.in{border-top-left-radius:22px;border-bottom-left-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 18px rgba(20,30,90,.10)}
+  html[data-design="ios"] .item{border-radius:24px}
+  html[data-design="ios"] .item.sel{box-shadow:inset 0 1px 0 rgba(255,255,255,.5);background:var(--sel)}
+  html[data-design="ios"] .avatar{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 4px 12px rgba(20,30,90,.2)}
+  html[data-design="ios"] .cb{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 24px rgba(0,0,0,.28)}
+  html[data-design="ios"] .msgmenu,html[data-design="ios"] .sheetbox,html[data-design="ios"] #attachMenu,html[data-design="ios"] #emoji,html[data-design="ios"] #gifPanel{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),0 20px 60px rgba(10,20,70,.3)}
+  html[data-design="ios"] .sheetbox{border-radius:34px 34px 0 0}
+  html[data-design="ios"] .pbtn,html[data-design="ios"] .seg,html[data-design="ios"] .seg button{border-radius:999px}
+  html[data-design="ios"] .pbtn{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 22px var(--accglow,rgba(10,132,255,.3))}
+  html[data-design="ios"] .tchip{border-radius:999px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  html[data-design="ios"] .auth-card{border-radius:38px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),0 30px 80px rgba(20,30,90,.28)}
+  html[data-design="ios"] #toast{border-radius:22px;max-width:min(92vw,420px);line-height:1.4}
   /* ---- dil seçici + davet kartı */
   .langrow{display:flex;justify-content:flex-end;margin:-6px 0 8px}
   .langsel{font:inherit;font-size:13px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;max-width:100%;cursor:pointer}
@@ -678,6 +681,105 @@
   .langsel option{background:#fff;color:#111b21}
   [data-theme="dark"] .langsel option,html[data-theme="dark"] .langsel option{background:#1b2630;color:#e9edef}
   .gmore{grid-column:1/-1;padding:10px;border-radius:12px;background:var(--panel2);color:var(--acc);font-weight:600;margin:4px 0}
+
+  /* ================= arayüz tasarımları (html[data-design]) ================= */
+  .designs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 6px}
+  .dsg{display:flex;flex-direction:column;gap:5px;padding:5px;border-radius:14px;background:var(--panel2);border:2px solid transparent;color:var(--text);font:inherit;text-align:center;cursor:pointer}
+  .dsg.on{border-color:var(--acc)}
+  .dsg b{font-size:12px;font-weight:600}
+  .dprev{position:relative;display:block;height:54px;border-radius:9px;background:var(--pb);overflow:hidden}
+  .dprev s{position:absolute;top:8%;bottom:8%;background:var(--pp);border:1px solid var(--pl);border-radius:var(--pr)}
+  .dprev s:nth-child(1){left:5%;width:30%}
+  .dprev s:nth-child(2){left:39%;right:5%}
+  .dprev u{position:absolute;height:9px;border-radius:var(--bt)}
+  .dprev u:nth-child(3){left:44%;width:28%;top:22%;background:var(--pi)}
+  .dprev u.o{right:9%;width:24%;top:52%;background:var(--pa)}
+  .chkrow{display:flex;align-items:center;gap:10px;margin:10px 2px 2px;font-size:14px;cursor:pointer}
+  .chkrow input{width:18px;height:18px;accent-color:var(--acc)}
+
+  /* düz tasarımlar: aurora ve cam yok */
+  html[data-design="klasik"] body::before,html[data-design="sade"] body::before,html[data-design="neon"] body::before{display:none}
+  html[data-design="klasik"] #app.show,html[data-design="sade"] #app.show{gap:0;padding:0}
+  html[data-design="klasik"] #side,html[data-design="klasik"] #main,html[data-design="sade"] #side,html[data-design="sade"] #main{border-radius:0;border:0;box-shadow:none}
+  html[data-design="klasik"] #side,html[data-design="sade"] #side{border-right:1px solid var(--line)}
+  html[data-design="klasik"] #main,html[data-design="sade"] #main,html[data-design="neon"] #main{background:var(--chatbg)}
+  html[data-wall][data-design="klasik"] #main,html[data-wall][data-design="sade"] #main,html[data-wall][data-design="neon"] #main{background:transparent}
+  html[data-design="klasik"] #empty,html[data-design="sade"] #empty,html[data-design="neon"] #empty{background:transparent}
+  html[data-design="klasik"] .ibtn:hover,html[data-design="sade"] .ibtn:hover,html[data-design="neon"] .ibtn:hover{transform:none}
+  html[data-design="klasik"] .avatar,html[data-design="sade"] .avatar{box-shadow:none;text-shadow:none}
+  html[data-design="klasik"] #sendBtn,html[data-design="klasik"] .primary,html[data-design="klasik"] .badge,html[data-design="klasik"] #empty .big,html[data-design="klasik"] .logo{background:var(--acc);box-shadow:none}
+
+  /* --- Klasik: WhatsApp tarzı düz yerleşim --- */
+  html[data-design="klasik"] .topbar{background:var(--panel2);border-bottom:1px solid var(--line)}
+  html[data-design="klasik"] .item{margin:0;padding:10px 16px;border-radius:0;border-bottom:1px solid var(--line)}
+  html[data-design="klasik"] .item:hover{transform:none}
+  html[data-design="klasik"] .item.sel{box-shadow:none}
+  html[data-design="klasik"] .b{border-radius:9px;border:0;box-shadow:0 1px .5px rgba(0,0,0,.16)}
+  html[data-design="klasik"] .b.out{border-top-right-radius:0}
+  html[data-design="klasik"] .b.in{border-top-left-radius:0}
+  html[data-design="klasik"] #composer{margin:0;padding:8px 10px;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:none;background:var(--panel2)}
+  html[data-design="klasik"] #text{background:var(--panel);border-radius:22px;padding:10px 16px}
+  html[data-design="klasik"] .searchwrap input{border-radius:10px}
+  html[data-design="klasik"] .auth-card{border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.16)}
+  html[data-design="klasik"] .primary,html[data-design="klasik"] .pbtn{border-radius:10px}
+  html[data-design="klasik"] #empty .big{border-radius:50%}
+  html[data-design="klasik"] .logo{animation:none;border-radius:20px}
+  html[data-design="klasik"] .day{border-radius:8px}
+
+  /* --- Sade: tek renk, ince çizgiler --- */
+  html[data-design="sade"] body{letter-spacing:0}
+  html[data-design="sade"] .topbar{background:transparent}
+  html[data-design="sade"] .item{margin:0 10px;padding:12px;border-radius:10px}
+  html[data-design="sade"] .item:hover{transform:none}
+  html[data-design="sade"] .item.sel{background:var(--panel2);box-shadow:none}
+  html[data-design="sade"] .avatar{filter:grayscale(.5)}
+  html[data-design="sade"] #sendBtn,html[data-design="sade"] .primary,html[data-design="sade"] .badge,html[data-design="sade"] #empty .big,html[data-design="sade"] .logo{background:var(--text);color:var(--bg);box-shadow:none;animation:none}
+  html[data-design="sade"] .b{border-radius:14px;box-shadow:none}
+  html[data-design="sade"] .b.in{background:transparent;border:1px solid var(--line)}
+  html[data-wall][data-design="sade"] .b.in{background:var(--panel)}
+  html[data-design="sade"] .b.out{background:var(--text);color:var(--bg);border:0}
+  html[data-design="sade"] .b.out .meta,html[data-design="sade"] .b.out .tick{color:var(--bg);opacity:.62}
+  html[data-design="sade"] .b.out a{color:var(--bg);text-decoration:underline}
+  html[data-design="sade"] #composer{margin:10px 14px 14px;padding:6px 6px 6px 8px;border-radius:14px;border:1px solid var(--line);box-shadow:none;background:var(--panel)}
+  html[data-design="sade"] .auth-card{border-radius:16px;box-shadow:none}
+  html[data-design="sade"] .primary,html[data-design="sade"] .pbtn,html[data-design="sade"] .searchwrap input{border-radius:10px}
+  html[data-design="sade"] #empty .big{border-radius:24px}
+
+  /* --- Balon: yuvarlak, oyuncu --- */
+  html[data-design="balon"] body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round","Quicksand",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:500}
+  html[data-design="balon"] #side,html[data-design="balon"] #main{border-radius:44px}
+  html[data-design="balon"] .item{margin:5px 12px;padding:12px 14px;border-radius:30px;background:var(--panel2)}
+  html[data-design="balon"] .item.sel{background:var(--sel);box-shadow:inset 0 0 0 2px var(--acc)}
+  html[data-design="balon"] .avatar{border-radius:36%}
+  html[data-design="balon"] .b{border-radius:26px;padding:10px 16px 6px;font-size:16px}
+  html[data-design="balon"] .b.out{border-top-right-radius:26px;border-bottom-right-radius:7px;box-shadow:0 8px 22px var(--accglow)}
+  html[data-design="balon"] .b.in{border-top-left-radius:26px;border-bottom-left-radius:7px}
+  html[data-design="balon"] .b.pop{animation:balonIn .38s cubic-bezier(.2,.9,.25,1.2)}
+  @keyframes balonIn{0%{opacity:0;transform:scale(.5)}60%{opacity:1;transform:scale(1.07)}100%{transform:none}}
+  html[data-design="balon"] #composer{border-radius:999px;padding:7px 7px 7px 12px}
+  html[data-design="balon"] .searchwrap input,html[data-design="balon"] .pbtn,html[data-design="balon"] .tchip,html[data-design="balon"] .seg,html[data-design="balon"] .seg button,html[data-design="balon"] .primary{border-radius:999px}
+  html[data-design="balon"] .auth-card{border-radius:44px}
+  html[data-design="balon"] .logo,html[data-design="balon"] #empty .big{border-radius:50%}
+
+  /* --- Neon: keskin köşe, parlayan çerçeve --- */
+  html[data-design="neon"] body{font-family:ui-monospace,"JetBrains Mono","SF Mono","Cascadia Mono",Menlo,Consolas,monospace;letter-spacing:0}
+  html[data-design="neon"] #app.show{gap:12px;padding:12px}
+  html[data-design="neon"] #side,html[data-design="neon"] #main{border-radius:6px;border:1px solid var(--acc);box-shadow:0 0 0 1px var(--sel),0 0 26px var(--accglow)}
+  html[data-design="neon"] .topbar{background:transparent;border-bottom:1px solid var(--acc)}
+  html[data-design="neon"] .item{margin:3px 6px;border-radius:4px;border:1px solid transparent}
+  html[data-design="neon"] .item:hover{border-color:var(--line);transform:none}
+  html[data-design="neon"] .item.sel{background:var(--sel);border-color:var(--acc);box-shadow:0 0 14px var(--accglow)}
+  html[data-design="neon"] .avatar{border-radius:4px;box-shadow:0 0 0 1px var(--acc);text-shadow:none}
+  html[data-design="neon"] .b{border-radius:4px;box-shadow:none}
+  html[data-design="neon"] .b.in{border:1px solid var(--line)}
+  html[data-design="neon"] .b.out{background:transparent;color:var(--text);border:1px solid var(--acc);box-shadow:0 0 14px var(--accglow)}
+  html[data-design="neon"] .b.out .meta,html[data-design="neon"] .b.out .tick{color:var(--muted)}
+  html[data-design="neon"] .b.out .tick.read{color:var(--acc)}
+  html[data-design="neon"] .b.out a{color:var(--acc)}
+  html[data-design="neon"] #composer{margin:8px 12px 12px;border-radius:4px;border:1px solid var(--acc);box-shadow:0 0 16px var(--accglow);background:var(--panel)}
+  html[data-design="neon"] #sendBtn,html[data-design="neon"] .primary,html[data-design="neon"] .badge,html[data-design="neon"] #empty .big,html[data-design="neon"] .logo{background:var(--acc);color:#04130e;border-radius:4px;box-shadow:0 0 18px var(--accglow);animation:none}
+  html[data-design="neon"] .auth-card{border-radius:8px;border:1px solid var(--acc);box-shadow:0 0 30px var(--accglow)}
+  html[data-design="neon"] .pbtn,html[data-design="neon"] .searchwrap input,html[data-design="neon"] .tchip,html[data-design="neon"] .seg,html[data-design="neon"] .seg button{border-radius:4px}
 </style>
 </head>
 <body>
@@ -3107,6 +3209,20 @@ var SKINS = {
     light:{bg:'#e6e8ee', pc:'255,255,255', blobs:['rgba(140,150,175,.40)','rgba(190,195,210,.46)','rgba(110,120,145,.30)','rgba(220,224,235,.50)']},
     dark: {bg:'#08090c', pc:'26,28,34',    blobs:['rgba(120,130,160,.30)','rgba(70,78,100,.36)','rgba(150,158,180,.18)','rgba(90,98,120,.26)']}}
 };
+var DESIGNS = {
+  ios:    {name:'iOS',    r:12, br:10},
+  cam:    {name:'Cam',    r:9,  br:8},
+  klasik: {name:'Klasik', r:0,  br:5, flat:true, acc:'#00a884',
+    light:{bg:'#f0f2f5', panel:'#ffffff', panel2:'#f0f2f5', text:'#111b21', muted:'#667781', line:'#e3e7ea', chat:'#efeae2', 'in':'#ffffff'},
+    dark: {bg:'#0b141a', panel:'#111b21', panel2:'#202c33', text:'#e9edef', muted:'#8696a0', line:'#222d34', chat:'#0b141a', 'in':'#202c33'}},
+  sade:   {name:'Sade',   r:0,  br:6, flat:true, acc:'#2563eb',
+    light:{bg:'#fafafa', panel:'#ffffff', panel2:'#f4f4f5', text:'#18181b', muted:'#71717a', line:'#e4e4e7', chat:'#fafafa', 'in':'#ffffff'},
+    dark: {bg:'#09090b', panel:'#0f0f12', panel2:'#18181b', text:'#fafafa', muted:'#a1a1aa', line:'#27272a', chat:'#09090b', 'in':'#18181b'}},
+  balon:  {name:'Balon',  r:16, br:12},
+  neon:   {name:'Neon',   r:3,  br:2, flat:true, acc:'#00a37a', accD:'#00e5a8',
+    light:{bg:'#eef3f1', panel:'#ffffff', panel2:'#f1f6f4', text:'#0d1f1a', muted:'#5d7a72', line:'rgba(0,160,120,.24)', chat:'#eef3f1', 'in':'#ffffff'},
+    dark: {bg:'#04060a', panel:'#080c14', panel2:'#0e1420', text:'#dcfff4', muted:'#6f9a8e', line:'rgba(0,255,200,.18)', chat:'#04060a', 'in':'#0e1420'}}
+};
 var ACCENTS = ['#0a84ff','#5e5ce6','#bf5af2','#ff4f9a','#ff3b30','#ff9500','#ffcc00','#30d158','#16c79a','#64d2ff'];
 /* performans modu: Android ve zayıf cihazlarda cam bulanıklığı, canlı animasyon ve gölgeleri kapatır */
 var perfMode = store.get('perf') || 'auto';   // auto | on | off
@@ -3124,11 +3240,12 @@ function applyPerf(){
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
 }
 applyPerf();
-var LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26};
+var LOOK = {design:'ios', skin:'ios27', acc:'auto', tr:0.38, blur:26};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
   if(lk){
     if(SKINS[lk.skin]) LOOK.skin = lk.skin;
+    LOOK.design = DESIGNS[lk.design] ? lk.design : (LOOK.skin === 'ios27' ? 'ios' : 'cam');
     if(typeof lk.acc === 'string' && (lk.acc === 'auto' || /^#[0-9a-f]{6}$/i.test(lk.acc))) LOOK.acc = lk.acc;
     if(typeof lk.tr === 'number' && lk.tr >= 0 && lk.tr <= 0.92) LOOK.tr = lk.tr;
     if(typeof lk.blur === 'number' && lk.blur >= 0 && lk.blur <= 50) LOOK.blur = lk.blur;
@@ -3143,12 +3260,15 @@ function applyLook(){
   var sk = SKINS[LOOK.skin] || SKINS.ios27;
   var dark = root.getAttribute('data-theme') === 'dark';
   var v = dark ? sk.dark : sk.light;
+  var ds = DESIGNS[LOOK.design] || DESIGNS.ios;
+  var fp = ds.flat ? (dark ? ds.dark : ds.light) : null;
   var pa = Math.max(0.06, 1 - LOOK.tr);                    // panel görünürlüğü
   if(perfOn()) pa = Math.max(pa, 0.86);                    // bulanıklık kapalıyken panel daha dolgun olsun
-  var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
-  var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : sk.acc2;
+  var acc = LOOK.acc !== 'auto' ? LOOK.acc : (ds.flat ? ((dark && ds.accD) || ds.acc) : sk.acc);
+  var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : (ds.flat ? shade(acc, 0.78) : sk.acc2);
   var ar = hexRgb(acc).join(',');
   root.setAttribute('data-skin', LOOK.skin);
+  root.setAttribute('data-design', DESIGNS[LOOK.design] ? LOOK.design : 'ios');
   st.setProperty('--bg', v.bg);
   st.setProperty('--panel', 'rgba(' + v.pc + ',' + pa.toFixed(2) + ')');
   if(dark){
@@ -3160,7 +3280,7 @@ function applyLook(){
     st.setProperty('--in', 'rgba(255,255,255,' + Math.min(0.97, pa + 0.24).toFixed(2) + ')');
     st.setProperty('--hover', 'rgba(255,255,255,' + Math.max(0.2, pa - 0.1).toFixed(2) + ')');
   }
-  var sat = LOOK.skin === 'ios27' ? '1.9' : '1.6';
+  var sat = LOOK.design === 'ios' ? '1.9' : '1.6';
   st.setProperty('--glass', 'blur(' + LOOK.blur + 'px) saturate(' + sat + ')');
   var b = v.blobs;
   st.setProperty('--aurora',
@@ -3171,8 +3291,24 @@ function applyLook(){
   st.setProperty('--outbg', 'linear-gradient(135deg,' + acc + ',' + acc2 + ')');
   st.setProperty('--sel', 'rgba(' + ar + ',.16)');
   st.setProperty('--accglow', 'rgba(' + ar + ',.34)');
+  ['--text', '--muted', '--line', '--edge', '--chatbg', '--panelshadow', '--shadow'].forEach(function(n){ st.removeProperty(n); });
+  if(fp){   // düz tasarımlar kendi paletini kullanır
+    st.setProperty('--bg', fp.bg); st.setProperty('--panel', fp.panel); st.setProperty('--panel2', fp.panel2);
+    st.setProperty('--text', fp.text); st.setProperty('--muted', fp.muted); st.setProperty('--line', fp.line); st.setProperty('--edge', fp.line);
+    st.setProperty('--in', fp['in']); st.setProperty('--hover', dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.04)');
+    st.setProperty('--chatbg', fp.chat); st.setProperty('--glass', 'none'); st.setProperty('--panelshadow', 'none'); st.setProperty('--shadow', 'none');
+    st.setProperty('--outbg', shade(acc, 0.82));
+  }
   var m = document.querySelector('meta[name=theme-color]');
-  if(m) m.setAttribute('content', v.bg);
+  if(m) m.setAttribute('content', fp ? fp.bg : v.bg);
+}
+function designPreview(k){
+  var d = DESIGNS[k], dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  var sk = SKINS[LOOK.skin] || SKINS.ios27, fp = d.flat ? (dark ? d.dark : d.light) : null;
+  var bg = fp ? fp.bg : (dark ? sk.dark.bg : sk.light.bg);
+  var pn = fp ? fp.panel : (dark ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.72)');
+  var acc = LOOK.acc !== 'auto' ? LOOK.acc : (d.flat ? ((dark && d.accD) || d.acc) : sk.acc);
+  return h('i', {class:'dprev', style:'--pb:' + bg + ';--pp:' + pn + ';--pa:' + acc + ';--pr:' + d.r + 'px;--bt:' + d.br + 'px;--pl:' + (fp ? fp.line : 'transparent') + ';--pi:' + (dark ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.16)')}, h('s', null), h('s', null), h('u', null), h('u', {class:'o'}));
 }
 function skinPreview(k){
   var d = (document.documentElement.getAttribute('data-theme') === 'dark') ? SKINS[k].dark : SKINS[k].light, b = d.blobs;
@@ -3187,13 +3323,31 @@ function openLookSection(box){
     var bt = h('button', {type:'button', class:o[0] === theme ? 'on' : '', onclick:function(){
       setTheme(o[0]);
       Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
-      refreshSkins();
+      refreshSkins(); refreshDesigns(); if(window.wallRedraw) window.wallRedraw();
     }}, ic(o[1]), o[2]);
     seg.appendChild(bt);
   });
   sec.appendChild(seg);
-  // temalar
-  sec.appendChild(h('div', {class:'lab'}, 'Tema'));
+  // arayüz tasarımı
+  sec.appendChild(h('div', {class:'lab'}, 'Arayüz tasarımı'));
+  var dgrid = h('div', {class:'designs'}), dBtns = {};
+  Object.keys(DESIGNS).forEach(function(k){
+    var bt = h('button', {type:'button', class:'dsg' + (LOOK.design === k ? ' on' : ''), onclick:function(){
+      LOOK.design = k; saveLook(); applyLook(); syncDesign();
+      Object.keys(dBtns).forEach(function(x){ dBtns[x].classList.toggle('on', x === k); });
+    }}, designPreview(k), h('b', null, DESIGNS[k].name));
+    dBtns[k] = bt; dgrid.appendChild(bt);
+  });
+  sec.appendChild(dgrid);
+  var palWrap = h('div', null), glassWrap = h('div', null);
+  function refreshDesigns(){ Object.keys(dBtns).forEach(function(k){ dBtns[k].replaceChild(designPreview(k), dBtns[k].firstChild); }); }
+  function syncDesign(){
+    var f = !!(DESIGNS[LOOK.design] && DESIGNS[LOOK.design].flat);
+    palWrap.style.display = f ? 'none' : ''; glassWrap.style.display = f ? 'none' : '';
+    refreshDesigns();
+  }
+  // renk paleti
+  palWrap.appendChild(h('div', {class:'lab'}, 'Renk paleti'));
   var grid = h('div', {class:'skins'}), skBtns = {};
   Object.keys(SKINS).forEach(function(k){
     var bt = h('button', {type:'button', class:'skin' + (LOOK.skin === k ? ' on' : ''), onclick:function(){
@@ -3203,7 +3357,7 @@ function openLookSection(box){
     skBtns[k] = bt; grid.appendChild(bt);
   });
   function refreshSkins(){ Object.keys(skBtns).forEach(function(k){ skBtns[k].firstChild.style.background = skinPreview(k); }); }
-  sec.appendChild(grid);
+  palWrap.appendChild(grid); sec.appendChild(palWrap);
   // vurgu rengi
   sec.appendChild(h('div', {class:'lab'}, 'Vurgu rengi'));
   var sw = h('div', {class:'swatches'}), swBtns = [];
@@ -3221,15 +3375,16 @@ function openLookSection(box){
   cust.appendChild(ci); sw.appendChild(cust);
   sec.appendChild(sw); markAcc();
   // saydamlık / bulanıklık
-  sec.appendChild(h('div', {class:'lab'}, 'Cam efekti'));
+  glassWrap.appendChild(h('div', {class:'lab'}, 'Cam efekti'));
   function slider(label, min, max, step, val, fmt, onSet){
     var out = h('span', null, fmt(val));
     var inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step), value:String(val)});
     inp.addEventListener('input', function(){ var n = parseFloat(inp.value); out.textContent = fmt(n); onSet(n); });
     return h('div', {class:'lrow'}, h('span', null, label), inp, out);
   }
-  sec.appendChild(slider('Saydamlık', 0, 92, 1, Math.round(LOOK.tr * 100), function(n){ return '%' + n; }, function(n){ LOOK.tr = n / 100; saveLook(); applyLook(); }));
-  sec.appendChild(slider('Bulanıklık', 0, 50, 1, LOOK.blur, function(n){ return n + ' px'; }, function(n){ LOOK.blur = n; saveLook(); applyLook(); }));
+  glassWrap.appendChild(slider('Saydamlık', 0, 92, 1, Math.round(LOOK.tr * 100), function(n){ return '%' + n; }, function(n){ LOOK.tr = n / 100; saveLook(); applyLook(); }));
+  glassWrap.appendChild(slider('Bulanıklık', 0, 50, 1, LOOK.blur, function(n){ return n + ' px'; }, function(n){ LOOK.blur = n; saveLook(); applyLook(); }));
+  sec.appendChild(glassWrap); syncDesign();
   // performans
   sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
   var pseg = h('div', {class:'seg'});
@@ -3243,7 +3398,7 @@ function openLookSection(box){
   sec.appendChild(pseg);
   sec.appendChild(h('p', {class:'note'}, 'Takılma varsa aç: bulanıklık ve hareketli efektleri kapatır, pil de harcamaz. Otomatik: Android ve zayıf cihazlarda açılır.'));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
-    LOOK = {skin:'ios27', acc:'auto', tr:0.38, blur:26}; saveLook(); applyLook(); openSettings();
+    LOOK = {design:'ios', skin:'ios27', acc:'auto', tr:0.38, blur:26}; saveLook(); applyLook(); openSettings();
   }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
   box.appendChild(sec);
 }
@@ -3253,12 +3408,13 @@ var WALLS = [
   ['dag-gunbatimi', 'Dağ gün batımı'], ['orman-sis', 'Sisli orman'], ['okyanus-ufuk', 'Okyanus'], ['gece-gol', 'Gece gölü'],
   ['col-kum', 'Çöl'], ['cicek-tepeler', 'Çiçekli tepeler'], ['kuzey-isiklari', 'Kuzey ışıkları'], ['bulutlar', 'Bulutlar']
 ];
-var wallPref = {sel:'', dim:0.25};
+var wallPref = {sel:'', dim:0.25, adapt:true};
 try{
   var wp0 = JSON.parse(store.get('wall') || 'null');
   if(wp0){
     if(typeof wp0.sel === 'string') wallPref.sel = wp0.sel;
     if(typeof wp0.dim === 'number' && wp0.dim >= 0 && wp0.dim <= 0.8) wallPref.dim = wp0.dim;
+    if(typeof wp0.adapt === 'boolean') wallPref.adapt = wp0.adapt;
   }
 }catch(e){}
 function saveWall(){ store.set('wall', JSON.stringify(wallPref)); }
@@ -3292,20 +3448,24 @@ function wallAdd(blob){ var id = rand(); return wallTx('readwrite', function(st)
 function wallDel(id){ return wallTx('readwrite', function(st){ return st.delete(id); }); }
 function wallGet(id){ return wallTx('readonly', function(st){ return st.get(id); }); }
 
+function isDarkNow(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
+// hazır duvar kağıdının temaya uygun dosyası: <ad>-light.svg (gündüz) / <ad>-dark.svg (gece)
+function wallFile(name){ return '/bg/' + name + (wallPref.adapt ? (isDarkNow() ? '-dark' : '-light') : '') + '.svg'; }
 var wallUrl = null;
 function applyWall(){
   var root = document.documentElement, el = $('wall');
   if(!el){ el = h('div', {id:'wall'}); document.body.insertBefore(el, document.body.firstChild); }
   el.style.setProperty('--wdim', String(wallPref.dim));
   var sel = wallPref.sel;
-  function show(url){ el.style.backgroundImage = 'url("' + url + '")'; root.setAttribute('data-wall', '1'); }
+  el.classList.toggle('adapt', !!wallPref.adapt);
+  function show(url, up){ el.style.backgroundImage = 'url("' + url + '")'; el.classList.toggle('up', !!up); root.setAttribute('data-wall', '1'); }
   function none(){ el.style.backgroundImage = ''; root.removeAttribute('data-wall'); }
-  if(sel.slice(0, 2) === 'p:' && /^[a-z-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + '.svg');
+  if(sel.slice(0, 2) === 'p:' && /^[a-z-]+$/.test(sel.slice(2))) show(wallFile(sel.slice(2)), false);
   else if(sel.slice(0, 2) === 'u:'){
     wallGet(sel.slice(2)).then(function(r){
       if(!r || !r.blob || wallPref.sel !== sel){ if(!r){ wallPref.sel = ''; saveWall(); none(); } return; }
       if(wallUrl) URL.revokeObjectURL(wallUrl);
-      wallUrl = URL.createObjectURL(r.blob); show(wallUrl);
+      wallUrl = URL.createObjectURL(r.blob); show(wallUrl, true);
     }).catch(none);
   } else none();
 }
@@ -3337,7 +3497,7 @@ function wallSection(box){
     urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = [];
     clear(grid);
     tile('', '', 'Yok');
-    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + '.svg)', w[1]); });
+    WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(' + wallFile(w[0]) + ')', w[1]); });
     wallList().then(function(list){
       list.forEach(function(r){
         var u = URL.createObjectURL(r.blob); urls.push(u);
@@ -3349,7 +3509,10 @@ function wallSection(box){
       });
     }).catch(function(){});
   }
-  draw();
+  draw(); window.wallRedraw = draw;
+  var adaptCb = h('input', {type:'checkbox'}); adaptCb.checked = !!wallPref.adapt;
+  adaptCb.addEventListener('change', function(){ wallPref.adapt = adaptCb.checked; saveWall(); applyWall(); draw(); });
+  sec.appendChild(h('label', {class:'chkrow'}, adaptCb, h('span', null, 'Duvar kağıdını temaya göre uyarla')));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
     pickPhoto(function(f){
       wallFromFile(f).then(wallAdd).then(function(id){
@@ -3362,7 +3525,7 @@ function wallSection(box){
   var inp = h('input', {type:'range', min:'0', max:'0.8', step:'0.01', value:String(wallPref.dim)});
   inp.addEventListener('input', function(){ wallPref.dim = parseFloat(inp.value); out.textContent = Math.round(wallPref.dim * 100) + '%'; $('wall').style.setProperty('--wdim', String(wallPref.dim)); });
   inp.addEventListener('change', saveWall);
-  sec.appendChild(h('div', {class:'lrow'}, h('span', null, 'Karartma'), inp, out));
+  sec.appendChild(h('div', {class:'lrow'}, h('span', null, 'Karartma / aydınlatma'), inp, out));
   sec.appendChild(h('p', {class:'note'}, 'Görseller bu cihazda saklanır, çıkış yapsan da silinmez. Telefon ve bilgisayar için ayrı ayrı seçebilirsin.'));
   box.appendChild(sec);
 }
@@ -3435,6 +3598,7 @@ window.addEventListener('online', checkUpdate);
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
   applyLook();
+  if(typeof wallPref !== 'undefined' && wallPref) applyWall();
 }
 var theme = store.get('theme') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 applyTheme(theme);
