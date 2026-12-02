@@ -221,7 +221,7 @@
   #localVideo{touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
   #localVideo:active{cursor:grabbing}
   #lvResize{position:absolute;z-index:4;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:14px;line-height:26px;text-align:center;touch-action:none;cursor:nwse-resize;display:none;-webkit-user-select:none;user-select:none;border:1px solid rgba(255,255,255,.35)}
-  #call.lv:not(.mini) #lvResize{display:block}
+  #call.pip:not(.mini) #lvResize{display:block}
   html.bgpaused *,html.bgpaused *::before,html.bgpaused *::after{animation-play-state:paused !important}
   .olderBtn{display:block;margin:6px auto 10px;padding:7px 16px;border-radius:999px;background:var(--panel2);color:var(--acc);font-size:13px;font-weight:600;border:1px solid var(--line)}
   #gifBtn span{border:1.8px solid currentColor;border-radius:6px;padding:1px 4px;line-height:1.25}
@@ -241,6 +241,18 @@
   #localVideo{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:96px;height:136px;object-fit:cover;border-radius:12px;background:#222;transform:scaleX(-1) scale(var(--z,1));display:none;box-shadow:0 4px 18px rgba(0,0,0,.5);z-index:3}
   #call.lv #localVideo{display:block}
   #call.nomirror #localVideo{transform:scale(var(--z,1))}
+
+  /* ---------- arama: kontroller otomatik gizlenir, karşı görüntü küçülür / benimki büyür ---------- */
+  .cbottom,.cinfo,#viewBar,#lvResize,#lvSwap{transition:opacity .3s ease,transform .3s ease}
+  #call.chrome-off{cursor:none}
+  #call.chrome-off .cbottom{opacity:0;transform:translateY(28px);pointer-events:none}
+  #call.chrome-off .cinfo{opacity:0;transform:translateY(-14px);pointer-events:none}
+  #call.chrome-off #viewBar,#call.chrome-off #lvResize,#call.chrome-off #lvSwap{opacity:0;pointer-events:none}
+  #lvSwap{position:absolute;z-index:5;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:none;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);touch-action:manipulation;padding:0;-webkit-tap-highlight-color:transparent}
+  #lvSwap svg{width:16px;height:16px}
+  #call.canswap:not(.mini) #lvSwap{display:flex}
+  #call.swap #remoteVideo{inset:auto;width:96px;height:136px;border-radius:18px;border:2px solid rgba(255,255,255,.25);box-shadow:0 4px 18px rgba(0,0,0,.5);z-index:3;pointer-events:auto;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+  #call.swap #localVideo{left:0 !important;top:0 !important;right:0 !important;width:100% !important;height:100% !important;border-radius:0;border:0;box-shadow:none;z-index:0;pointer-events:none;cursor:default}
   .cinfo{position:relative;text-align:center;z-index:2}
   .cinfo .avatar{width:112px;height:112px;font-size:46px;margin:0 auto 18px}
   .cinfo .avatar .dot{display:none}
@@ -809,6 +821,7 @@
   <video id="remoteVideo" autoplay playsinline></video>
   <video id="localVideo" autoplay playsinline muted></video>
   <div id="lvResize" title="Boyutu değiştir">↘</div>
+  <button type="button" id="lvSwap" title="Görüntüleri değiştir"></button>
   <audio id="screenAudio" autoplay></audio>
   <div class="cinfo">
     <div id="callAv"></div>
@@ -943,6 +956,7 @@ var ICONS = {
   hangup:'<g transform="rotate(135 12 12)"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/></g>',
   screen:'<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/>',
   sliders:'<path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/>',
+  swap:'<path d="M4 8h14"/><path d="M14 4l4 4-4 4"/><path d="M20 16H6"/><path d="M10 12l-4 4 4 4"/>',
   down:'<path d="M6 9l6 6 6-6"/>',
   up:'<path d="M6 15l6-6 6 6"/>',
   sparkle:'<path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/>',
@@ -3145,7 +3159,8 @@ function delMyGif(it){
 
 /* ================= görüntülü arama: kendi görüntüm taşınır, büyür, küçülür ================= */
 (function(){
-  var lv = $('localVideo'), hd = $('lvResize'), call = $('call');
+  var lvLocal = $('localVideo'), rvEl = $('remoteVideo'), lv = lvLocal, hd = $('lvResize'), sw = $('lvSwap'), call = $('call');
+  function pipEl(){ return call.classList.contains('swap') ? rvEl : lvLocal; }
   var RATIO = 136 / 96, MARGIN = 8, SIZES = [96, 150, 220];
   function c01(v){ return typeof v === 'number' && isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; }
   var pip = {w:96, fx:1, fy:0};
@@ -3165,12 +3180,20 @@ function delMyGif(it){
   var cur = {w:96, h:136, x:0, y:0};
   function place(w, h, x, y){
     cur = {w:w, h:h, x:x, y:y};
-    lv.style.width = w + 'px'; lv.style.height = Math.round(h) + 'px';
-    lv.style.left = Math.round(x) + 'px'; lv.style.top = Math.round(y) + 'px'; lv.style.right = 'auto';
+    var st = lv.style;
+    st.width = w + 'px'; st.height = Math.round(h) + 'px';
+    st.left = Math.round(x) + 'px'; st.top = Math.round(y) + 'px'; st.right = 'auto';
     hd.style.left = Math.round(x + w - 30) + 'px'; hd.style.top = Math.round(y + h - 30) + 'px';
+    sw.style.left = Math.round(x + 6) + 'px'; sw.style.top = Math.round(y + 6) + 'px';
   }
   function layout(){
-    if(!call.classList.contains('lv') || call.classList.contains('mini')) return;
+    if(!call.classList.contains('pip') || call.classList.contains('mini')) return;
+    var el = pipEl();
+    if(el !== lv){
+      // küçük pencere öbür videoya geçti: eskisinin satır içi boyutlarını temizle
+      ['width','height','left','top','right'].forEach(function(k){ lv.style[k] = ''; });
+      lv = el;
+    }
     var b = bounds(); if(!b.cw) return;
     var w = Math.max(b.minW, Math.min(b.maxW, pip.w)), h = w * RATIO;
     place(w, h, MARGIN + pip.fx * Math.max(0, b.cw - w - 2 * MARGIN), b.top + pip.fy * Math.max(0, b.ch - h - b.top - MARGIN));
@@ -3196,6 +3219,7 @@ function delMyGif(it){
     place(w, h, p.x, p.y);
   }
 
+  function onPip(t, fn, o){ lvLocal.addEventListener(t, fn, o); rvEl.addEventListener(t, fn, o); }
   // --- taşıma + iki parmakla büyütme/küçültme
   var pts = new Map(), g = null, lastTap = 0;
   function dist(){ var a = Array.from(pts.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; }
@@ -3203,14 +3227,14 @@ function delMyGif(it){
     var a = Array.from(pts.values());
     g = {x0:cur.x, y0:cur.y, w0:cur.w, px:a[0].x, py:a[0].y, d0:a.length > 1 ? dist() : 0, cx:cur.x + cur.w / 2, cy:cur.y + cur.h / 2, moved:false};
   }
-  lv.addEventListener('pointerdown', function(e){
+  onPip('pointerdown', function(e){
     if(e.pointerType === 'mouse' && e.button !== 0) return;
-    try{ lv.setPointerCapture(e.pointerId); }catch(_){}
+    try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){}
     pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
     startGesture();
     e.preventDefault();
   });
-  lv.addEventListener('pointermove', function(e){
+  onPip('pointermove', function(e){
     if(!pts.has(e.pointerId) || !g) return;
     pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
     if(pts.size >= 2){
@@ -3244,9 +3268,9 @@ function delMyGif(it){
       setSize(next, true); commit();
     } else lastTap = now;
   }
-  lv.addEventListener('pointerup', endPtr);
-  lv.addEventListener('pointercancel', endPtr);
-  lv.addEventListener('wheel', function(e){
+  onPip('pointerup', endPtr);
+  onPip('pointercancel', endPtr);
+  onPip('wheel', function(e){
     e.preventDefault();
     setSize(cur.w * (e.deltaY < 0 ? 1.1 : 0.9), true); commit();
   }, {passive:false});
@@ -3269,9 +3293,59 @@ function delMyGif(it){
   hd.addEventListener('pointerup', endRs);
   hd.addEventListener('pointercancel', endRs);
 
+  sw.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  sw.addEventListener('click', function(e){ e.stopPropagation(); if(window.toggleSwap) window.toggleSwap(); });
   new MutationObserver(layout).observe(call, {attributes:true, attributeFilter:['class']});
   window.addEventListener('resize', layout);
   window.addEventListener('orientationchange', function(){ setTimeout(layout, 250); });
+})();
+
+/* ================= arama kontrolleri: bir süre sonra kendiliğinden gizlenir, dokununca geri gelir ================= */
+(function(){
+  var ov = $('call'), HIDE = 4000, lastAct = Date.now(), timer = null, pressed = 0, wasEl = false;
+  function eligible(){
+    var c = call;
+    return !!(c && c.state === 'connected' && !c.mini && !c.showSet && !c.showFx && !c.watchOff && !pressed &&
+      (c.remoteVideoOn || c.camTrack || c.screenTrack));
+  }
+  function check(){
+    timer = null;
+    if(!eligible()) return;
+    var left = HIDE - (Date.now() - lastAct);
+    if(left <= 0) ov.classList.add('chrome-off'); else timer = setTimeout(check, left + 20);
+  }
+  function arm(){ if(!timer && eligible() && !ov.classList.contains('chrome-off')) timer = setTimeout(check, HIDE); }
+  function act(){
+    lastAct = Date.now();
+    if(ov.classList.contains('chrome-off')) ov.classList.remove('chrome-off');
+    arm();
+  }
+  // render sonrası durum değişince çağrılır
+  var swb = $('lvSwap'); swb.appendChild(ic('swap'));
+  window.syncCallChrome = function(){
+    var el = eligible();
+    if(el && !wasEl) lastAct = Date.now();
+    wasEl = el;
+    if(!el){
+      ov.classList.remove('chrome-off');
+      if(timer){ clearTimeout(timer); timer = null; }
+    } else arm();
+  };
+  var opt = {passive:true, capture:true};
+  ov.addEventListener('pointerdown', function(){ pressed++; act(); }, opt);
+  ov.addEventListener('pointermove', function(){ lastAct = Date.now(); }, opt);   // sürüklerken gizlenmesin
+  function up(){ if(pressed > 0) pressed--; lastAct = Date.now(); arm(); }
+  document.addEventListener('pointerup', up, opt);
+  document.addEventListener('pointercancel', up, opt);
+  ov.addEventListener('wheel', act, opt);
+  document.addEventListener('keydown', function(){ if(!ov.classList.contains('hidden')) act(); }, opt);
+
+  // karşı görüntüyü küçült / benimkini büyüt (ve tersi)
+  window.toggleSwap = function(){
+    var c = call; if(!c) return;
+    c.swap = !c.swap;
+    renderCall(c);
+  };
 })();
 
 /* ================= ses mesajı ================= */
@@ -4055,7 +4129,15 @@ function updateCallClasses(c){
   ov.classList.toggle('rv', !!c.remoteVideoOn);
   ov.classList.toggle('rscreen', !!c.remoteScreen);
   ov.classList.toggle('unwatch', !!(c.remoteScreen && c.watchOff));
-  ov.classList.toggle('lv', !!(c.camTrack || c.screenTrack));
+  var haveLv = !!(c.camTrack || c.screenTrack);
+  // değiş-tokuş yalnızca iki taraf da kamera açıkken (ekran paylaşımı yokken) anlamlı
+  var canSwap = !!(c.camTrack && !c.screenTrack && c.remoteVideoOn && !c.remoteScreen && c.state === 'connected');
+  if(!canSwap) c.swap = false;
+  var swapped = canSwap && !!c.swap && !c.mini;
+  ov.classList.toggle('lv', haveLv);
+  ov.classList.toggle('canswap', canSwap);
+  ov.classList.toggle('swap', swapped);
+  ov.classList.toggle('pip', swapped || haveLv);
   ov.classList.toggle('nomirror', !!(c.screenTrack || c.facing === 'environment'));
   ov.classList.toggle('live', c.state === 'connected');
   ov.classList.toggle('ringing', c.state === 'incoming' || c.state === 'calling');
@@ -4068,6 +4150,7 @@ function updateCallClasses(c){
     if(lv._t !== t){ lv.srcObject = new MediaStream([t]); lv._t = t; }
   } else { lv.srcObject = null; lv._t = null; }
   lv.style.setProperty('--z', c.dig ? String(c.zoom) : '1');
+  if(window.syncCallChrome) window.syncCallChrome();
 }
 
 function renderCall(c){
@@ -4095,6 +4178,9 @@ function renderCall(c){
   } else {
     b.appendChild(cbtn(c.muted ? 'on' : '', c.muted ? 'micOff' : 'mic', 'Sessiz', toggleMute));
     b.appendChild(cbtn(c.camTrack ? 'on' : '', c.camTrack ? 'video' : 'videoOff', c.camTrack ? 'Kamerayı kapat' : 'Kamerayı aç', toggleCamera));
+    if(c.camTrack && !c.screenTrack && c.remoteVideoOn && !c.remoteScreen){
+      b.appendChild(cbtn(c.swap ? 'on' : '', 'swap', c.swap ? 'Karşı görüntüyü büyüt, benimkini küçült' : 'Karşı görüntüyü küçült, benimkini büyüt', window.toggleSwap));
+    }
     if(c.camTrack && !c.screenTrack && c.multiCam){
       var fb = cbtn(c.facing === 'environment' ? 'on' : '', 'flip', c.facing === 'environment' ? 'Arka kamera açık, ön kameraya geç' : 'Ön kamera açık, arka kameraya geç', switchCamera);
       fb.appendChild(h('span', {class:'fbadge', text:c.facing === 'environment' ? 'Arka' : 'Ön'}));
@@ -5971,9 +6057,10 @@ function endCall(reason, notify, outcome){
   $('screenAudio').srcObject = null;
   var ov = $('call');
   ov.classList.add('hidden');
-  ['rv','rscreen','lv','nomirror','live','ringing','mini','unwatch'].forEach(function(k){ ov.classList.remove(k); });
+  ['rv','rscreen','lv','pip','canswap','swap','chrome-off','nomirror','live','ringing','mini','unwatch'].forEach(function(k){ ov.classList.remove(k); });
   try{ if(document.fullscreenElement === ov) document.exitFullscreen(); }catch(e){}
-  c.watchOff = false;
+  c.watchOff = false; c.swap = false;
+  ['width','height','left','top','right'].forEach(function(k){ $('remoteVideo').style[k] = ''; });
   $('viewBar').classList.add('hidden'); $('unwatchMsg').classList.add('hidden');
   ov.style.left = ''; ov.style.top = ''; ov.style.right = ''; ov.style.bottom = '';
   $('zoomRow').classList.add('hidden'); $('callSet').classList.add('hidden'); $('fxSet').classList.add('hidden');
