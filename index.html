@@ -2761,22 +2761,6 @@ function renderGifTabs(){
   });
 }
 
-// önce az sayıda GIF göster, altındaki düğmeyle devamını getir (hem rahat gezinme hem daha az bellek)
-var GIF_PAGE = 9;
-function pagedGrid(grid, items, tileFn){
-  var shown = 0, btn = null;
-  function more(){
-    if(btn && btn.parentNode) btn.parentNode.removeChild(btn);
-    items.slice(shown, shown + GIF_PAGE).forEach(function(it){ grid.appendChild(tileFn(it)); });
-    shown = Math.min(items.length, shown + GIF_PAGE);
-    if(shown < items.length){
-      btn = h('button', {type:'button', class:'gmore', onclick:more}, 'Daha fazla göster (' + (items.length - shown) + ')');
-      grid.appendChild(btn);
-    }
-  }
-  more();
-}
-
 function gifTile(it, deletable){
   var img = h('img', {src:gifSrc(it), alt:'GIF', loading:'lazy', decoding:'async', onclick:function(){ sendGifItem(it); }});
   if(!deletable) return img;
@@ -2811,7 +2795,7 @@ function renderGif(){
       var id = gifTab.slice(2);
       gifPacks.forEach(function(p){ if(p.id === id) items = p.items.map(bItem); });
     }
-    pagedGrid(grid, items, function(it){ return gifTile(it, deletable); });
+    items.forEach(function(it){ grid.appendChild(gifTile(it, deletable)); });
     if(!items.length && !(gifTab === 'mine' && !q)) grid.appendChild(h('div', {class:'none'}, empty));
     else if(!items.length && gifTab === 'mine') grid.appendChild(h('div', {class:'none'}, 'Kendi GIF\'lerini, resimlerini ya da meme\'lerini ekle. Sadece sen görürsün, istediğinde sohbete gönderirsin.'));
   });
@@ -2834,16 +2818,38 @@ $('gifSearch').addEventListener('input', function(){
   gifTimer = setTimeout(renderGif, 300);
 });
 
-// Giphy (sunucuda GIPHY_API_KEY varsa)
+// Giphy (sunucuda GIPHY_API_KEY varsa): önce 9 GIF, "Daha fazla göster" ile Giphy'den sonrakiler gelir
 function loadGifs(q){
-  var grid = $('gifGrid'), run = gifRun;
+  var grid = $('gifGrid'), run = gifRun, seen = {}, btn = null;
   grid.appendChild(h('div', {class:'none'}, 'Yükleniyor...'));
-  api('/api/gifs?q=' + encodeURIComponent(q)).then(function(r){
-    if(run !== gifRun) return;
-    clear(grid);
-    if(!r.gifs.length){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
-    pagedGrid(grid, r.gifs.map(function(g){ return {t:'g', u:g.url, p:g.preview, w:g.w, h:g.h}; }), function(it){ return gifTile(it, false); });
-  }).catch(function(){ if(run !== gifRun) return; clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); });
+  function page(offset, first){
+    return api('/api/gifs?q=' + encodeURIComponent(q) + '&offset=' + offset).then(function(r){
+      if(run !== gifRun) return;
+      if(first) clear(grid);
+      if(btn && btn.parentNode) btn.parentNode.removeChild(btn);
+      btn = null;
+      var added = 0;
+      r.gifs.forEach(function(g){
+        if(seen[g.url]) return;
+        seen[g.url] = 1; added++;
+        grid.appendChild(gifTile({t:'g', u:g.url, p:g.preview, w:g.w, h:g.h}, false));
+      });
+      if(first && !added){ grid.appendChild(h('div', {class:'none'}, 'GIF bulunamadı.')); return; }
+      if(r.more) addMoreBtn(r.next);
+    }).catch(function(){
+      if(run !== gifRun) return;
+      if(first){ clear(grid); grid.appendChild(h('div', {class:'none'}, 'GIF yüklenemedi.')); }
+      else { toast('GIF yüklenemedi.'); if(btn){ btn.disabled = false; btn.textContent = 'Daha fazla göster'; } }
+    });
+  }
+  function addMoreBtn(next){
+    btn = h('button', {type:'button', class:'gmore', onclick:function(){
+      btn.disabled = true; btn.textContent = 'Yükleniyor...';
+      page(next, false);
+    }}, 'Daha fazla göster');
+    grid.appendChild(btn);
+  }
+  page(0, true);
 }
 
 function sendGifItem(it){

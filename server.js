@@ -1155,11 +1155,12 @@ async function handleApi(req, res, url) {
   }
 
   if (route === '/api/gifs' && method === 'GET') {
-    if (!GIPHY_KEY) return json(res, 200, { gifs: [] });
+    if (!GIPHY_KEY) return json(res, 200, { gifs: [], more: false, next: 0 });
     const q = String(url.searchParams.get('q') || '').trim().slice(0, 60);
+    const offset = Math.min(4000, Math.max(0, parseInt(url.searchParams.get('offset'), 10) || 0));
     const ep = q ? 'search' : 'trending';
     const api = 'https://api.giphy.com/v1/gifs/' + ep + '?api_key=' + encodeURIComponent(GIPHY_KEY) +
-      '&limit=24&rating=pg-13' + (q ? '&q=' + encodeURIComponent(q) : '');
+      '&limit=9&offset=' + offset + '&rating=pg-13' + (q ? '&q=' + encodeURIComponent(q) : '');
     try {
       const r = await fetch(api);
       const j = await r.json();
@@ -1169,9 +1170,12 @@ async function handleApi(req, res, url) {
         const small = im.fixed_height_small || im.fixed_height || {};
         return { url: big.url, preview: small.url, w: parseInt(big.width, 10) || 0, h: parseInt(big.height, 10) || 0 };
       }).filter((g) => g.url && g.preview);
-      return json(res, 200, { gifs });
+      const pg = j.pagination || {};
+      const got = (j.data || []).length;
+      const next = offset + got;
+      return json(res, 200, { gifs, next, more: got > 0 && next < (pg.total_count || 0) && next < 4000 });
     } catch (e) {
-      return json(res, 200, { gifs: [] });
+      return json(res, 200, { gifs: [], more: false, next: offset });
     }
   }
 
