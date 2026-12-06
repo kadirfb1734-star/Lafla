@@ -395,6 +395,34 @@
 
   #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111b21ee;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;z-index:99;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
   #toast.show{opacity:1}
+  #bellBtn{position:relative}
+  #bellBtn .nbadge{position:absolute;top:2px;right:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;line-height:17px;text-align:center;box-sizing:border-box}
+  #bellBtn.ring .svg{animation:bellring 1s ease 2}
+  @keyframes bellring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-10deg)}80%{transform:rotate(6deg)}}
+  .nrow{display:flex;gap:12px;padding:12px 8px;border-radius:14px;position:relative}
+  .nrow+.nrow{border-top:1px solid var(--line)}
+  .nrow.unr{background:var(--panel2)}
+  .nrow .nic{flex:none;width:38px;height:38px;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px}
+  .nrow .nbody{flex:1;min-width:0}
+  .nrow .nbody b{display:block;font-size:15px}
+  .nrow .nbody p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
+  .nrow .nbody small{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+  .nrow .ndot{position:absolute;top:14px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--acc)}
+  .nrow ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.5}
+  .nrow .nact{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .nrow .nact button{border:0;border-radius:12px;padding:7px 14px;font-weight:600;font-size:13.5px;cursor:pointer;background:var(--panel2);color:var(--text)}
+  .nrow .nact button.go{background:var(--acc);color:#fff}
+  .nrow.clk{cursor:pointer}
+  #msgs.hid{filter:blur(12px);pointer-events:none;user-select:none;-webkit-user-select:none}
+  #hidBar{display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  #hidBar.hidden{display:none}
+  #hidBar span{flex:1}
+  #hidBar button{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:7px 14px;font-weight:600;font-size:13.5px;cursor:pointer}
+  .item .pv.hidpv{font-style:italic;opacity:.8}
+  .frow{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:14px;cursor:pointer}
+  .frow:hover{background:var(--panel2)}
+  .frow .grow{flex:1;min-width:0}.frow b,.frow small{display:block}.frow small{color:var(--muted);font-size:12.5px}
+  .frow .ibtn{flex:none}
   #mediaNote{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-14px);background:rgba(17,27,33,.92);color:#fff;padding:9px 16px;border-radius:22px;font-size:14px;z-index:120;max-width:90%;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.35)}
   #mediaNote.show{opacity:1;transform:translate(-50%,0)}
   #mediaNote svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -862,6 +890,8 @@
     <div class="topbar">
       <div id="meAv"></div>
       <div class="grow"><b id="meName"></b><small id="meUser"></small></div>
+      <button class="ibtn" id="bellBtn" title="Bildirimler"></button>
+      <button class="ibtn" id="friendsBtn" title="Arkadaş listesi"></button>
       <button class="ibtn" id="grpBtn" title="Yeni grup"></button>
       <button class="ibtn" id="themeBtn" title="Tema"></button>
       <button class="ibtn" id="setBtn" title="Ayarlar"></button>
@@ -890,6 +920,7 @@
       </div>
       <div id="gbanner" class="hidden"></div>
       <div id="pinBar" class="hidden"></div>
+      <div id="hidBar" class="hidden"><span>🔒 Bu sohbetin içeriği gizli</span><button type="button" id="hidShow">Göster</button></div>
       <div id="msgs"></div>
       <div id="emoji" class="hidden">
         <div id="emojiTabs"></div>
@@ -1124,6 +1155,7 @@ Object.assign(ICONS, {
   pinOff:'<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M3 3l18 18"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   userplus:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
   bellOff:'<path d="M6 8a6 6 0 0 1 9.5-4.9M18 8c0 4 1 6 2 7.2M3 16s3-1 3-8M10 21a2 2 0 0 0 4 0M3 3l18 18"/>',
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21a2 2 0 0 0 4 0"/>',
@@ -1344,6 +1376,7 @@ function enterApp(){
     renderMe();
     renderList();
     showEmpty();
+    updateBell(); syncReqNotifs(); checkRelease();
     idbPut('token', token);
     connect();
     loadCfg().then(function(c){
@@ -1360,7 +1393,7 @@ function enterApp(){
 
 /* ================= ayarlar ================= */
 function openSheet(build){
-  var box = $('sheetBox'); clear(box);
+  var box = $('sheetBox'); clear(box); box.dataset.kind = '';
   build(box);
   $('sheet').classList.remove('hidden');
   requestAnimationFrame(function(){ $('sheet').classList.add('show'); });
@@ -1565,6 +1598,154 @@ function openGroupCreate(){
   });
 }
 $('grpBtn').onclick = openGroupCreate;
+
+/* ================= bildirim paneli ================= */
+var RELEASE = {
+  id:'2026-12-06',
+  items:[
+    'Bildirim paneli: arkadaşlık istekleri, cevapsız aramalar ve güncellemeler artık burada',
+    'Görüntülü aramada karşı taraf mikrofonu ya da kamerayı kapatınca bildirim görürsün',
+    'Sohbet içeriğini gizle: sohbete sağ tıkla (telefonda basılı tut)',
+    'Arkadaş listesi: üst çubuktaki kişi simgesinden arkadaşlarını görüp sohbet başlat',
+    'Sildiğin sohbetin kişisi artık sohbet listesinden de kalkıyor'
+  ]
+};
+function notifKey(){ return 'notifs:' + (me ? me.username : ''); }
+function notifLoad(){ try{ var a = JSON.parse(store.get(notifKey()) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function notifSave(a){ store.set(notifKey(), JSON.stringify(a.slice(0, 50))); }
+function notifPanelOpen(){ return $('sheet').classList.contains('show') && $('sheetBox').dataset.kind === 'notifs'; }
+function updateBell(ring){
+  var b = $('bellBtn'); if(!b || !me) return;
+  var n = notifLoad().filter(function(x){ return !x.read; }).length;
+  clear(b); b.appendChild(ic('bell'));
+  if(n) b.appendChild(h('span', {class:'nbadge', text:n > 9 ? '9+' : String(n)}));
+  b.title = n ? 'Bildirimler · ' + n + ' yeni' : 'Bildirimler';
+  if(ring){ b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); }
+}
+function addNotif(n, opts){
+  if(!me) return false;
+  var list = notifLoad();
+  if(n.id && list.some(function(x){ return x.id === n.id; })) return false;
+  n.ts = n.ts || Date.now(); n.read = false;
+  list.unshift(n); notifSave(list);
+  updateBell(true);
+  if(notifPanelOpen()) openNotifs();
+  if(opts && opts.os && document.hidden && 'Notification' in window && Notification.permission === 'granted'){
+    try{ var o = new Notification(n.title, {body:n.text || '', tag:n.id || 'notif', icon:'/icon-192.png'}); o.onclick = function(){ window.focus(); o.close(); openNotifs(); }; }catch(e){}
+  }
+  return true;
+}
+function removeNotif(id){
+  if(!me) return;
+  var list = notifLoad(), keep = list.filter(function(x){ return x.id !== id; });
+  if(keep.length !== list.length){ notifSave(keep); updateBell(); if(notifPanelOpen()) openNotifs(); }
+}
+function checkRelease(){
+  if(!me) return;
+  var k = 'seenRelease:' + me.username;
+  if(store.get(k) === RELEASE.id) return;
+  store.set(k, RELEASE.id);
+  addNotif({id:'rel-' + RELEASE.id, type:'release', title:'Sohbet uygulaması yenilendi 🎉', text:'Yeniliklere göz at', items:RELEASE.items.slice()}, {os:true});
+  toast('Sohbet uygulaması yenilendi — yeniliklere göz at (🔔)');
+}
+function syncReqNotifs(){
+  FREQ_IN.forEach(function(r){ addNotif({id:'freq-' + r.user, type:'freq', user:r.user, title:(NICKS[r.user] || r.name || r.user), text:'Seni arkadaş olarak eklemek istiyor', ts:r.ts}); });
+}
+function openNotifs(){
+  var list = notifLoad();
+  var open = {};
+  try{ Array.prototype.forEach.call(document.querySelectorAll('#sheetBox .nrow.open'), function(e){ open[e.dataset.id] = 1; }); }catch(e){}
+  openSheet(function(box){
+    box.dataset.kind = 'notifs';
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Bildirimler'), h('button', {type:'button', class:'ibtn', title:'Kapat', onclick:closeSheet}, ic('x'))));
+    if(list.length){
+      box.appendChild(h('div', {style:'display:flex;gap:8px;margin-bottom:6px'},
+        h('button', {type:'button', class:'tag', style:'padding:7px 12px;border-radius:12px;font-weight:600', onclick:function(){ notifSave([]); updateBell(); openNotifs(); }}, 'Tümünü temizle')));
+    }
+    var wrap = h('div');
+    if(!list.length) wrap.appendChild(h('p', {class:'note'}, 'Henüz bildirimin yok. Arkadaşlık istekleri, cevapsız aramalar ve uygulama yenilikleri burada görünür.'));
+    list.forEach(function(n){
+      var icon = n.type === 'release' ? 'sparkle' : n.type === 'build' ? 'down' : n.type === 'freq' || n.type === 'friend' ? 'userplus' : n.type === 'call' ? 'phone' : 'bell';
+      var body = h('div', {class:'nbody'}, h('b', {text:n.title}), n.text ? h('p', {text:n.text}) : null);
+      var row = h('div', {class:'nrow' + (n.read ? '' : ' unr'), 'data-id':n.id}, h('div', {class:'nic'}, ic(icon)), body, n.read ? null : h('span', {class:'ndot'}));
+      if(n.type === 'release' && n.items){
+        var ul = h('ul', {class:'hidden'});
+        n.items.forEach(function(t){ ul.appendChild(h('li', {text:t})); });
+        body.appendChild(ul);
+        var tg = h('div', {class:'nact'}, h('button', {type:'button', class:'go', onclick:function(){ var o = ul.classList.toggle('hidden'); row.classList.toggle('open', !o); tg.firstChild.textContent = o ? 'Yenilikleri gör' : 'Gizle'; }}, 'Yenilikleri gör'));
+        body.appendChild(ul); body.appendChild(tg);
+        if(open[n.id]){ ul.classList.remove('hidden'); row.classList.add('open'); tg.firstChild.textContent = 'Gizle'; }
+      }
+      if(n.type === 'build'){
+        body.appendChild(h('div', {class:'nact'}, h('button', {type:'button', class:'go', onclick:function(){ closeSheet(); updateNow(); }}, 'Şimdi güncelle')));
+      }
+      if(n.type === 'freq'){
+        body.appendChild(h('div', {class:'nact'},
+          h('button', {type:'button', class:'go', onclick:function(){ respondFriend(n.user, true).then(function(){ removeNotif(n.id); }); }}, 'Kabul et'),
+          h('button', {type:'button', onclick:function(){ respondFriend(n.user, false).then(function(){ removeNotif(n.id); }); }}, 'Reddet')));
+      }
+      if(n.type === 'friend' || n.type === 'call'){
+        row.classList.add('clk');
+        row.onclick = function(){ if(n.user){ closeSheet(); openChat(n.user); } };
+      }
+      body.appendChild(h('small', {text:listTime(n.ts) + (isToday(n.ts) ? '' : ' · ' + hm(n.ts))}));
+      wrap.appendChild(row);
+    });
+    box.appendChild(wrap);
+  });
+  // paneli açınca hepsi okundu sayılır (noktalar bu açılışta görünür kalır)
+  var all = notifLoad(), ch = false;
+  all.forEach(function(x){ if(!x.read){ x.read = true; ch = true; } });
+  if(ch){ notifSave(all); updateBell(); }
+}
+$('bellBtn').onclick = function(){ openNotifs(); };
+
+/* ================= arkadaş listesi ================= */
+function openFriends(q){
+  q = q || '';
+  var friends = Array.from(chats.values()).filter(function(c){ return c.friend && !isG(c.user); })
+    .sort(function(a, b){ return shown(a.user, a.name).toLowerCase().localeCompare(shown(b.user, b.name).toLowerCase(), 'tr'); });
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Arkadaşlar · ' + friends.length), h('button', {type:'button', class:'ibtn', title:'Kapat', onclick:closeSheet}, ic('x'))));
+    var inp = h('input', {type:'text', placeholder:'Arkadaşlarında ara', autocomplete:'off', autocapitalize:'off', style:'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px;margin-bottom:8px'});
+    inp.value = q;
+    var list = h('div');
+    function draw(){
+      clear(list);
+      var qq = inp.value.trim().toLowerCase();
+      if(!qq && FREQ_IN.length){
+        list.appendChild(h('h4', null, 'Gelen istekler · ' + FREQ_IN.length));
+        FREQ_IN.forEach(function(r){
+          var nm = NICKS[r.user] || r.name;
+          list.appendChild(h('div', {class:'frow', style:'cursor:default'}, avatar(nm, r.user, false),
+            h('div', {class:'grow'}, h('b', null, nm), h('small', null, '@' + r.user)),
+            h('button', {type:'button', class:'tag', style:'background:var(--acc);color:#fff;padding:7px 12px;border-radius:12px;font-weight:600', onclick:function(){ respondFriend(r.user, true).then(function(){ openFriends(inp.value); }); }}, 'Kabul'),
+            h('button', {type:'button', class:'tag', style:'padding:7px 12px;border-radius:12px;font-weight:600', onclick:function(){ respondFriend(r.user, false).then(function(){ openFriends(inp.value); }); }}, 'Reddet')));
+        });
+        list.appendChild(h('h4', null, 'Arkadaşlarım'));
+      }
+      var shownN = 0;
+      friends.forEach(function(c){
+        var nm = shown(c.user, c.name);
+        if(qq && nm.toLowerCase().indexOf(qq) < 0 && c.user.indexOf(qq) < 0) return;
+        shownN++;
+        var rm = h('button', {type:'button', class:'ibtn', title:'Arkadaşlıktan çıkar', onclick:function(e){
+          e.stopPropagation();
+          if(!window.confirm(nm + ' arkadaş listenden çıkarılsın mı?')) return;
+          setFriend(c.user, false).then(function(){ openFriends(inp.value); });
+        }}, ic('x'));
+        list.appendChild(h('div', {class:'frow', onclick:function(){ closeSheet(); openChat(c.user); }},
+          avatar(nm, c.user, c.online, c.mode),
+          h('div', {class:'grow'}, h('b', null, nm), h('small', null, '@' + c.user + (c.online ? ' · çevrimiçi' : ''))),
+          rm));
+      });
+      if(!shownN) list.appendChild(h('p', {class:'note'}, qq ? 'Eşleşen arkadaş yok.' : 'Henüz arkadaşın yok. Bir kişinin üzerine sağ tıklayıp (telefonda basılı tutup) "Arkadaş ekle" diyebilirsin.'));
+    }
+    inp.addEventListener('input', draw);
+    box.appendChild(inp); box.appendChild(list); draw();
+  });
+}
+$('friendsBtn').onclick = function(){ openFriends(''); };
 function openGroupInfo(gid){
   var g = GROUPS[gid]; if(!g) return;
   var key = 'g:' + gid, owner = g.owner === me.username;
@@ -1757,7 +1938,7 @@ function connect(){
   es.addEventListener('mystatus', function(ev){ var d = JSON.parse(ev.data); me.mode = d.mode; me.text = d.text; renderMe(); });
   es.addEventListener('friend', function(ev){
     var p = JSON.parse(ev.data);
-    if(p.friend){ makeFriendLocal(p.user); if(p.accepted) toast((p.name || p.user) + ' arkadaşlık isteğini kabul etti.'); }
+    if(p.friend){ makeFriendLocal(p.user); if(p.accepted){ toast((p.name || p.user) + ' arkadaşlık isteğini kabul etti.'); addNotif({id:'friend-' + p.user + '-' + Date.now(), type:'friend', user:p.user, title:p.name || p.user, text:'Arkadaşlık isteğini kabul etti'}); } }
     else { var c0 = chats.get(p.user); if(c0) c0.friend = false; dropReq(p.user); }
     renderList(); if(current === p.user) updateHeader();
   });
@@ -1765,6 +1946,7 @@ function connect(){
     var p = JSON.parse(ev.data);
     NAMES[p.user] = p.name; AV[p.user] = p.av || 0;
     if(!inReq(p.user)) FREQ_IN.push(p);
+    addNotif({id:'freq-' + p.user, type:'freq', user:p.user, title:p.name || p.user, text:'Seni arkadaş olarak eklemek istiyor'});
     renderList(); reqNotify(p);
     toast(p.name + ' seni arkadaş olarak eklemek istiyor.');
   });
@@ -2064,7 +2246,7 @@ function renderList(){
   clear(box);
   var q = $('search').value.trim().toLowerCase();
   var items = Array.from(chats.values()).filter(function(c){
-    if(!c.last && c.user !== current && !c.friend && !isG(c.user)) return false;
+    if(!c.last && c.user !== current && !isG(c.user)) return false;
     if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0 || (NICKS[c.user] || '').toLowerCase().indexOf(q) >= 0) return true;
     if(isG(c.user) && c.group) return c.group.members.some(function(m){ return m.name.toLowerCase().indexOf(q) >= 0 || m.u.indexOf(q) >= 0; });
     return false;
@@ -2086,6 +2268,10 @@ function renderList(){
     var isTyping = typing.has(c.user);
     var pv = h('div', {class:'pv' + (isTyping ? ' typing' : '')});
     if(isTyping){ pv.textContent = (isG(c.user) ? (typingWho[c.user] || 'Biri') + ' ' : '') + 'yazıyor...'; }
+    else if(c.last && isHiddenChat(c.user)){
+      pv.classList.add('hidpv');
+      pv.appendChild(ic('eyeOff')); pv.appendChild(document.createTextNode(' İçerik gizli'));
+    }
     else if(c.last){
       if(c.last.from === me.username && c.last.kind !== 'call' && c.last.kind !== 'sys'){
         pv.appendChild(tickNode(c.last.status));
@@ -2169,6 +2355,7 @@ function openChat(user){
   resetCompose();
   renderPinBar();
   updateHeader();
+  applyHidden();
   renderMessages(true);
   renderList();
   closePanels();
@@ -2191,6 +2378,7 @@ function closeChat(fromPop){
   bubbleCache = new Map();
   clear($('msgs'));
   current = null;
+  applyHidden();
   $('app').classList.remove('chat-open');
   showEmpty();
   renderList();
@@ -2347,7 +2535,7 @@ function attachCtx(el, getItems){
 function isFriend(user){ var c = chats.get(user); return !!(c && c.friend); }
 function inReq(user){ for(var i = 0; i < FREQ_IN.length; i++) if(FREQ_IN[i].user === user) return true; return false; }
 function friendState(user){ return isFriend(user) ? 'friends' : inReq(user) ? 'in' : FREQ_OUT[user] ? 'out' : 'none'; }
-function dropReq(user){ FREQ_IN = FREQ_IN.filter(function(r){ return r.user !== user; }); delete FREQ_OUT[user]; }
+function dropReq(user){ FREQ_IN = FREQ_IN.filter(function(r){ return r.user !== user; }); delete FREQ_OUT[user]; try{ removeNotif('freq-' + user); }catch(e){} }
 function makeFriendLocal(user){
   dropReq(user);
   var c = chats.get(user) || ensureChat(user); c.friend = true;
@@ -2379,6 +2567,27 @@ function reqNotify(p){
 var DIS_LABELS = [[0, 'Kapalı'], [86400, '24 saat'], [604800, '7 gün'], [2592000, '1 ay']];
 function disOf(key){ var c = chats.get(key); if(!c) return 0; return isG(key) ? ((c.group && c.group.dis) || 0) : (c.dis || 0); }
 function disText(secs){ for(var i = 0; i < DIS_LABELS.length; i++) if(DIS_LABELS[i][0] === secs) return DIS_LABELS[i][1]; return ''; }
+/* ---- sohbet içeriğini gizle (sadece bu cihazda saklanır) ---- */
+function hidKey(){ return 'hiddenChats:' + (me ? me.username : ''); }
+function hidLoad(){ try{ return JSON.parse(localStorage.getItem(hidKey()) || '{}') || {}; }catch(e){ return {}; } }
+function isHiddenChat(key){ return !!hidLoad()[key]; }
+function setHiddenChat(key, on){
+  var m = hidLoad();
+  if(on) m[key] = 1; else delete m[key];
+  try{ localStorage.setItem(hidKey(), JSON.stringify(m)); }catch(e){ toast('Bu cihazda kaydedilemedi.'); return; }
+  applyHidden(); renderList();
+  toast(on ? 'Sohbet içeriği gizlendi.' : 'Sohbet içeriği gösteriliyor.');
+}
+function applyHidden(){
+  var on = !!(current && isHiddenChat(current));
+  $('msgs').classList.toggle('hid', on);
+  $('hidBar').classList.toggle('hidden', !on);
+}
+$('hidShow').onclick = function(){ if(current) setHiddenChat(current, false); };
+function hideItem(key){
+  var hd = isHiddenChat(key);
+  return {icon:hd ? 'eye' : 'eyeOff', label:hd ? 'Sohbet içeriğini göster' : 'Sohbet içeriğini gizle', fn:function(){ setHiddenChat(key, !hd); }};
+}
 function isMutedChat(key){ var c = chats.get(key); return !!(c && c.muted); }
 function setMute(key, on){
   return api('/api/mute', {body:{chat:key, mute:!!on}}).then(function(){
@@ -2434,6 +2643,7 @@ function groupMenuItems(key){
   var muted = isMutedChat(key);
   return [
     {icon:'users', label:'Grup bilgisi', fn:function(){ openGroupInfo(key.slice(2)); }},
+    hideItem(key),
     {icon:muted ? 'bell' : 'bellOff', label:muted ? 'Sesi aç' : 'Sessize al', fn:function(){ setMute(key, !muted); }}
   ];
 }
@@ -2449,6 +2659,7 @@ function userMenuItems(user, name){
     items.push({icon:'userplus', label:'Arkadaşlık isteğini kabul et', fn:function(){ respondFriend(user, true); }});
     items.push({icon:'x', label:'İsteği reddet', cls:'danger', fn:function(){ respondFriend(user, false); }});
   } else items.push({icon:'userplus', label:'Arkadaş ekle', fn:function(){ setFriend(user, true); }});
+  items.push(hideItem(user));
   var mu = isMutedChat(user);
   items.push({icon:mu ? 'bell' : 'bellOff', label:mu ? 'Sesi aç' : 'Sessize al', fn:function(){ setMute(user, !mu); }});
   if(chats.get(user) && (chats.get(user).last || msgs.get(user))) items.push({icon:'trash', label:'Bu sohbeti sil', cls:'danger', fn:function(){ deleteChat(user); }});
@@ -3638,7 +3849,7 @@ function alertNew(chat, m){
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{
-      var n = new Notification(shown(chat.user, chat.name), {body:((isG(chat.user) ? nameOf(m.from) + ': ' : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
+      var n = new Notification(shown(chat.user, chat.name), {body:isHiddenChat(chat.user) ? 'Yeni mesaj' : ((isG(chat.user) ? nameOf(m.from) + ': ' : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
       n.onclick = function(){ window.focus(); openChat(chat.user); n.close(); };
     }catch(e){}
   }
@@ -4139,6 +4350,7 @@ function showUpd(){
 function onBuild(id){
   if(!id || id === BUILD) return;
   upd.newer = true; upd.last = id; showUpd();
+  addNotif({id:'build-' + id, type:'build', title:'Yeni sürüm hazır', text:'Sohbet uygulaması yenilendi. Güncelleyince yeniliklere göz atabilirsin.'}, {os:true});
 }
 function checkUpdate(known){
   if(BUILD){
@@ -6368,13 +6580,14 @@ function onOffer(from, d){
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{ new Notification(peerName(from), {body:'Seni arıyor...', tag:'call'}); }catch(e){}
   }
-  inc.timer = setTimeout(function(){ if(incoming === inc) dismissIncoming(''); }, 45000);
+  inc.timer = setTimeout(function(){ if(incoming === inc) dismissIncoming('', true); }, 45000);
   setTimeout(function(){ if(incoming === inc) $('callName').textContent = peerName(from); }, 700);
 }
 
-function dismissIncoming(msg){
+function dismissIncoming(msg, missed){
   var inc = incoming;
   if(!inc) return;
+  if(missed || msg === 'Cevapsız arama.') addNotif({id:'call-' + inc.id, type:'call', user:inc.peer, title:peerName(inc.peer), text:(inc.type === 'video' ? 'Cevapsız görüntülü arama' : 'Cevapsız sesli arama')}, {os:true});
   clearTimeout(inc.timer);
   stopRing();
   incoming = null;
@@ -6502,7 +6715,7 @@ $('sndIcon').addEventListener('click', function(){
 /* ================= başlangıç ================= */
 themeIcon(); $('setBtn').appendChild(ic('gear')); $('logoutBtn').appendChild(ic('logout'));
 function setIcon(id, name){ var e = $(id); if(!e) return; clear(e); e.appendChild(ic(name)); }
-setIcon('grpBtn', 'users'); setIcon('backBtn', 'back'); setIcon('vidBtn', 'video'); setIcon('audBtn', 'phone'); setIcon('emojiBtn', 'smile'); setIcon('attachBtn', 'clip');
+setIcon('grpBtn', 'users'); setIcon('friendsBtn', 'user'); setIcon('bellBtn', 'bell'); setIcon('backBtn', 'back'); setIcon('vidBtn', 'video'); setIcon('audBtn', 'phone'); setIcon('emojiBtn', 'smile'); setIcon('attachBtn', 'clip');
 setIcon('recCancel', 'trash'); setIcon('recSend', 'send'); setIcon('lbClose', 'x'); setIcon('lbDl', 'download');
 [['pickMedia', 'image'], ['pickFile', 'file'], ['pickGif', 'smile']].forEach(function(x){ var b = $(x[0]); var i = b && b.querySelector('.ic'); if(i){ clear(i); i.appendChild(ic(x[1])); } });
 (function(){ var big = $('empty').querySelector('.big'); if(big){ clear(big); big.appendChild(ic('chat')); } })();
