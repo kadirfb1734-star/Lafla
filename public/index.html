@@ -897,6 +897,58 @@
   html[data-perf] #spage{backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
   html[data-perf] .sp-in{animation:none}
   html[data-ui="terminal"] #spage section,html[data-ui="terminal"] .sp-tab{border-radius:4px}
+
+  /* =====================================================================
+     v5: iOS 27 berrak "sıvı cam" – buzlu değil, gerçek cam gibi
+     (yalnızca iOS 27 teması + Cam arayüz; html[data-clear="1"])
+     ===================================================================== */
+  html[data-clear="1"][data-theme][data-skin="ios27"] body::before{opacity:1}
+  html[data-clear="1"][data-theme] #side,html[data-clear="1"][data-theme] #main{
+    position:relative;
+    background:
+      linear-gradient(155deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.02) 38%,rgba(255,255,255,0) 62%,rgba(255,255,255,.05) 100%),
+      var(--panel);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,.55),
+      inset 1.5px 0 0 rgba(255,255,255,.16),
+      inset 0 -1.5px 0 rgba(255,255,255,.14),
+      inset -1px 0 0 rgba(255,255,255,.07),
+      inset 0 0 38px rgba(255,255,255,.05),
+      0 30px 80px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.18)}
+  html[data-clear="1"][data-theme="light"] #side,html[data-clear="1"][data-theme="light"] #main{
+    border-color:rgba(255,255,255,.55);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 1.5px 0 0 rgba(255,255,255,.5),inset 0 -1.5px 0 rgba(255,255,255,.4),inset 0 0 40px rgba(255,255,255,.22),0 30px 80px rgba(30,45,120,.24)}
+  /* ışık yansıması: kenarda parlayan ince çerçeve */
+  html[data-clear="1"][data-theme] #side::before,html[data-clear="1"][data-theme] #main::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:50;
+    background:linear-gradient(140deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.14) 22%,rgba(255,255,255,0) 48%,rgba(255,255,255,.10) 74%,rgba(255,255,255,.65) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  /* iç öğeler de cam: arama kutusu, seçili sohbet, giriş çubuğu */
+  html[data-clear="1"][data-theme] .searchwrap input{
+    background-color:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.05),0 4px 14px rgba(0,0,0,.14)}
+  html[data-clear="1"][data-theme] .item.sel,html[data-clear="1"][data-theme] .item:hover{
+    background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.06));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.06),0 6px 18px rgba(0,0,0,.14)}
+  html[data-clear="1"][data-theme] .topbar{border-bottom-color:rgba(255,255,255,.10)}
+  html[data-clear="1"][data-theme] #composer{
+    background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),var(--panel);
+    border-color:rgba(255,255,255,.12);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.1),0 14px 36px rgba(0,0,0,.28)}
+  html[data-clear="1"][data-theme] .b.in{
+    background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.07));
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px rgba(0,0,0,.2)}
+  html[data-clear="1"][data-theme] .b.out{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(0,0,0,.12),0 10px 28px var(--accglow,rgba(10,132,255,.3))}
+  html[data-clear="1"][data-theme] .ibtn:hover{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  /* menüler/paneller yazı okunsun diye biraz daha dolgun cam */
+  html[data-clear="1"][data-theme] .msgmenu,html[data-clear="1"][data-theme] .sheetbox,html[data-clear="1"][data-theme] #attachMenu,
+  html[data-clear="1"][data-theme] #emoji,html[data-clear="1"][data-theme] #gifPanel{
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0)),var(--panel-strong);
+    -webkit-backdrop-filter:blur(22px) saturate(2) brightness(1.1);backdrop-filter:blur(22px) saturate(2) brightness(1.1);
+    border:1px solid rgba(255,255,255,.16)}
 </style>
 </head>
 <body>
@@ -4148,6 +4200,15 @@ function applyLook(){
   if(dark) pa = Math.max(pa, 0.5);                         // koyuda yazı okunaklı kalsın
   if(perfOn()) pa = Math.max(pa, 0.88);                    // bulanıklık kapalıyken panel daha dolgun olsun
   if(ui.solid) pa = 0.97;                                  // düz arayüzlerde panel dolu: saydamlık hesabı yok
+  // iOS 27 berrak cam: düşük dolgu, hafif bulanıklık, yüksek doygunluk (buzlu değil, cam gibi)
+  var clear = LOOK.skin === 'ios27' && !ui.solid && !perfOn();
+  var pcol = v.pc;
+  if(clear){
+    pcol = dark ? '205,220,255' : '255,255,255';
+    pa = dark ? Math.max(0.05, (1 - LOOK.tr) * 0.16) : Math.max(0.14, (1 - LOOK.tr) * 0.5);
+  }
+  root.setAttribute('data-clear', clear ? '1' : '0');
+  st.setProperty('--panel-strong', 'rgba(' + (dark ? '26,30,56' : '255,255,255') + ',' + (dark ? '.74' : '.80') + ')');
   var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
   var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : sk.acc2;
   var ar = hexRgb(acc).join(',');
@@ -4155,7 +4216,7 @@ function applyLook(){
   root.setAttribute('data-ui', LOOK.ui in UIS ? LOOK.ui : 'cam');
   st.colorScheme = dark ? 'dark' : 'light';
   st.setProperty('--bg', v.bg);
-  st.setProperty('--panel', 'rgba(' + v.pc + ',' + pa.toFixed(2) + ')');
+  st.setProperty('--panel', 'rgba(' + pcol + ',' + pa.toFixed(3) + ')');
   if(dark){
     // koyu tema açık temayla aynı kontrast dengesini taşısın: baloncuk, ayırıcı çizgi ve yazı renkleri
     st.setProperty('--panel2', 'rgba(255,255,255,' + (0.07 + pa * 0.03).toFixed(3) + ')');
@@ -4175,11 +4236,15 @@ function applyLook(){
     st.setProperty('--muted', '#656d8c');
   }
   var sat = LOOK.skin === 'ios27' ? 1.8 : 1.5;
-  st.setProperty('--glass', ui.solid ? 'none' : 'blur(' + Math.min(LOOK.blur, 30) + 'px) saturate(' + sat + ')');
+  var gb = clear ? Math.max(6, Math.min(16, LOOK.blur * 0.4)) : Math.min(LOOK.blur, 30);
+  st.setProperty('--glass', ui.solid ? 'none' : clear
+    ? 'blur(' + gb.toFixed(1) + 'px) saturate(2.2) brightness(' + (dark ? '1.22' : '1.06') + ') contrast(1.05)'
+    : 'blur(' + gb + 'px) saturate(' + sat + ')');
   var b = v.blobs;
   st.setProperty('--aurora',
     'radial-gradient(38% 38% at 18% 22%,' + b[0] + ',transparent 62%),radial-gradient(34% 34% at 82% 14%,' + b[1] + ',transparent 62%),' +
-    'radial-gradient(40% 40% at 72% 86%,' + b[2] + ',transparent 62%),radial-gradient(30% 30% at 12% 82%,' + b[3] + ',transparent 62%)');
+    'radial-gradient(40% 40% at 72% 86%,' + b[2] + ',transparent 62%),radial-gradient(30% 30% at 12% 82%,' + b[3] + ',transparent 62%)' +
+    (clear ? ',radial-gradient(13% 13% at 30% 60%,' + b[3] + ',transparent 72%),radial-gradient(11% 11% at 64% 36%,' + b[2] + ',transparent 72%),radial-gradient(15% 15% at 90% 58%,' + b[1] + ',transparent 72%),radial-gradient(12% 12% at 8% 36%,' + b[0] + ',transparent 72%)' : ''));
   st.setProperty('--acc', acc); st.setProperty('--acc-d', shade(acc, 0.82)); st.setProperty('--acc2', acc2);
   st.setProperty('--out', shade(acc, 0.82));
   // giden baloncuk: koyuda vurgu rengi biraz koyulaşır, beyaz yazı açıktaki kadar okunur kalır
