@@ -851,6 +851,52 @@
   /* hafif modda da duvar kağıdı görünsün: sohbet alanı saydam, üst çubuk ve yazı alanı dolu kalır */
   html[data-perf][data-wall] #main{background:transparent}
   html[data-perf][data-wall] .topbar,html[data-perf][data-wall] #composer{background:var(--panel)}
+
+  /* =====================================================================
+     v5: AYARLAR SAYFASI (tam sayfa, kendi saydamlığı)
+     ===================================================================== */
+  #spage{position:fixed;inset:0;z-index:65;display:flex;flex-direction:column;
+    background:var(--sp-bg,rgba(255,255,255,.3));backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);
+    opacity:0;transform:translateY(14px) scale(.995);transition:opacity .2s ease,transform .24s cubic-bezier(.2,.8,.2,1);
+    contain:layout paint}
+  #spage.show{opacity:1;transform:none}
+  #spage.hidden{display:none !important}
+  .sp-top{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);flex:none}
+  .sp-top h2{margin:0;font-size:20px;flex:1;letter-spacing:-.01em}
+  .sp-top .ibtn{color:var(--text)}
+  .sp-body{flex:1;min-height:0;display:flex;flex-direction:column}
+  .sp-nav{flex:none;display:flex;gap:6px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+  .sp-nav::-webkit-scrollbar{display:none}
+  .sp-tab{flex:none;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .sp-tab .svg{font-size:18px}
+  .sp-tab:hover{background:var(--hover)}
+  .sp-tab.on{background:var(--sel);color:var(--text);box-shadow:inset 0 0 0 1px var(--accglow,var(--line))}
+  .sp-tab.on .svg{color:var(--acc)}
+  .sp-main{flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 16px calc(28px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+  .sp-in{width:min(720px,100%);margin:0 auto;animation:spin .18s ease-out}
+  @keyframes spin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #spage section{margin:0 0 14px;padding:14px 14px 12px;border-radius:22px;background:var(--sp-card,var(--panel2));border:1px solid var(--line)}
+  #spage section>h4{margin:2px 2px 10px;font-size:12.5px;color:var(--acc);text-transform:uppercase;letter-spacing:.06em}
+  #spage .rowbtn,#spage .seg,#spage .uic,#spage .acct.cur,#spage .tchip,#spage .nrow input{background:var(--sp-in,var(--panel2))}
+  #spage .uic.on{background:var(--sel)}
+  #spage .tchip.on{background:linear-gradient(135deg,var(--acc),var(--acc2,var(--acc)))}
+  #spage .skin b{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5)}
+  #spage .wgrid{max-height:none;overflow:visible;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+  #spage .skins{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+  #spage .uis{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  #spage .sp-pre{display:flex;align-items:center;gap:12px;margin:2px 0 12px;padding:10px 12px;border-radius:16px;background:var(--panel);border:1px solid var(--edge,var(--line));font-size:13px;color:var(--muted)}
+  #spage .sp-pre b{color:var(--text);font-size:14px}
+  #spage .sp-pre .dotv{width:34px;height:34px;border-radius:12px;background:var(--outbg);flex:none;box-shadow:0 4px 12px var(--accglow,rgba(0,0,0,.2))}
+  @media (min-width:860px){
+    .sp-body{flex-direction:row}
+    .sp-nav{flex-direction:column;width:250px;padding:16px 12px;overflow:visible;border-bottom:0;border-right:1px solid var(--line)}
+    .sp-tab{padding:12px 16px;border-radius:16px;font-size:15px}
+    .sp-main{padding:24px 28px 40px}
+    .sp-top{padding-left:20px}
+  }
+  html[data-perf] #spage{backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
+  html[data-perf] .sp-in{animation:none}
+  html[data-ui="terminal"] #spage section,html[data-ui="terminal"] .sp-tab{border-radius:4px}
 </style>
 </head>
 <body>
@@ -1000,6 +1046,7 @@
 </div>
 <div id="gring" class="hidden"></div>
 
+<div id="spage" class="hidden" role="dialog" aria-modal="true" aria-label="Ayarlar"></div>
 <div id="sheet" class="hidden"><div class="sheetbg" id="sheetBg"></div><div class="sheetbox" id="sheetBox"></div></div>
 <div id="toast"></div>
 <div id="mediaNote" role="status" aria-live="polite"></div>
@@ -1419,49 +1466,100 @@ function toneChips(map, cur, onPick){
   });
   return wrap;
 }
-function openSettings(){
-  if(!me) return;
-  openSheet(function(box){
-    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Ayarlar'), h('button', {type:'button', class:'ibtn', title:'Kapat', onclick:closeSheet}, ic('x'))));
-
-    openProfileSection(box);
-    statusSection(box);
-    var sec = h('section', null, h('h4', null, 'Hesaplar'));
-    sec.appendChild(h('div', {class:'acct cur'}, avatar(me.name, me.username, false),
-      h('div', {class:'grow'}, h('b', null, me.name), h('small', null, '@' + me.username + ' · şu an bu hesaptasın')),
-      h('span', {class:'tag'}, 'Açık')));
-    getAccts().filter(function(a){ return a.u !== me.username; }).forEach(function(a){
-      sec.appendChild(h('div', {class:'acct'}, avatar(a.n, a.u, false),
-        h('div', {class:'grow click', onclick:function(){ closeSheet(); switchTo(a); }}, h('b', null, a.n), h('small', null, '@' + a.u + ' · bu hesaba geç')),
-        h('button', {type:'button', class:'ibtn sm', title:'Bu cihazdan unut', onclick:function(){ removeAcct(a.u); openSettings(); }}, ic('trash'))));
-    });
-    if(!findAcct(me.username)) sec.appendChild(h('p', {class:'note'}, 'Bu hesap bu cihazda hatırlanmıyor. Çıkış yapıp "Bu cihazda hatırla" kutusuyla tekrar girersen hatırlanır.'));
-    sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ closeSheet(); addAccount(); }}, ic('userplus'), 'Hesap ekle / başka hesapla gir'));
-    box.appendChild(sec);
-
-    openLookSection(box);
-    wallSection(box);
-
-    var snd = h('section', null, h('h4', null, 'Sesler'));
-    snd.appendChild(toggleRow('Bildirim ve arama sesleri', 'Mesaj, zil ve arama sesleri', sndPrefs.on, function(v){ sndPrefs.on = v; saveSnd(); if(v) playMsgTone(); }));
-    var vol = h('input', {type:'range', min:'0.1', max:'1', step:'0.05', value:String(sndPrefs.vol)});
-    vol.addEventListener('input', function(){ sndPrefs.vol = parseFloat(this.value) || 0.7; saveSnd(); });
-    vol.addEventListener('change', function(){ playMsgTone(); });
-    snd.appendChild(h('div', {class:'vrow'}, ic('volume'), vol));
-    snd.appendChild(h('div', {class:'lab'}, 'Mesaj sesi'));
-    snd.appendChild(toneChips(MSG_TONES, sndPrefs.msg, function(k){ sndPrefs.msg = k; saveSnd(); playMsgTone(k); }));
-    snd.appendChild(h('div', {class:'lab'}, 'Arama zil sesi'));
-    snd.appendChild(toneChips(RING_TONES, sndPrefs.ring, function(k){ sndPrefs.ring = k; saveSnd(); var r = RING_TONES[k]; r.play(); }));
-    box.appendChild(snd);
-
-    if(!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){
-      box.appendChild(h('section', null, h('h4', null, 'Ekran paylaşımı'), h('p', {class:'note'}, 'Bu tarayıcı telefondan ekran paylaşmayı desteklemiyor (Chrome, Samsung Internet ve Firefox Android bunu henüz sunmuyor). Ekran paylaşmak için bilgisayardaki tarayıcıyı ya da masaüstü uygulamasını kullan; izlemek her cihazda çalışır.')));
-    }
-    var acc = h('section', null);
-    acc.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){ closeSheet(); doLogout(false); }}, ic('logout'), 'Çıkış yap'));
-    box.appendChild(acc);
-  });
+/* ---- ayarlar sayfası: sekmeler yalnızca açıldıklarında oluşturulur (hızlı açılış, az bellek) ---- */
+var SP_TABS = [
+  ['profil',  'user',    'Profil'],
+  ['hesap',   'users',   'Hesaplar'],
+  ['gorunum', 'sparkle', 'Görünüm'],
+  ['arkaplan','image',   'Arka plan'],
+  ['ses',     'volume',  'Sesler'],
+  ['diger',   'gear',    'Diğer']
+];
+var spTab = 'profil', spOpen = false;
+function spLeave(){ if(typeof wallRedraw !== 'undefined') wallRedraw = null; }
+function spBuild(tab){
+  var main = $('spMain'); if(!main) return;
+  spLeave();
+  var keep = main.scrollTop, same = (main.dataset.tab === tab);
+  clear(main); main.dataset.tab = tab;
+  var inner = h('div', {class:'sp-in'}); main.appendChild(inner);
+  if(tab === 'profil'){ openProfileSection(inner); statusSection(inner); }
+  else if(tab === 'hesap') spAccounts(inner);
+  else if(tab === 'gorunum') openLookSection(inner);
+  else if(tab === 'arkaplan') wallSection(inner);
+  else if(tab === 'ses') spSounds(inner);
+  else spOther(inner);
+  main.scrollTop = same ? keep : 0;
+  Array.prototype.forEach.call($('spNav').children, function(b){ b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
 }
+function spAccounts(box){
+  var sec = h('section', null, h('h4', null, 'Hesaplar'));
+  sec.appendChild(h('div', {class:'acct cur'}, avatar(me.name, me.username, false),
+    h('div', {class:'grow'}, h('b', null, me.name), h('small', null, '@' + me.username + ' · şu an bu hesaptasın')),
+    h('span', {class:'tag'}, 'Açık')));
+  getAccts().filter(function(a){ return a.u !== me.username; }).forEach(function(a){
+    sec.appendChild(h('div', {class:'acct'}, avatar(a.n, a.u, false),
+      h('div', {class:'grow click', onclick:function(){ closeSettings(true); switchTo(a); }}, h('b', null, a.n), h('small', null, '@' + a.u + ' · bu hesaba geç')),
+      h('button', {type:'button', class:'ibtn sm', title:'Bu cihazdan unut', onclick:function(){ removeAcct(a.u); spBuild('hesap'); }}, ic('trash'))));
+  });
+  if(!findAcct(me.username)) sec.appendChild(h('p', {class:'note'}, 'Bu hesap bu cihazda hatırlanmıyor. Çıkış yapıp "Bu cihazda hatırla" kutusuyla tekrar girersen hatırlanır.'));
+  sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ closeSettings(true); addAccount(); }}, ic('userplus'), 'Hesap ekle / başka hesapla gir'));
+  box.appendChild(sec);
+}
+function spSounds(box){
+  var snd = h('section', null, h('h4', null, 'Sesler'));
+  snd.appendChild(toggleRow('Bildirim ve arama sesleri', 'Mesaj, zil ve arama sesleri', sndPrefs.on, function(v){ sndPrefs.on = v; saveSnd(); if(v) playMsgTone(); }));
+  var vol = h('input', {type:'range', min:'0.1', max:'1', step:'0.05', value:String(sndPrefs.vol)});
+  vol.addEventListener('input', function(){ sndPrefs.vol = parseFloat(this.value) || 0.7; });
+  vol.addEventListener('change', function(){ saveSnd(); playMsgTone(); });
+  snd.appendChild(h('div', {class:'vrow'}, ic('volume'), vol));
+  snd.appendChild(h('div', {class:'lab'}, 'Mesaj sesi'));
+  snd.appendChild(toneChips(MSG_TONES, sndPrefs.msg, function(k){ sndPrefs.msg = k; saveSnd(); playMsgTone(k); }));
+  snd.appendChild(h('div', {class:'lab'}, 'Arama zil sesi'));
+  snd.appendChild(toneChips(RING_TONES, sndPrefs.ring, function(k){ sndPrefs.ring = k; saveSnd(); var r = RING_TONES[k]; r.play(); }));
+  box.appendChild(snd);
+}
+function spOther(box){
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)){
+    box.appendChild(h('section', null, h('h4', null, 'Ekran paylaşımı'), h('p', {class:'note'}, 'Bu tarayıcı telefondan ekran paylaşmayı desteklemiyor (Chrome, Samsung Internet ve Firefox Android bunu henüz sunmuyor). Ekran paylaşmak için bilgisayardaki tarayıcıyı ya da masaüstü uygulamasını kullan; izlemek her cihazda çalışır.')));
+  }
+  var acc = h('section', null, h('h4', null, 'Oturum'));
+  acc.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){ closeSettings(true); doLogout(false); }}, ic('logout'), 'Çıkış yap'));
+  box.appendChild(acc);
+}
+function openSettings(tab){
+  if(!me) return;
+  if(typeof tab !== 'string') tab = null;        // onclick olayı vb. gelirse yok say
+  if($('sheet').classList.contains('show')) closeSheet();   // fotoğraf kırpıcı vb. açıksa kapat
+  var pg = $('spage');
+  if(!spOpen){
+    clear(pg);
+    var nav = h('nav', {class:'sp-nav', id:'spNav', role:'tablist'});
+    SP_TABS.forEach(function(t){
+      nav.appendChild(h('button', {type:'button', class:'sp-tab', role:'tab', 'data-tab':t[0], onclick:function(){ spTab = t[0]; spBuild(t[0]); }}, ic(t[1]), t[2]));
+    });
+    pg.appendChild(h('div', {class:'sp-top'},
+      h('button', {type:'button', class:'ibtn', title:'Geri', 'aria-label':'Geri', onclick:function(){ closeSettings(); }}, ic('back')),
+      h('h2', null, 'Ayarlar')));
+    pg.appendChild(h('div', {class:'sp-body'}, nav, h('main', {class:'sp-main', id:'spMain'})));
+    pg.classList.remove('hidden');
+    spOpen = true;
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ pg.classList.add('show'); }); });
+  }
+  if(tab) spTab = tab;
+  spBuild(spTab);
+}
+function closeSettings(instant){
+  if(!spOpen) return;
+  spOpen = false; spLeave();
+  var pg = $('spage');
+  pg.classList.remove('show');
+  if(instant){ pg.classList.add('hidden'); clear(pg); return; }
+  setTimeout(function(){ if(!spOpen){ pg.classList.add('hidden'); clear(pg); } }, 240);
+}
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && spOpen && !$('sheet').classList.contains('show')) closeSettings();
+});
 $('setBtn').onclick = openSettings;
 
 
@@ -4008,7 +4106,7 @@ function applyPerf(){
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
 }
 applyPerf();
-var LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28};
+var LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
   if(lk){
@@ -4017,12 +4115,30 @@ try{
     if(typeof lk.acc === 'string' && (lk.acc === 'auto' || /^#[0-9a-f]{6}$/i.test(lk.acc))) LOOK.acc = lk.acc;
     if(typeof lk.tr === 'number' && lk.tr >= 0 && lk.tr <= 0.92) LOOK.tr = lk.tr;
     if(typeof lk.blur === 'number' && lk.blur >= 0 && lk.blur <= 50) LOOK.blur = lk.blur;
+    if(typeof lk.sp === 'number' && lk.sp >= 0.1 && lk.sp <= 0.92) LOOK.sp = lk.sp;
   }
 }catch(e){}
 function saveLook(){ store.set('look', JSON.stringify(LOOK)); }
 function hexRgb(x){ x = x.replace('#', ''); return [parseInt(x.substr(0,2),16), parseInt(x.substr(2,2),16), parseInt(x.substr(4,2),16)]; }
 function rgbHex(a){ return '#' + a.map(function(v){ v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
 function shade(hex, k){ return rgbHex(hexRgb(hex).map(function(v){ return v * k; })); }
+function applySp(){
+  // ayarlar sayfasının KENDİ saydamlığı: genel panel saydamlığından bağımsız ve daha saydam
+  var root = document.documentElement, st = root.style;
+  var sk = SKINS[LOOK.skin] || SKINS.ios27, ui = UIS[LOOK.ui] || UIS.cam;
+  var dark = root.getAttribute('data-theme') === 'dark';
+  var v = dark ? sk.dark : sk.light;
+  var a = Math.max(dark ? 0.3 : 0.14, 1 - LOOK.sp);        // okunabilirlik tabanı
+  if(perfOn()) a = Math.max(a, 0.9);                        // bulanıklık yoksa dolgun
+  if(ui.solid) a = 0.97;
+  st.setProperty('--sp-bg', 'rgba(' + v.pc + ',' + a.toFixed(2) + ')');
+  st.setProperty('--sp-card', dark ? 'rgba(255,255,255,' + (0.05 + a * 0.06).toFixed(3) + ')' : 'rgba(255,255,255,' + Math.max(0.22, Math.min(0.7, a * 1.7)).toFixed(2) + ')');
+  st.setProperty('--sp-in', dark ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.5)');
+}
+var spRaf = 0;
+function applySpSoon(){ if(spRaf) return; spRaf = requestAnimationFrame(function(){ spRaf = 0; applySp(); }); }
+var lookRaf = 0;
+function applyLookSoon(){ if(lookRaf) return; lookRaf = requestAnimationFrame(function(){ lookRaf = 0; applyLook(); }); }
 function applyLook(){
   var root = document.documentElement, st = root.style;
   var sk = SKINS[LOOK.skin] || SKINS.ios27, ui = UIS[LOOK.ui] || UIS.cam;
@@ -4072,6 +4188,7 @@ function applyLook(){
   st.setProperty('--outsolid', dark ? shade(acc, 0.72) : shade(acc, 0.88));
   st.setProperty('--sel', 'rgba(' + ar + ',' + (dark ? '.22' : '.16') + ')');
   st.setProperty('--accglow', 'rgba(' + ar + ',' + (dark ? '.22' : '.34') + ')');
+  applySp();
   var m = document.querySelector('meta[name=theme-color]');
   if(m) m.setAttribute('content', v.bg);
   var w = document.getElementById('wall');
@@ -4141,10 +4258,14 @@ function openLookSection(box){
     var out = h('span', null, fmt(val));
     var inp = h('input', {type:'range', min:String(min), max:String(max), step:String(step), value:String(val)});
     inp.addEventListener('input', function(){ var n = parseFloat(inp.value); out.textContent = fmt(n); onSet(n); });
+    inp.addEventListener('change', saveLook);   // her harekette değil, bırakınca diske yaz
     return h('div', {class:'lrow'}, h('span', null, label), inp, out);
   }
-  sec.appendChild(slider('Saydamlık', 0, 92, 1, Math.round(LOOK.tr * 100), function(n){ return '%' + n; }, function(n){ LOOK.tr = n / 100; saveLook(); applyLook(); }));
-  sec.appendChild(slider('Bulanıklık', 0, 50, 1, LOOK.blur, function(n){ return n + ' px'; }, function(n){ LOOK.blur = n; saveLook(); applyLook(); }));
+  sec.appendChild(slider('Saydamlık', 0, 92, 1, Math.round(LOOK.tr * 100), function(n){ return '%' + n; }, function(n){ LOOK.tr = n / 100; applyLookSoon(); }));
+  sec.appendChild(slider('Bulanıklık', 0, 50, 1, LOOK.blur, function(n){ return n + ' px'; }, function(n){ LOOK.blur = n; applyLookSoon(); }));
+  sec.appendChild(h('div', {class:'lab'}, 'Ayarlar sayfası'));
+  sec.appendChild(slider('Saydamlık', 10, 92, 1, Math.round(LOOK.sp * 100), function(n){ return '%' + n; }, function(n){ LOOK.sp = n / 100; applySpSoon(); }));
+  sec.appendChild(h('p', {class:'note'}, 'Yalnızca bu sayfanın saydamlığı. Sohbet panellerinden bağımsızdır; yazılar zor okunmasın diye en saydam değerde bile bir alt sınır korunur.'));
   // performans
   sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
   var pseg = h('div', {class:'seg'});
@@ -4158,7 +4279,7 @@ function openLookSection(box){
   sec.appendChild(pseg);
   sec.appendChild(h('p', {class:'note'}, 'Tam efekt: cam bulanıklığı ve saydamlık (iOS 27 görünümü). Hafif: bulanıklık, animasyon ve gölgeleri kapatır; işlemci, ekran kartı ve pil kullanımı en aza iner. Otomatik: Android ve zayıf cihazlarda hafif, diğerlerinde tam efekt. Düz arayüzler (Klasik, Sade, Kompakt, Yumuşak, Terminal) bulanıklık kullanmaz.'));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
-    LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28}; saveLook(); applyLook(); openSettings();
+    LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72}; saveLook(); applyLook(); spBuild('gorunum');
   }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
   box.appendChild(sec);
 }
