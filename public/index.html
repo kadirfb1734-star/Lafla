@@ -949,6 +949,35 @@
     background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0)),var(--panel-strong);
     -webkit-backdrop-filter:blur(22px) saturate(2) brightness(1.1);backdrop-filter:blur(22px) saturate(2) brightness(1.1);
     border:1px solid rgba(255,255,255,.16)}
+  /* koyu mod: beyaz kenar parlamaları yerine siyah kenar, cam daha berrak */
+  html[data-clear="1"][data-theme="dark"] #side,html[data-clear="1"][data-theme="dark"] #main{
+    background:var(--panel);
+    border:1px solid rgba(0,0,0,.9);
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),inset 0 1.5px 0 rgba(0,0,0,.6),inset 0 -1.5px 0 rgba(0,0,0,.5),inset 0 0 60px rgba(0,0,0,.45),0 30px 80px rgba(0,0,0,.6)}
+  html[data-clear="1"][data-theme="dark"] #side::before,html[data-clear="1"][data-theme="dark"] #main::before{
+    background:linear-gradient(140deg,rgba(0,0,0,.95),rgba(0,0,0,.35) 30%,rgba(0,0,0,.1) 55%,rgba(0,0,0,.5) 80%,rgba(0,0,0,.95))}
+  html[data-clear="1"][data-theme="dark"] .searchwrap input,html[data-clear="1"][data-theme="dark"] #composer,
+  html[data-clear="1"][data-theme="dark"] .b.in,html[data-clear="1"][data-theme="dark"] .item.sel,html[data-clear="1"][data-theme="dark"] .item:hover,
+  html[data-clear="1"][data-theme="dark"] .ibtn:hover{
+    border-color:rgba(0,0,0,.6);box-shadow:inset 0 1px 0 rgba(0,0,0,.5),inset 0 -1px 0 rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.35)}
+  html[data-clear="1"][data-theme="dark"] .b.out{box-shadow:inset 0 1px 0 rgba(0,0,0,.35),0 10px 28px var(--accglow,rgba(10,132,255,.3))}
+  html[data-clear="1"][data-theme="dark"] .topbar{border-bottom-color:rgba(0,0,0,.6)}
+  html[data-clear="1"][data-theme="dark"] .msgmenu,html[data-clear="1"][data-theme="dark"] .sheetbox,html[data-clear="1"][data-theme="dark"] #attachMenu,
+  html[data-clear="1"][data-theme="dark"] #emoji,html[data-clear="1"][data-theme="dark"] #gifPanel{border-color:rgba(0,0,0,.7)}
+  html[data-clear="1"][data-theme="dark"] .b.in{background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03))}
+  html[data-clear="1"][data-theme="dark"] #composer{background:rgba(0,0,0,.5)}
+  html[data-clear="1"][data-theme="dark"] .searchwrap input{background-color:rgba(0,0,0,.5)}
+  /* koyu cam kenarları: beyaz yok, saydam siyah (kesin kural) */
+  html[data-theme="dark"][data-ui="cam"] #side,html[data-theme="dark"][data-ui="cam"] #main{
+    border:1px solid rgba(0,0,0,.55) !important;
+    box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 0 60px rgba(0,0,0,.4),0 30px 80px rgba(0,0,0,.55) !important}
+  html[data-theme="dark"][data-ui="cam"] #side::before,html[data-theme="dark"][data-ui="cam"] #main::before{
+    background:linear-gradient(140deg,rgba(0,0,0,.7),rgba(0,0,0,.2) 30%,rgba(0,0,0,.05) 55%,rgba(0,0,0,.3) 80%,rgba(0,0,0,.7)) !important}
+  html[data-theme="dark"][data-ui="cam"] #composer,html[data-theme="dark"][data-ui="cam"] .searchwrap input,
+  html[data-theme="dark"][data-ui="cam"] .b.in,html[data-theme="dark"][data-ui="cam"] #emoji,html[data-theme="dark"][data-ui="cam"] #gifPanel,
+  html[data-theme="dark"][data-ui="cam"] .msgmenu,html[data-theme="dark"][data-ui="cam"] .sheetbox,html[data-theme="dark"][data-ui="cam"] #attachMenu{
+    border-color:rgba(0,0,0,.5) !important}
+  html[data-theme="dark"][data-ui="cam"] .topbar{border-bottom-color:rgba(0,0,0,.45) !important}
 </style>
 </head>
 <body>
@@ -4204,11 +4233,11 @@ function applyLook(){
   var clear = LOOK.skin === 'ios27' && !ui.solid && !perfOn();
   var pcol = v.pc;
   if(clear){
-    pcol = dark ? '205,220,255' : '255,255,255';
-    pa = dark ? Math.max(0.05, (1 - LOOK.tr) * 0.16) : Math.max(0.14, (1 - LOOK.tr) * 0.5);
+    pcol = dark ? '0,0,0' : '255,255,255';
+    pa = dark ? Math.max(0.02, (1 - LOOK.tr) * 0.12) : Math.max(0.14, (1 - LOOK.tr) * 0.5);
   }
   root.setAttribute('data-clear', clear ? '1' : '0');
-  st.setProperty('--panel-strong', 'rgba(' + (dark ? '26,30,56' : '255,255,255') + ',' + (dark ? '.74' : '.80') + ')');
+  st.setProperty('--panel-strong', 'rgba(' + (dark ? '4,5,10' : '255,255,255') + ',' + (dark ? '.78' : '.80') + ')');
   var acc = LOOK.acc !== 'auto' ? LOOK.acc : sk.acc;
   var acc2 = LOOK.acc !== 'auto' ? shade(acc, 0.7) : sk.acc2;
   var ar = hexRgb(acc).join(',');
@@ -4236,9 +4265,9 @@ function applyLook(){
     st.setProperty('--muted', '#656d8c');
   }
   var sat = LOOK.skin === 'ios27' ? 1.8 : 1.5;
-  var gb = clear ? Math.max(6, Math.min(16, LOOK.blur * 0.4)) : Math.min(LOOK.blur, 30);
+  var gb = clear ? Math.min(20, LOOK.blur * 0.5) : Math.min(LOOK.blur, 30);
   st.setProperty('--glass', ui.solid ? 'none' : clear
-    ? 'blur(' + gb.toFixed(1) + 'px) saturate(2.2) brightness(' + (dark ? '1.22' : '1.06') + ') contrast(1.05)'
+    ? (gb < 0.5 ? '' : 'blur(' + gb.toFixed(1) + 'px) ') + 'saturate(1.9) brightness(' + (dark ? '0.78' : '1.06') + ') contrast(1.05)'
     : 'blur(' + gb + 'px) saturate(' + sat + ')');
   var b = v.blobs;
   st.setProperty('--aurora',
