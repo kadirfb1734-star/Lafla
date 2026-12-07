@@ -300,6 +300,12 @@
   .acct{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:14px}.acct .grow{flex:1;min-width:0}.acct .grow.click{cursor:pointer}
   .acct b,.acct small{display:block}.acct small{color:var(--muted);font-size:12.5px}
   .acct.cur{background:var(--panel2)}.tag{font-size:11.5px;background:var(--acc);color:#fff;border-radius:10px;padding:2px 9px}
+  .fwd{display:flex;align-items:center;gap:4px;font-size:12px;font-style:italic;opacity:.7;margin-bottom:2px}.fwd svg{width:13px;height:13px}
+  .fwlist{max-height:50vh;overflow:auto}
+  .fwrow{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;text-align:left;border:2px solid transparent}.fwrow.on{background:var(--panel2);border-color:currentColor}
+  .fwsend{justify-content:center}.fwsend:disabled{opacity:.5}
+  .devrow{display:block;padding:6px 0;font-size:14px}.devsel{display:block;width:100%;margin-top:4px;padding:9px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:var(--panel2);color:var(--text);font:inherit}
+  .devsel option{background:var(--panel);color:var(--text)}
   .note{font-size:12.5px;color:var(--muted);margin:6px 4px;line-height:1.4}
   .rowbtn{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel2);margin-top:8px;font-size:15px}
   .rowbtn.danger{color:var(--danger)}
@@ -1377,6 +1383,7 @@ Object.assign(ICONS, {
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  forward:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>',
   reply:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',
   pin:'<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>',
   pinOff:'<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M3 3l18 18"/>',
@@ -1687,6 +1694,7 @@ function spAccounts(box){
   box.appendChild(sec);
 }
 function spSounds(box){
+  box.appendChild(h('section', null, h('h4', null, 'Mikrofon ve hoparlör'), devicePicker()));
   var snd = h('section', null, h('h4', null, 'Sesler'));
   snd.appendChild(toggleRow('Bildirim ve arama sesleri', 'Mesaj, zil ve arama sesleri', sndPrefs.on, function(v){ sndPrefs.on = v; saveSnd(); if(v) playMsgTone(); }));
   var vol = h('input', {type:'range', min:'0.1', max:'1', step:'0.05', value:String(sndPrefs.vol)});
@@ -2977,6 +2985,7 @@ function showMsgMenu(m, x, y){
   }
   var canAct = !pending && m.kind !== 'deleted' && m.kind !== 'call' && m.kind !== 'sys';
   if(canAct) item('reply', 'Yanıtla', '', function(){ startReply(m); });
+  if(canAct) item('forward', 'İlet', '', function(){ openForward(m); });
   if(m.text && m.kind !== 'deleted') item('copy', 'Kopyala', '', function(){ copyText(m.text); });
   if(canAct && canEdit(m)) item('pencil', 'Düzenle', '', function(){ startEdit(m); });
   if(canAct) item(m.pin ? 'pinOff' : 'pin', m.pin ? 'Sabitlemeyi kaldır' : 'Sabitle', '', function(){ togglePin(m); });
@@ -3241,6 +3250,7 @@ function bubble(m){
   }
   var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')}); b.setAttribute('data-mid', m.id);
   if(isG(m.to) && !out){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sn = h('span', {class:'snd', style:'color:hsl(' + hs + ',70%,62%)', text:nameOf(m.from)}); if(gg0 && gg0.owner === m.from) sn.appendChild(h('span', {class:'adm', text:'yönetici'})); b.appendChild(sn); }
+  if(m.fwd) b.appendChild(h('span', {class:'fwd'}, ic('forward'), 'İletildi'));
   if(m.rp){
     b.appendChild(h('div', {class:'quote', onclick:function(e){ e.stopPropagation(); jumpHere(m.rp.id); }},
       h('span', {class:'qn', text:m.rp.from === me.username ? 'Sen' : nameOf(m.rp.from)}),
@@ -3373,6 +3383,39 @@ function openLightbox(src, name){
 function closeLightbox(){ $('lightbox').classList.add('hidden'); $('lbImg').removeAttribute('src'); }
 $('lbClose').onclick = closeLightbox;
 $('lightbox').addEventListener('click', function(e){ if(e.target === $('lightbox') || e.target === $('lbImg')) closeLightbox(); });
+
+/* ================= mesaj iletme ================= */
+function openForward(m){
+  openSheet(function(box){
+    var picked = [];
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Mesajı ilet'), h('button', {type:'button', class:'ibtn', title:'Kapat', onclick:closeSheet}, ic('x'))));
+    var list = h('div', {class:'fwlist'});
+    var send = h('button', {type:'button', class:'rowbtn fwsend', onclick:function(){
+      if(!picked.length) return;
+      send.disabled = true;
+      api('/api/forward', {body:{id:m.id, to:picked}}).then(function(r){
+        closeSheet(); toast(r.count > 1 ? r.count + ' sohbete iletildi.' : 'İletildi.');
+      }).catch(function(e){ send.disabled = false; toast(e.message || 'İletilemedi.'); });
+    }});
+    function label(){ send.disabled = !picked.length; send.textContent = picked.length ? 'Gönder (' + picked.length + ')' : 'Sohbet seç (en fazla 5)'; }
+    var keys = [];
+    chats.forEach(function(c, k){ if(k !== me.username && (!isG(k) || GROUPS[k.slice(2)])) keys.push(k); });
+    keys.sort(function(a, b){ var x = chats.get(a).last, y = chats.get(b).last; return (y ? y.ts : 0) - (x ? x.ts : 0); });
+    keys.forEach(function(k){
+      var name = isG(k) ? GROUPS[k.slice(2)].name : shown(k, chats.get(k).name);
+      var row = h('button', {type:'button', class:'fwrow', onclick:function(){
+        var i = picked.indexOf(k);
+        if(i >= 0) picked.splice(i, 1);
+        else if(picked.length < 5) picked.push(k);
+        else { toast('En fazla 5 sohbet seçebilirsin.'); return; }
+        row.classList.toggle('on', i < 0); label();
+      }}, avatar(name, k, false), h('span', null, name));
+      list.appendChild(row);
+    });
+    if(!keys.length) list.appendChild(h('p', {class:'note'}, 'İletilecek sohbet yok.'));
+    box.appendChild(list); box.appendChild(send); label();
+  });
+}
 
 /* ================= mesaj gönderme ================= */
 function sendMessage(to, text, kind){
@@ -4051,7 +4094,7 @@ function startRec(){
     toast('Ses kaydı için sayfa https:// ile açılmalı.'); return;
   }
   if(rec || !current) return;
-  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}).then(function(stream){
+  getUM({audio:devPrefs.mic ? {echoCancellation:true, noiseSuppression:true, deviceId:{exact:devPrefs.mic}} : {echoCancellation:true, noiseSuppression:true}}).then(function(stream){
     var types = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'];
     var mime = '';
     for(var i = 0; i < types.length; i++){ if(MediaRecorder.isTypeSupported(types[i])){ mime = types[i]; break; } }
@@ -4099,6 +4142,7 @@ function getAudio(){
   try{
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if(audioCtx.state === 'suspended') audioCtx.resume();
+    applySink(audioCtx);
   }catch(e){}
   return audioCtx;
 }
@@ -5367,6 +5411,125 @@ var wakeLock = null;
 
 var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // boost: mikrofon yükseltme çarpanı (1 = kapalı). iPhone mikrofonu kısık gittiği için iPhone'da varsayılan 2x
+/* ---- mikrofon / hoparlör seçimi (bu cihazda saklanır) ---- */
+var devPrefs = {mic:'', spk:''};
+try{
+  var dp = JSON.parse(store.get('devPrefs') || 'null');
+  if(dp){ if(typeof dp.mic === 'string') devPrefs.mic = dp.mic; if(typeof dp.spk === 'string') devPrefs.spk = dp.spk; }
+}catch(e){}
+var devList = [];
+function saveDev(){ store.set('devPrefs', JSON.stringify(devPrefs)); }
+function canPickSpeaker(){ return !!(window.HTMLMediaElement && HTMLMediaElement.prototype.setSinkId); }
+function micConstraints(c){
+  var a = audioConstraints(c);
+  if(devPrefs.mic) a.deviceId = {exact:devPrefs.mic};
+  return a;
+}
+// seçili mikrofon çıkarılmışsa varsayılana düşer
+function getUM(cons){
+  return navigator.mediaDevices.getUserMedia(cons).catch(function(err){
+    if(cons.audio && cons.audio.deviceId && /Overconstrained|NotFound|NotReadable/.test(err.name)){
+      delete cons.audio.deviceId;
+      toast('Seçili mikrofon bulunamadı, varsayılan kullanılıyor.');
+      return navigator.mediaDevices.getUserMedia(cons);
+    }
+    throw err;
+  });
+}
+// <audio>/<video> ya da AudioContext'i seçili hoparlöre yönlendirir
+function applySink(t){
+  if(!t || !t.setSinkId || (!devPrefs.spk && !t._sink)) return;
+  t._sink = devPrefs.spk;
+  try{ t.setSinkId(devPrefs.spk).catch(function(){}); }catch(e){}
+}
+function applyAllSinks(){
+  applySink($('remoteVideo')); applySink($('screenAudio')); applySink(audioCtx);
+  Array.prototype.forEach.call(document.querySelectorAll('#gcAudio audio, #msgs audio, #msgs video'), applySink);
+  var c = call;
+  if(c && c.out){
+    // AudioContext hoparlör seçemiyorsa ses doğrudan <video> üzerinden çalınır
+    if(devPrefs.spk && !c.out.ctx.setSinkId){ stopOut(c); applyOutVol(c); }
+    else applySink(c.out.ctx);
+  }
+}
+document.addEventListener('play', function(e){ applySink(e.target); }, true);
+
+function switchMic(){
+  var c = call || gc;
+  if(!c || !c.micTrack) return;
+  var group = c === gc, seq = c.micSeq = (c.micSeq || 0) + 1;
+  getUM({audio:micConstraints(c)}).then(function(s){
+    return Promise.resolve(c.nsBusy).catch(function(){}).then(function(){
+      if((group ? gc : call) !== c || c.micSeq !== seq){ stopStream(s); return; }
+      var old = c.micTrack, t = s.getAudioTracks()[0], st = group ? c.stream : c.localStream;
+      c.micTrack = t;
+      t.enabled = !(c.muted || c.deaf);
+      if(st){ st.removeTrack(old); st.addTrack(t); }
+      if(group){ gStopNs(c); gUseAudio(c, t); gApplyMic(c); gWatch(c, '__me', t); }
+      else { stopStrongNs(c); useAudioTrack(c, t); applyMic(c); }
+      try{ old.stop(); }catch(e){}
+    });
+  }).catch(function(){ toast('Bu mikrofon açılamadı.'); });
+}
+
+function loadDevices(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return Promise.resolve();
+  return navigator.mediaDevices.enumerateDevices().then(function(l){ devList = l; }).catch(function(){});
+}
+function fillPicker(box){
+  clear(box);
+  function select(label, kind, key, after){
+    var sel = h('select', {class:'devsel', 'aria-label':label});
+    sel.appendChild(h('option', {value:''}, 'Sistem varsayılanı'));
+    var n = 0, found = !devPrefs[key];
+    devList.forEach(function(d){
+      if(d.kind !== kind || !d.deviceId || d.deviceId === 'default') return;
+      n++;
+      sel.appendChild(h('option', {value:d.deviceId}, d.label || label + ' ' + n));
+      if(d.deviceId === devPrefs[key]) found = true;
+    });
+    if(!found) sel.appendChild(h('option', {value:devPrefs[key]}, 'Seçili cihaz (bağlı değil)'));
+    sel.value = devPrefs[key];
+    sel.onchange = function(){ devPrefs[key] = sel.value; saveDev(); after(); };
+    box.appendChild(h('label', {class:'devrow'}, h('span', null, label), sel));
+  }
+  select('Mikrofon', 'audioinput', 'mic', switchMic);
+  if(canPickSpeaker()){
+    select('Hoparlör', 'audiooutput', 'spk', applyAllSinks);
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:testSpeaker}, ic('volume'), 'Hoparlörü dene'));
+  } else {
+    box.appendChild(h('p', {class:'note'}, 'Bu tarayıcı hoparlör seçmeye izin vermiyor. Çıkışı cihazın ses ayarlarından değiştirebilirsin.'));
+  }
+  if(!devList.some(function(d){ return d.kind === 'audioinput' && d.label; }) && navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(e){
+      e.stopPropagation();
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+        return loadDevices().then(function(){ stopStream(s); fillPicker(box); });
+      }).catch(function(){ toast('Mikrofon izni verilmedi.'); });
+    }}, 'Cihaz adlarını göster'));
+  }
+}
+function testSpeaker(){
+  var ac = getAudio(); if(!ac) return;
+  if(devPrefs.spk && !ac.setSinkId){ toast('Bu tarayıcıda deneme sesi seçili hoparlörden çalınamıyor.'); return; }
+  applySink(ac);
+  [660, 880].forEach(function(f, i){
+    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.25;
+    o.frequency.value = f; g.gain.value = 0.15; o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.2);
+  });
+}
+function devicePicker(){
+  var box = h('div', {class:'devpick'});
+  fillPicker(box);
+  loadDevices().then(function(){ fillPicker(box); });
+  return box;
+}
+if(navigator.mediaDevices && navigator.mediaDevices.addEventListener){
+  navigator.mediaDevices.addEventListener('devicechange', function(){
+    loadDevices().then(function(){ Array.prototype.forEach.call(document.querySelectorAll('.devpick'), fillPicker); });
+  });
+}
+
 var audioPrefs = {ns:true, ec:true, agc:true, vi:false, strong:true, stereo:false, boost:IS_IOS ? 2 : 1};
 try{
   var sp = JSON.parse(store.get('audioPrefs') || 'null');
@@ -5472,8 +5635,8 @@ function getMedia(type){
   if(!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.RTCPeerConnection){
     return Promise.reject(new Error('Arama için sayfa https:// ile açılmalı (ya da localhost).'));
   }
-  return navigator.mediaDevices.getUserMedia({
-    audio:audioConstraints(),
+  return getUM({
+    audio:micConstraints(),
     video: type === 'video' ? {facingMode:'user', width:{ideal:1280}, height:{ideal:720}, frameRate:{ideal:30}} : false
   }).catch(function(){
     throw new Error(type === 'video' ? 'Kamera ve mikrofon izni verilmedi.' : 'Mikrofon izni verilmedi.');
@@ -5675,6 +5838,7 @@ function buildCallSettings(c){
       h('span', null, label, sub ? h('small', null, sub) : null), sw);
   }
   box.appendChild(h('h3', null, 'Ses ayarları'));
+  box.appendChild(devicePicker());
   box.appendChild(h('div', {class:'chips'},
     h('button', {type:'button', onclick:function(){ audioPrefs.ns = true; audioPrefs.ec = true; audioPrefs.agc = true; audioPrefs.strong = true; applyAudioPrefs(c); }}, 'Konuşma (önerilen)'),
     h('button', {type:'button', onclick:function(){ audioPrefs.ns = false; audioPrefs.ec = false; audioPrefs.agc = false; audioPrefs.vi = false; applyAudioPrefs(c); }}, 'Ham ses (müzik)')));
@@ -5749,8 +5913,11 @@ function applyOutVol(c){
 function attachOutGain(c, track){
   if(c.out || !(window.AudioContext || window.webkitAudioContext)) return;
   var rv = $('remoteVideo');
+  applySink(rv);
   try{
     var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if(devPrefs.spk && !ctx.setSinkId){ ctx.close(); applyOutVol(c); return; }
+    applySink(ctx);
     var src = ctx.createMediaStreamSource(new MediaStream([track]));
     var gain = ctx.createGain(); gain.gain.value = outPrefs.vol;
     if(wantStereo()){ gain.channelCount = 2; gain.channelCountMode = 'explicit'; gain.channelInterpretation = 'speakers'; }
@@ -6585,6 +6752,7 @@ function makePc(c){
       var sa = $('screenAudio');
       sa.srcObject = new MediaStream([e.track]);
       sa.volume = savedVol;
+      applySink(sa);
       var sp = sa.play(); if(sp && sp.catch) sp.catch(function(){});
       return;
     }
@@ -6962,6 +7130,7 @@ function gOnTrack(c, P, i, track){
     a.volume = i === 0 ? P.vol : P.svol;
     a.muted = !!(c.deaf || (i === 3 && P.unwatch));
     $('gcAudio').appendChild(a);
+    applySink(a);
     var pr = a.play(); if(pr && pr.catch) pr.catch(function(){});
     P[key] = a;
     if(i === 0) gWatch(c, P.user, track);
@@ -7074,7 +7243,7 @@ function gSpeaking(c, user){ var a = c.analysers && c.analysers[user === me.user
 function gToggleMute(){
   var c = gc; if(!c) return;
   if(!c.micTrack){
-    navigator.mediaDevices.getUserMedia({audio:audioConstraints(c)}).then(function(s){
+    getUM({audio:micConstraints(c)}).then(function(s){
       if(gc !== c){ stopStream(s); return; }
       c.stream = c.stream || new MediaStream(); s.getAudioTracks().forEach(function(t){ c.stream.addTrack(t); });
       c.micTrack = s.getAudioTracks()[0]; c.audioTrack = c.micTrack; c.muted = false;
@@ -7155,6 +7324,7 @@ function openGSettings(){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Arama ayarları'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
     function savea(){ store.set('audioPrefs', JSON.stringify(audioPrefs)); if(gc){ gApplyMic(gc); } }
     var sec = h('section', null, h('h4', null, 'Ses'));
+    sec.appendChild(devicePicker());
     sec.appendChild(toggleRow('Gürültü engelleme', 'Arka plan gürültüsünü azaltır', audioPrefs.ns, function(v){ audioPrefs.ns = v; savea(); }));
     if(strongCapable()) sec.appendChild(toggleRow('Güçlü mod (yapay zekâ)', 'Klavye, fan, TV gibi sesleri keser', audioPrefs.strong, function(v){ audioPrefs.strong = v; savea(); }));
     sec.appendChild(toggleRow('Yankı engelleme', 'Hoparlör kullanırken yankıyı keser', audioPrefs.ec, function(v){ audioPrefs.ec = v; savea(); }));

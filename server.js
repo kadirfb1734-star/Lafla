@@ -266,6 +266,7 @@ function pub(m) {
   if (m.file) o.file = m.file;
   if (m.exp) o.exp = m.exp;
   if (m.rp) o.rp = m.rp;
+  if (m.fwd) o.fwd = 1;
   if (m.edited) o.edited = m.edited;
   if (m.pin) o.pin = m.pin.ts;
   return o;
@@ -339,6 +340,7 @@ function pubG(m) {
   if (m.file) o.file = m.file;
   if (m.exp) o.exp = m.exp;
   if (m.rp) o.rp = m.rp;
+  if (m.fwd) o.fwd = 1;
   if (m.edited) o.edited = m.edited;
   if (m.pin) o.pin = m.pin.ts;
   return o;
@@ -440,6 +442,21 @@ function copyMyGif(me, id, to) {
     db.files[nid] = { from: me, to, mime: g.mime, name: g.name || 'GIF', size, ts: Date.now() };
     return { id: nid, mime: g.mime, name: g.name || 'GIF', size, w: g.w, h: g.h };
   } catch (e) { return null; }
+}
+
+// iletilen mesajın dosyasını yeni alıcı için çoğaltır (sabit bağlantı: büyük dosyada disk harcamaz).
+// Her kopyanın kendi erişim izni olur, biri silinince diğeri kalır.
+function forwardFile(me, file, to) {
+  if (!file.id) return Object.assign({}, file);           // hazır paket / Giphy GIF'i
+  const rec = db.files[file.id];
+  if (!rec || !/^[a-f0-9]{24}$/.test(file.id)) return null;
+  const nid = crypto.randomBytes(12).toString('hex');
+  const src = path.join(UP_DIR, file.id), dst = path.join(UP_DIR, nid);
+  try {
+    try { fs.linkSync(src, dst); } catch (e) { fs.copyFileSync(src, dst); }
+  } catch (e) { return null; }
+  db.files[nid] = Object.assign({}, rec, { from: me, to, ts: Date.now() });
+  return Object.assign({}, file, { id: nid });
 }
 
 // Geçmiş sayfalama: sondan başlayıp en fazla `limit` mesaj toplar (tüm sohbeti bellekte kopyalamaz)
@@ -1164,6 +1181,31 @@ async function handleApi(req, res, url) {
     const rp = replyDM(me, to, b.reply); if (rp) m.rp = rp;
     deliver(m);
     return json(res, 200, { msg: pub(m) });
+  }
+
+  // ---- mesaj iletme: gördüğün bir mesajı en fazla 5 sohbete gönder
+  if (route === '/api/forward' && method === 'POST') {
+    const b = await readBody(req);
+    const id = String(b.id || '').slice(0, 40);
+    let src = db.messages.find((x) => x.id === id && (x.from === me || x.to === me));
+    if (!src) src = db.gmsgs.find((x) => x.id === id && inGroup(gOf(x.g), me));
+    if (!src || hiddenFor(src, me) || src.deleted || src.kind === 'sys' || src.kind === 'call') return fail(res, 404, 'Mesaj iletilemiyor.');
+    const targets = [...new Set((Array.isArray(b.to) ? b.to : []).map(String))].slice(0, 5);
+    const valid = targets.filter((t) => t.startsWith('g:') ? inGroup(gOf(t.slice(2)), me) : (t !== me && !!db.users[t]));
+    if (!valid.length) return fail(res, 400, 'Alıcı bulunamadı.');
+    let sent = 0;
+    for (const to of valid) {
+      if (limited('send|' + me, 120, 60 * 1000)) break;
+      const file = src.file ? forwardFile(me, src.file, to) : null;
+      if (src.file && !file) continue;
+      const m = { id: crypto.randomBytes(8).toString('hex'), cid: '', from: me, text: src.text || '', kind: src.kind, ts: Date.now(), fwd: 1 };
+      if (file) m.file = file;
+      if (to.startsWith('g:')) { const g = gOf(to.slice(2)); m.g = g.id; m.rb = []; addGmsg(g, m); }
+      else { m.to = to; m.status = isOnline(to) ? 'delivered' : 'sent'; deliver(m); }
+      sent++;
+    }
+    if (!sent) return fail(res, 400, 'İletilemedi.');
+    return json(res, 200, { ok: true, count: sent });
   }
 
   if (route === '/api/upload' && method === 'POST') {
