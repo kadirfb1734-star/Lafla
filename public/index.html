@@ -305,7 +305,7 @@
   .fwrow{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;text-align:left;border:2px solid transparent}.fwrow.on{background:var(--panel2);border-color:currentColor}
   .fwsend{justify-content:center}.fwsend:disabled{opacity:.5}
   .devrow{display:block;padding:6px 0;font-size:14px}.devsel{display:block;width:100%;margin-top:4px;padding:9px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:var(--panel2);color:var(--text);font:inherit}
-  .devsel option{background:var(--panel);color:var(--text)}
+  .devsel option{background-color:#202c33;color:#fff}
   .note{font-size:12.5px;color:var(--muted);margin:6px 4px;line-height:1.4}
   .rowbtn{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel2);margin-top:8px;font-size:15px}
   .rowbtn.danger{color:var(--danger)}
@@ -5483,7 +5483,7 @@ function fillPicker(box){
     sel.appendChild(h('option', {value:''}, 'Sistem varsayılanı'));
     var n = 0, found = !devPrefs[key];
     devList.forEach(function(d){
-      if(d.kind !== kind || !d.deviceId || d.deviceId === 'default') return;
+      if(d.kind !== kind || !d.deviceId || d.deviceId === 'default' || d.deviceId === 'communications') return;
       n++;
       sel.appendChild(h('option', {value:d.deviceId}, d.label || label + ' ' + n));
       if(d.deviceId === devPrefs[key]) found = true;
