@@ -992,15 +992,20 @@
   #xlights .xw{position:absolute;left:0;top:0;overflow:visible}
   .xl{position:absolute;width:9px;height:14px;margin:-1px 0 0 -4.5px;border-radius:50% 50% 55% 55%/38% 38% 62% 62%;background:var(--c);
     box-shadow:inset -1.5px -2px 3px rgba(0,0,0,.28),inset 1px 1px 2px rgba(255,255,255,.65);
-    transform-origin:50% 0;animation:xblink var(--t,2s) ease-in-out var(--d,0s) infinite alternate;will-change:opacity}
+    transform-origin:50% 0;animation:xblink 1.6s linear var(--d,0s) infinite;will-change:opacity}
   .xl::before{content:"";position:absolute;left:1.5px;top:-4px;width:6px;height:5px;background:#27382f;border-radius:2px 2px 0 0}
   .xl::after{content:"";position:absolute;left:50%;top:58%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
     background:radial-gradient(circle,var(--c) 0,transparent 66%);opacity:.6}
   .xl.c0{--c:#ff3b4e}.xl.c1{--c:#ffc83a}.xl.c2{--c:#35d67a}.xl.c3{--c:#4aa8ff}
-  @keyframes xblink{from{opacity:.3}to{opacity:1}}
+  @keyframes xblink{0%{opacity:1}30%{opacity:1}50%{opacity:.22}100%{opacity:.22}}
   .xo{position:absolute;transform-origin:50% 0;animation:xswing var(--t,3.6s) ease-in-out var(--d,0s) infinite alternate;will-change:transform}
   .xo svg{display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28))}
   @keyframes xswing{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+  /* sistem "hareketi azalt" açık olsa bile süsler ve kar çalışsın (genel kuralı ezer) */
+  #xmas .xl{animation:xblink 1.6s linear var(--d,0s) infinite !important}
+  #xmas .xo{animation:xswing var(--t,3.6s) ease-in-out var(--d,0s) infinite alternate !important}
+  #xbar.soon .xb-c:last-child b{animation:xpulse 1s ease-in-out infinite !important}
+  #xbar .xb-fill,#xbar .xb-sled{transition:width 1s linear,left 1s linear !important}
   #xlights.sm .xl{transform:scale(.7)}
   #xlights.sm .xo{transform-origin:50% 0}
   html[data-perf] .xl::after{display:none}
@@ -1028,6 +1033,22 @@
   #xbar.soon .xb-c:last-child b{animation:xpulse 1s ease-in-out infinite}
   @keyframes xpulse{50%{transform:scale(1.18)}}
   html[data-perf] #xbar::before{display:none}
+  /* ---- Noel Baba duvar kağıdı (sistem "hareketi azalt" açık olsa da çalışır) ---- */
+  #wall .wscene{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #wall .tw{animation:wtw var(--t,3s) ease-in-out var(--d,0s) infinite alternate !important}
+  @keyframes wtw{from{opacity:.2}to{opacity:1}}
+  #wall .tl{animation:xblink 1.6s linear var(--d,0s) infinite !important}
+  #wall .win{animation:wwin 2.6s ease-in-out var(--d,0s) infinite alternate !important}
+  @keyframes wwin{from{opacity:.7}to{opacity:1}}
+  #wall .wfly{animation:wfly 38s linear infinite !important}
+  @keyframes wfly{from{transform:translateX(-820px)}to{transform:translateX(2300px)}}
+  #wall .wbob{animation:wbob 2.4s ease-in-out infinite alternate !important}
+  @keyframes wbob{from{transform:translateY(-12px) rotate(-1.2deg)}to{transform:translateY(12px) rotate(1.2deg)}}
+  #wall .lg{transform-box:fill-box;transform-origin:50% 0;animation:wlg .42s ease-in-out infinite alternate !important}
+  @keyframes wlg{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+  #wall .wsp{transform-box:fill-box;transform-origin:50% 50%;animation:wsp 1.5s ease-out var(--d,0s) infinite !important}
+  @keyframes wsp{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.3) translate(-26px,6px)}}
+  html[data-perf] #wall .tw{animation:none !important}
 </style>
 </head>
 <body>
@@ -4314,7 +4335,7 @@ function xmasBuildLights(){
   var svg = '<svg class="xw" width="' + W + '" height="' + (baseY + dp * 2 + 4) + '"><path d="' + path + '" fill="none" stroke="#1d6b45" stroke-width="2.2" stroke-linecap="round"/></svg>';
   bulbs.forEach(function(b){
     var r = (b.i * 7919) % 100 / 100;
-    html += '<i class="xl c' + (b.i % 4) + '" style="left:' + b.x.toFixed(1) + 'px;top:' + b.y.toFixed(1) + 'px;--t:' + (1.1 + r * 1.7).toFixed(2) + 's;--d:-' + (((b.i * 3571) % 100) / 30).toFixed(2) + 's"></i>';
+    html += '<i class="xl c' + (b.i % 4) + '" style="left:' + b.x.toFixed(1) + 'px;top:' + b.y.toFixed(1) + 'px;--d:' + ((b.i % 8) * 0.2 - 1.6).toFixed(2) + 's"></i>';
   });
   orns.forEach(function(o, idx){
     var L = 10 + (idx * 9) % 16, r2 = (idx * 4057) % 100 / 100;
@@ -4565,7 +4586,7 @@ function xmasApply(){
 }
 function xmasThemeChanged(){ if(XM.ready && XM.on){ XM.sprDark = null; xmasSprites(); XM.sprDpr = XM.dpr; XM.dirty = true; if(!XM.running && XM.px) xmasDrawPile(); } }
 function xmasInit(){
-  XM.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  XM.reduce = false;   // Windows'ta animasyon efektleri kapalı olsa da kar yağsın
   XM.ready = true;
   function pt(x, y){ XM.pcur = {x:x, y:y}; }
   window.addEventListener('pointermove', function(e){ if(e.pointerType !== 'touch') pt(e.clientX, e.clientY); }, {passive:true});
@@ -4886,7 +4907,7 @@ var WALLG = [
   ['komur', 'Kömür', 'linear-gradient(160deg,#e4e6ea,#c8ccd4)', 'linear-gradient(160deg,#141414,#2b2b2e)'],
   ['kagit-krem', 'Krem', 'linear-gradient(160deg,#fdfbf4,#efe7d6)', 'linear-gradient(160deg,#1c1a16,#2a2620)']
 ];
-var wallPref = {sel:'', dim:0.25};
+var wallPref = {sel:(store.get('wall') === null && xmasActive()) ? 'x:noel' : '', dim:0.25};
 try{
   var wp0 = JSON.parse(store.get('wall') || 'null');
   if(wp0){
@@ -4930,9 +4951,89 @@ function isDark(){ return document.documentElement.getAttribute('data-theme') ==
 function wdimEff(){
   var d = (typeof wallPref !== 'undefined' && wallPref) ? wallPref.dim : 0.25;
   // hazır görsellerin gece sürümü zaten koyu: ek karartma az. Kendi görselin ve düz renkler için daha fazla
-  var ready = (typeof wallPref !== 'undefined' && wallPref && /^[pg]:/.test(wallPref.sel));
+  var ready = (typeof wallPref !== 'undefined' && wallPref && /^[pgx]:/.test(wallPref.sel));
   if(isDark()) d = Math.min(0.85, d + (ready ? 0.05 : 0.2));
   return d;
+}
+/* ---- animasyonlu duvar kağıdı: Noel Baba, ren geyikleri, ışıklı çamlar ---- */
+function noelScene(){
+  var i, s = '';
+  function rnd(n){ return (Math.sin(n * 12.9898) * 43758.5453) % 1; }
+  function R(n){ var v = rnd(n); return v < 0 ? v + 1 : v; }
+  s += '<svg class="wscene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">';
+  s += '<defs><linearGradient id="nSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d26"/><stop offset=".55" stop-color="#1b2c6a"/><stop offset="1" stop-color="#5a3a7c"/></linearGradient>' +
+    '<radialGradient id="nMoon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset=".35" stop-color="#fff3c4" stop-opacity=".35"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="nSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d8f0"/></linearGradient>' +
+    '<radialGradient id="nGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>';
+  s += '<rect width="1600" height="900" fill="url(#nSky)"/>';
+  for(i = 0; i < 80; i++){
+    var sx = R(i + 1) * 1600, sy = R(i + 101) * 520, sr = .8 + R(i + 201) * 1.8;
+    s += '<circle class="tw" cx="' + sx.toFixed(0) + '" cy="' + sy.toFixed(0) + '" r="' + sr.toFixed(1) + '" fill="#fff" style="--t:' + (1.6 + R(i + 301) * 2.6).toFixed(1) + 's;--d:-' + (R(i + 401) * 4).toFixed(1) + 's"/>';
+  }
+  s += '<circle cx="1240" cy="150" r="150" fill="url(#nMoon)"/><circle cx="1240" cy="150" r="46" fill="#fff6d0"/><circle cx="1224" cy="138" r="9" fill="#efe2b0" opacity=".6"/><circle cx="1256" cy="166" r="6" fill="#efe2b0" opacity=".6"/>';
+  // uzak tepeler
+  s += '<path d="M0 640 Q220 560 460 630 T900 610 T1340 625 T1600 590 L1600 900 L0 900Z" fill="#1c2a5e"/>';
+  s += '<path d="M0 700 Q260 640 520 695 T1040 680 T1600 690 L1600 900 L0 900Z" fill="#2a3b78"/>';
+  // kulübe
+  s += '<g transform="translate(760 690)"><rect x="-70" y="-10" width="140" height="82" fill="#5a2f2a"/><path d="M-86 -6 L0 -68 L86 -6Z" fill="#7a2a2f"/><path d="M-86 -6 L0 -68 L86 -6 L70 -6 L0 -52 L-70 -6Z" fill="url(#nSnow)"/>' +
+    '<rect x="42" y="-62" width="16" height="30" fill="#4a2a28"/><rect x="40" y="-66" width="20" height="7" fill="url(#nSnow)"/>' +
+    '<rect class="win" x="-48" y="12" width="34" height="30" fill="#ffd27a"/><rect class="win" x="14" y="12" width="34" height="30" fill="#ffd27a" style="--d:-1.4s"/>' +
+    '<path d="M-31 12V42M-48 27H-14M31 12V42M14 27H48" stroke="#5a2f2a" stroke-width="3"/><rect x="-12" y="34" width="24" height="38" fill="#3a1f1c"/>' +
+    '<circle cx="0" cy="30" r="44" fill="url(#nGlow)" opacity=".25"/></g>';
+  s += '<path d="M0 770 Q220 730 470 765 T930 760 T1400 768 T1600 745 L1600 900 L0 900Z" fill="url(#nSnow)"/>';
+  // çamlar
+  function tree(x, y, k, seed){
+    var g = '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><rect x="-10" y="-8" width="20" height="30" fill="#4a2e22"/>';
+    var tiers = [[0, 150, 190], [-95, 120, 150], [-175, 92, 115], [-240, 62, 85]], n = 0, lights = '';
+    tiers.forEach(function(t, ti){
+      var top = t[0] - t[2] + 20, base = t[0] + 20, hw = t[1];
+      g += '<path d="M0 ' + top + ' L' + hw + ' ' + base + ' Q0 ' + (base + 18) + ' ' + (-hw) + ' ' + base + 'Z" fill="' + (ti % 2 ? '#14683f' : '#0f5a36') + '"/>';
+      g += '<path d="M0 ' + top + ' L' + (hw * .34) + ' ' + (top + (base - top) * .34) + ' Q0 ' + (top + (base - top) * .42) + ' ' + (-hw * .34) + ' ' + (top + (base - top) * .34) + 'Z" fill="#fff" opacity=".92"/>';
+      for(var q = 0; q < 4 + ti; q++){
+        var f = (q + .6) / (4 + ti), lx = (f * 2 - 1) * hw * .78, ly = base - 4 - Math.abs(f - .5) * 0 - R(seed + ti * 9 + q) * 12 - (1 - Math.abs(f * 2 - 1)) * (base - top) * .45;
+        lights += '<circle class="tl" cx="' + lx.toFixed(0) + '" cy="' + ly.toFixed(0) + '" r="5.5" fill="' + ['#ff3b4e', '#ffc83a', '#4aa8ff', '#fff5c8'][n % 4] + '" style="--d:' + ((n % 8) * 0.2 - 1.6).toFixed(2) + 's"/>';
+        n++;
+      }
+    });
+    var ty = tiers[3][0] - tiers[3][2] + 20, pts = [];
+    for(var p = 0; p < 10; p++){ var a = -Math.PI / 2 + p * Math.PI / 5, r = p % 2 ? 7 : 16; pts.push((Math.cos(a) * r).toFixed(1) + ',' + (ty - 4 + Math.sin(a) * r).toFixed(1)); }
+    g += lights + '<circle cx="0" cy="' + (ty - 4) + '" r="34" fill="url(#nGlow)"/><polygon class="tw" points="' + pts.join(' ') + '" fill="#ffd45c" style="--t:1.4s"/></g>';
+    return g;
+  }
+  s += tree(150, 800, 1.15, 3) + tree(1470, 790, 1.3, 7) + tree(420, 760, .62, 11) + tree(1130, 758, .7, 17) + tree(640, 752, .42, 23) + tree(915, 750, .45, 29);
+  s += '<path d="M0 840 Q300 805 620 835 T1240 830 T1600 815 L1600 900 L0 900Z" fill="url(#nSnow)" opacity=".96"/>';
+  // geyik
+  function deer(x, y, ph){
+    var d = '<g transform="translate(' + x + ' ' + y + ')">';
+    [[-24, 0], [-12, .25], [20, .5], [32, .75]].forEach(function(l, qi){
+      d += '<path class="lg" d="M' + l[0] + ' 10 L' + l[0] + ' 42" stroke="#3a2418" stroke-width="6" stroke-linecap="round" fill="none" style="animation-delay:-' + ((l[1] + ph) % 1).toFixed(2) + 's"/>';
+    });
+    d += '<ellipse cx="-38" cy="-6" rx="9" ry="5" fill="#4a2f22" transform="rotate(-30 -38 -6)"/>';
+    d += '<ellipse cx="0" cy="0" rx="42" ry="18" fill="#5a3a2a"/><ellipse cx="2" cy="8" rx="30" ry="9" fill="#e9d3b4" opacity=".55"/>';
+    d += '<path d="M24 -8 L46 -38 L60 -30 L40 6Z" fill="#5a3a2a"/><ellipse cx="62" cy="-36" rx="15" ry="9" fill="#5a3a2a" transform="rotate(22 62 -36)"/><ellipse cx="73" cy="-31" rx="6" ry="4.5" fill="#2a1810"/>';
+    d += '<path d="M54 -42 L46 -52 L60 -47Z" fill="#6b4630"/><circle cx="64" cy="-38" r="2" fill="#fff"/>';
+    d += '<path d="M56 -43 Q50 -64 38 -74 M49 -60 Q40 -66 34 -62 M54 -52 Q62 -72 56 -84 M60 -44 Q70 -62 82 -64" stroke="#7a5238" stroke-width="3.2" fill="none" stroke-linecap="round"/>';
+    d += '<path d="M24 -10 Q40 6 44 -4" stroke="#d6a93c" stroke-width="4" fill="none"/><circle cx="40" cy="4" r="4.5" fill="#ffd45c"/>';
+    return d + '</g>';
+  }
+  var sl = '<g class="wfly"><g transform="translate(0 210) rotate(-3)"><g class="wbob">';
+  for(i = 0; i < 7; i++) sl += '<circle class="wsp" cx="' + (-190 - i * 38) + '" cy="' + (-10 + Math.sin(i * 1.7) * 18) + '" r="' + (4.5 - i * .35).toFixed(1) + '" fill="' + (i % 2 ? '#fff' : '#ffd45c') + '" style="--d:-' + (i * .22).toFixed(2) + 's"/>';
+  sl += '<path d="M-60 -34 L330 -26 M-60 -34 L450 -40 M-60 -34 L570 -52" stroke="#e8c25a" stroke-width="1.6" fill="none" opacity=".9"/>';
+  sl += deer(330, -2, .0) + deer(450, -14, .35) + deer(570, -26, .7);
+  // kızak
+  sl += '<ellipse cx="-118" cy="-34" rx="38" ry="30" fill="#8b5a2b"/><path d="M-130 -60 Q-118 -76 -104 -58" stroke="#6b4220" stroke-width="3" fill="none"/>' +
+    '<path d="M-150 -42 L-138 -8 Q-126 14 -88 16 L-8 16 Q22 12 34 -34 L12 -38 Q2 -8 -20 -8 L-108 -8 L-124 -50Z" fill="#c8283a" stroke="#e8c25a" stroke-width="3" stroke-linejoin="round"/>' +
+    '<path d="M-156 36 Q-90 44 14 38 Q48 36 52 12" stroke="#e8c25a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-110 16 V38 M-30 16 V38" stroke="#e8c25a" stroke-width="4"/>';
+  // Noel Baba
+  sl += '<g><circle cx="-62" cy="-30" r="25" fill="#d62839"/><rect x="-86" y="-24" width="48" height="7" fill="#2a1a18"/><rect x="-66" y="-25" width="9" height="9" fill="#e8c25a"/>' +
+    '<circle cx="-62" cy="-64" r="13" fill="#f2c9a0"/><path d="M-76 -62 Q-62 -36 -48 -62 Q-62 -50 -76 -62Z" fill="#fff"/><path d="M-77 -58 Q-80 -40 -66 -38 Q-62 -42 -62 -46 Q-52 -38 -47 -58 Q-62 -42 -77 -58Z" fill="#fff"/>' +
+    '<circle cx="-57" cy="-68" r="1.8" fill="#222"/><circle cx="-67" cy="-68" r="1.8" fill="#222"/><circle cx="-62" cy="-62" r="3.2" fill="#e9967a"/>' +
+    '<path d="M-77 -72 Q-66 -112 -42 -80 Q-58 -90 -77 -72Z" fill="#d62839"/><rect x="-79" y="-76" width="30" height="8" rx="4" fill="#fff"/><circle cx="-41" cy="-80" r="6" fill="#fff"/>' +
+    '<path d="M-48 -38 L-6 -28" stroke="#d62839" stroke-width="9" stroke-linecap="round"/><circle cx="-4" cy="-27" r="5" fill="#fff"/></g>';
+  sl += '<circle cx="34" cy="-26" r="22" fill="url(#nGlow)"/></g></g></g>';
+  s += sl;
+  s += '</svg>';
+  return s;
 }
 var wallUrl = null;
 function applyWall(){
@@ -4940,10 +5041,14 @@ function applyWall(){
   if(!el){ el = h('div', {id:'wall'}); document.body.insertBefore(el, document.body.firstChild); }
   el.style.setProperty('--wdim', String(wdimEff()));
   var sel = wallPref.sel;
+  var scn = el.querySelector('.wscene');
+  if(sel === 'x:noel'){ if(!scn) el.insertAdjacentHTML('afterbegin', noelScene()); }
+  else if(scn) scn.remove();
   function show(url){ el.style.backgroundImage = 'url("' + url + '")'; root.setAttribute('data-wall', '1'); }
   function showCss(css){ el.style.backgroundImage = css; root.setAttribute('data-wall', '1'); }
   function none(){ el.style.backgroundImage = ''; root.removeAttribute('data-wall'); }
-  if(sel.slice(0, 2) === 'p:' && /^[a-z0-9-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + (isDark() ? '-k' : '') + '.webp');
+  if(sel === 'x:noel') showCss('linear-gradient(180deg,#070d26,#1b2c6a)');
+  else if(sel.slice(0, 2) === 'p:' && /^[a-z0-9-]+$/.test(sel.slice(2))) show('/bg/' + sel.slice(2) + (isDark() ? '-k' : '') + '.webp');
   else if(sel.slice(0, 2) === 'g:'){
     var gw = WALLG.filter(function(x){ return x[0] === sel.slice(2); })[0];
     if(gw) showCss(isDark() ? gw[3] : gw[2]); else none();
@@ -4984,6 +5089,7 @@ function wallSection(box){
     urls.forEach(function(u){ URL.revokeObjectURL(u); }); urls = [];
     clear(grid);
     tile('', '', 'Yok');
+    tile('x:noel', 'background-image:linear-gradient(180deg,#070d26,#2a3a80 62%,#eef5ff 62%)', 'Noel Baba 🎅🦌');
     WALLS.forEach(function(w){ tile('p:' + w[0], 'background-image:url(/bg/' + w[0] + (isDark() ? '-k' : '') + '.webp)', w[1]); });
     WALLG.forEach(function(w){ tile('g:' + w[0], 'background-image:' + (isDark() ? w[3] : w[2]), w[1]); });
     wallList().then(function(list){
