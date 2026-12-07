@@ -978,6 +978,56 @@
   html[data-theme="dark"][data-ui="cam"] .msgmenu,html[data-theme="dark"][data-ui="cam"] .sheetbox,html[data-theme="dark"][data-ui="cam"] #attachMenu{
     border-color:rgba(0,0,0,.5) !important}
   html[data-theme="dark"][data-ui="cam"] .topbar{border-bottom-color:rgba(0,0,0,.45) !important}
+
+  /* =====================================================================
+     YILBAŞI: kar, birikme, ışıklar, süsler, geri sayım
+     ===================================================================== */
+  html[data-xmas] #empty .big svg,html[data-xmas] .logo svg{display:none}
+  html[data-xmas] #empty .big::before{content:"🎄"}
+  html[data-xmas] .logo::before{content:"🎄"}
+  #xmas{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;contain:strict}
+  #xmas.off{display:none}
+  #xmas canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  #xlights{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:0}
+  #xlights .xw{position:absolute;left:0;top:0;overflow:visible}
+  .xl{position:absolute;width:9px;height:14px;margin:-1px 0 0 -4.5px;border-radius:50% 50% 55% 55%/38% 38% 62% 62%;background:var(--c);
+    box-shadow:inset -1.5px -2px 3px rgba(0,0,0,.28),inset 1px 1px 2px rgba(255,255,255,.65);
+    transform-origin:50% 0;animation:xblink var(--t,2s) ease-in-out var(--d,0s) infinite alternate;will-change:opacity}
+  .xl::before{content:"";position:absolute;left:1.5px;top:-4px;width:6px;height:5px;background:#27382f;border-radius:2px 2px 0 0}
+  .xl::after{content:"";position:absolute;left:50%;top:58%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+    background:radial-gradient(circle,var(--c) 0,transparent 66%);opacity:.6}
+  .xl.c0{--c:#ff3b4e}.xl.c1{--c:#ffc83a}.xl.c2{--c:#35d67a}.xl.c3{--c:#4aa8ff}
+  @keyframes xblink{from{opacity:.3}to{opacity:1}}
+  .xo{position:absolute;transform-origin:50% 0;animation:xswing var(--t,3.6s) ease-in-out var(--d,0s) infinite alternate;will-change:transform}
+  .xo svg{display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28))}
+  @keyframes xswing{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+  #xlights.sm .xl{transform:scale(.7)}
+  #xlights.sm .xo{transform-origin:50% 0}
+  html[data-perf] .xl::after{display:none}
+  html[data-perf] .xo svg{filter:none}
+
+  #xbar{flex:none;margin:8px 10px 2px;padding:9px 12px 11px;border-radius:18px;color:#fff;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#c9293a 0,#8f1a2c 55%,#14693f 130%);
+    box-shadow:0 6px 18px rgba(150,20,40,.28),inset 0 1px 0 rgba(255,255,255,.3)}
+  #xbar::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:radial-gradient(2px 2px at 12% 30%,#fff,transparent 60%),radial-gradient(2px 2px at 38% 70%,#fff,transparent 60%),radial-gradient(1.5px 1.5px at 62% 25%,#fff,transparent 60%),radial-gradient(2px 2px at 86% 60%,#fff,transparent 60%),radial-gradient(1.5px 1.5px at 74% 85%,#fff,transparent 60%)}
+  #xbar .xb-head{position:relative;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.01em}
+  #xbar .xb-head span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #xbar .xb-head em{font-style:normal;font-weight:500;font-size:10.5px;opacity:.8}
+  #xbar .xb-cells{position:relative;display:flex;gap:6px;margin:8px 0 10px}
+  #xbar .xb-c{flex:1;text-align:center;background:rgba(255,255,255,.16);border-radius:11px;padding:5px 0 4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  #xbar .xb-c b{display:block;font-size:19px;line-height:1.1;font-variant-numeric:tabular-nums}
+  #xbar .xb-c small{display:block;font-size:9.5px;opacity:.85;text-transform:uppercase;letter-spacing:.07em}
+  #xbar .xb-track{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.24);margin:0 8px 0 4px}
+  #xbar .xb-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;background:linear-gradient(90deg,#ffd45c,#fff);transition:width 1s linear}
+  #xbar .xb-sled{position:absolute;top:-11px;left:0;font-size:15px;line-height:1;transform:translateX(-50%);transition:left 1s linear;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+  #xbar.done .xb-cells{display:none}
+  #xbar.done .xb-head{font-size:15px;justify-content:center;margin-bottom:10px}
+  #xbar.done .xb-head em{display:none}
+  #xbar.done .xb-head span{text-align:center}
+  #xbar.soon .xb-c:last-child b{animation:xpulse 1s ease-in-out infinite}
+  @keyframes xpulse{50%{transform:scale(1.18)}}
+  html[data-perf] #xbar::before{display:none}
 </style>
 </head>
 <body>
@@ -4121,8 +4171,445 @@ function unsubscribePush(){
   }).catch(function(){});
 }
 
+/* ================= YILBAŞI TEMASI =================
+   Kar yağışı, birikme (fare/parmak gezince erir), ışıklı süsler ve Türkiye saatine göre geri sayım.
+   Hepsi tek bir #xmas katmanında; tıklamaları engellemez. Ayarlar > Görünüm > Yılbaşı'ndan yönetilir. */
+var XM = {mode:'auto', snow:true, lights:true, bar:true, ready:false, on:false, busy:false, W:0, H:0, dpr:1,
+  root:null, cv:null, cx:null, pv:null, px:null, lightsEl:null, barEl:null, barCells:null,
+  flakes:[], drips:[], fw:[], surf:[], spr:[], sprDark:null, running:false, raf:0, last:0, lastPile:0, lastSurf:0, t:0, wind:0,
+  pcur:null, pprev:null, dirty:true, fwUntil:0, fwNext:0, lastK:null, tickT:0, busyT:0, resizeT:0, reduce:false};
+var XBW = 4;                       // birikme çözünürlüğü (px)
+var TR_MS = 3 * 3600000;           // Türkiye: UTC+3, yaz saati uygulaması yok
+(function(){
+  try{
+    var o = JSON.parse(store.get('xmas') || 'null');
+    if(o){
+      if(o.mode === 'auto' || o.mode === 'on' || o.mode === 'off') XM.mode = o.mode;
+      ['snow', 'lights', 'bar'].forEach(function(k){ if(typeof o[k] === 'boolean') XM[k] = o[k]; });
+    }
+  }catch(e){}
+})();
+function xmasSave(){ store.set('xmas', JSON.stringify({mode:XM.mode, snow:XM.snow, lights:XM.lights, bar:XM.bar})); }
+function trNow(){ return new Date(Date.now() + TR_MS); }          // getUTC* alanları = Türkiye duvar saati
+function xmasPeriod(){ var n = trNow(), m = n.getUTCMonth(), d = n.getUTCDate(); return m === 11 || (m === 0 && d <= 10); }
+function xmasActive(){ return XM.mode === 'on' || (XM.mode === 'auto' && xmasPeriod()); }
+function xmasDefaultSkin(){ return xmasActive() ? 'yilbasi' : 'ios27'; }
+function xmasPhase(){
+  var n = trNow(), y = n.getUTCFullYear(), m = n.getUTCMonth(), d = n.getUTCDate();
+  if(m === 0 && d <= 3) return {k:'new', year:y};                  // 1-3 Ocak: kutlama
+  if(m === 0 && XM.mode !== 'on') return {k:'none'};              // 4-10 Ocak: süsler kalır, sayaç gizlenir
+  var ty = y + 1;
+  return {k:'count', year:ty, target:Date.UTC(ty, 0, 1) - TR_MS, start:Date.UTC(ty - 1, 11, 1) - TR_MS};
+}
+
+/* ---- geri sayım çubuğu ---- */
+function xmasBar(){
+  if(XM.barEl) return XM.barEl;
+  var side = $('side'); if(!side) return null;
+  var el = document.createElement('div');
+  el.id = 'xbar'; el.className = 'hidden'; el.title = 'Türkiye saatine göre (UTC+3) 1 Ocak 00:00';
+  el.innerHTML = '<div class="xb-head"><span></span><em>Türkiye saati</em></div><div class="xb-cells">' +
+    ['gün', 'saat', 'dk', 'sn'].map(function(l){ return '<div class="xb-c"><b>0</b><small>' + l + '</small></div>'; }).join('') +
+    '</div><div class="xb-track"><i class="xb-fill"></i><span class="xb-sled">🎅</span></div>';
+  var ref = side.querySelector('.searchwrap');
+  if(ref) side.insertBefore(el, ref); else side.appendChild(el);
+  XM.barEl = el;
+  XM.barCells = Array.prototype.map.call(el.querySelectorAll('.xb-c b'), function(b){ return b; });
+  XM.barTitle = el.querySelector('.xb-head span'); XM.barFill = el.querySelector('.xb-fill'); XM.barSled = el.querySelector('.xb-sled');
+  return el;
+}
+function xmasTick(){
+  var el = XM.barEl; if(!el) return;
+  var show = XM.on && XM.bar, ph = show ? xmasPhase() : {k:'none'};
+  if(ph.k === 'none'){ el.classList.add('hidden'); XM.lastK = ph.k; return; }
+  el.classList.remove('hidden');
+  if(ph.k === 'new'){
+    var t2 = '🎆 Mutlu yıllar! ' + ph.year + ' 🎉';
+    if(XM.barTitle.textContent !== t2) XM.barTitle.textContent = t2;
+    el.classList.add('done'); el.classList.remove('soon');
+    XM.barFill.style.width = '100%'; XM.barSled.style.left = '100%';
+    if(XM.lastK === 'count' || XM.lastK === null) xmasCelebrate();
+    XM.lastK = 'new'; return;
+  }
+  el.classList.remove('done');
+  var now = Date.now(), rem = Math.max(0, ph.target - now), s = Math.floor(rem / 1000);
+  var d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
+  var vals = [String(d), hh < 10 ? '0' + hh : String(hh), mm < 10 ? '0' + mm : String(mm), ss < 10 ? '0' + ss : String(ss)];
+  for(var i = 0; i < 4; i++) if(XM.barCells[i].textContent !== vals[i]) XM.barCells[i].textContent = vals[i];
+  var title = d > 0 ? 'Yılbaşına kalan süre' : (s > 60 ? 'Yılbaşına saatler kaldı! 🎉' : 'Son dakika! 🥂');
+  if(XM.barTitle.textContent !== title) XM.barTitle.textContent = title;
+  el.classList.toggle('soon', d === 0 && s <= 60);
+  var pct = Math.max(0, Math.min(1, (now - ph.start) / (ph.target - ph.start))) * 100;
+  XM.barFill.style.width = pct.toFixed(2) + '%'; XM.barSled.style.left = pct.toFixed(2) + '%';
+  XM.lastK = 'count';
+}
+
+/* ---- ışıklar ve süsler ---- */
+function xmasOrn(type, L){
+  var cx = 14, cy = L + 15.5;
+  var head = '<svg width="28" height="' + (L + 32) + '" viewBox="0 0 28 ' + (L + 32) + '"><path d="M14 0V' + L + '" stroke="#e6d49a" stroke-width="1.1" fill="none"/>';
+  if(type === 3){                                                   // yıldız
+    var pts = [];
+    for(var i = 0; i < 10; i++){ var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 6 : 13.5; pts.push((cx + Math.cos(a) * r).toFixed(1) + ',' + (cy + 1 + Math.sin(a) * r).toFixed(1)); }
+    return head + '<polygon points="' + pts.join(' ') + '" fill="url(#xgG)" stroke="#b97a10" stroke-width=".8" stroke-linejoin="round"/></svg>';
+  }
+  var g = ['R', 'G', 'B', 'G', 'N', 'S'][type % 6];
+  return head + '<rect x="10.5" y="' + L + '" width="7" height="5" rx="1.5" fill="#d9a62e"/>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="11.5" fill="url(#xg' + g + ')"/>' +
+    '<path d="M3 ' + cy + 'Q14 ' + (cy + 5) + ' 25 ' + cy + '" stroke="rgba(255,255,255,.4)" stroke-width="1.6" fill="none"/>' +
+    '<ellipse cx="9.8" cy="' + (cy - 5) + '" rx="3" ry="1.9" fill="#fff" opacity=".7" transform="rotate(-32 9.8 ' + (cy - 5) + ')"/></svg>';
+}
+function xmasAvoid(){
+  var out = [], sig = '', W = window.innerWidth;
+  ['#side .topbar', '#chatView:not(.hidden) .topbar'].forEach(function(sel){
+    var tb = document.querySelector(sel); if(!tb) return;
+    var r0 = tb.getBoundingClientRect(); if(r0.width < 50 || r0.height < 10 || r0.right < 0 || r0.left > W) return;
+    Array.prototype.forEach.call(tb.querySelectorAll('.avatar,b,small,.ibtn'), function(e){
+      var r = e.getBoundingClientRect();
+      if(r.width < 4 || r.height < 4 || r.top > 90 || r.right < 0 || r.left > W) return;
+      out.push([r.left, r.right]); sig += Math.round(r.left) + ',' + Math.round(r.right) + ';';
+    });
+  });
+  XM.avoidSig = sig; return out;
+}
+function xmasBuildLights(){
+  var box = XM.lightsEl; if(!box) return;
+  box.textContent = '';
+  if(!(XM.on && XM.lights)) return;
+  var W = window.innerWidth, perf = perfOn();
+  var sm = W < 700, n = Math.max(2, Math.round(W / 230)), sw = W / n, dp = sm ? 7 : Math.min(20, sw * 0.1), baseY = sm ? 0 : 3;
+  box.classList.toggle('sm', sm);
+  var path = 'M-6 ' + baseY, html = '';
+  var bulbs = [], orns = [], segs = [], bi = 0;
+  for(var k = 0; k < n; k++){
+    var x0 = k * sw, x1 = x0 + sw, cxm = x0 + sw / 2, cym = baseY + dp * 2;
+    path += ' Q' + cxm.toFixed(1) + ' ' + cym.toFixed(1) + ' ' + x1.toFixed(1) + ' ' + baseY;
+    var m = Math.max(2, 2 * Math.round(sw / (perf ? 100 : 72)));
+    for(var j = 0; j < m; j++){
+      var t = (j + 0.5) / m, u = 1 - t;
+      bulbs.push({x:u * u * x0 + 2 * u * t * cxm + t * t * x1, y:u * u * baseY + 2 * u * t * cym + t * t * baseY, i:bi++});
+    }
+    segs.push({x0:x0, sw:sw});
+  }
+  var avoid = xmasAvoid(), want = Math.min(7, Math.max(2, Math.round(W / 190))), step = Math.max(1, Math.floor(segs.length / want));
+  function free(x, taken){
+    for(var a = 0; a < avoid.length; a++) if(!(x + 15 < avoid[a][0] - 3 || x - 15 > avoid[a][1] + 3)) return false;
+    for(var b2 = 0; b2 < taken.length; b2++) if(Math.abs(taken[b2].x - x) < 46) return false;
+    return true;
+  }
+  for(var q = 0; q < segs.length && orns.length < want; q += step){
+    var sg = segs[q], placed = false;
+    for(var off = 0; off <= sg.sw / 2 - 16 && !placed; off += 12){
+      var tryX = [sg.x0 + sg.sw / 2 + off, sg.x0 + sg.sw / 2 - off];
+      for(var ti = 0; ti < 2 && !placed; ti++){
+        var ox = tryX[ti];
+        if(ox > 20 && ox < W - 20 && free(ox, orns)){
+          var tt = (ox - sg.x0) / sg.sw;
+          orns.push({x:ox, y:baseY + 4 * dp * (1 - tt) * tt}); placed = true;
+        }
+      }
+    }
+  }
+  bulbs = bulbs.filter(function(b){ for(var o = 0; o < orns.length; o++) if(Math.abs(b.x - orns[o].x) < 14) return false; return true; });
+  var svg = '<svg class="xw" width="' + W + '" height="' + (baseY + dp * 2 + 4) + '"><path d="' + path + '" fill="none" stroke="#1d6b45" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  bulbs.forEach(function(b){
+    var r = (b.i * 7919) % 100 / 100;
+    html += '<i class="xl c' + (b.i % 4) + '" style="left:' + b.x.toFixed(1) + 'px;top:' + b.y.toFixed(1) + 'px;--t:' + (1.1 + r * 1.7).toFixed(2) + 's;--d:-' + (((b.i * 3571) % 100) / 30).toFixed(2) + 's"></i>';
+  });
+  orns.forEach(function(o, idx){
+    var L = 10 + (idx * 9) % 16, r2 = (idx * 4057) % 100 / 100;
+    html += '<div class="xo" style="left:' + (o.x - 14).toFixed(1) + 'px;top:' + (o.y - 1).toFixed(1) + 'px;--t:' + (3 + r2 * 2).toFixed(2) + 's;--d:-' + (r2 * 3).toFixed(2) + 's">' + xmasOrn(idx % 6, L) + '</div>';
+  });
+  box.innerHTML = svg + html;
+}
+
+/* ---- kar: sprite, yüzeyler, birikme ---- */
+function xmasSprites(){
+  var dark = isDark(), dpr = XM.dpr;
+  XM.sprDark = dark; XM.spr = [];
+  [[1.7, .6], [2.4, .75], [3.3, .86], [4.4, .94], [5.8, .97]].forEach(function(p){
+    var r = p[0], a = p[1], s = Math.ceil(r * 2 + 4), c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(s * dpr);
+    var x = c.getContext('2d'); x.scale(dpr, dpr);
+    var g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, r);
+    g.addColorStop(0, 'rgba(255,255,255,' + a + ')'); g.addColorStop(.6, 'rgba(255,255,255,' + a * .9 + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    if(!dark){                                  // açık temada beyaz kar görünsün diye ince mavi kenar
+      x.beginPath(); x.arc(s / 2, s / 2, r * .86, 0, 6.283); x.strokeStyle = 'rgba(105,150,215,' + (a * .55).toFixed(2) + ')'; x.lineWidth = .8; x.stroke();
+    }
+    x.beginPath(); x.arc(s / 2, s / 2, r, 0, 6.283); x.fillStyle = g; x.fill();
+    XM.spr.push({c:c, s:s, r:r});
+  });
+}
+function xmasSpawn(f, init){
+  var k = Math.random(), ci = k < .42 ? 0 : k < .70 ? 1 : k < .88 ? 2 : k < .97 ? 3 : 4, sp = XM.spr[ci];
+  f.k = ci; f.r = sp.r; f.s = sp.s;
+  f.x = Math.random() * XM.W; f.y = init ? Math.random() * XM.H : -sp.s;
+  f.vy = 24 + sp.r * 11 + Math.random() * 16;
+  f.ph = Math.random() * 6.283; f.sp = .6 + Math.random() * 1.4; f.sw = 6 + Math.random() * 14;
+  return f;
+}
+function xmasWant(){
+  var perf = perfOn(), n = Math.round(XM.W * XM.H / (perf ? 17000 : 9500));
+  return Math.max(perf ? 28 : 45, Math.min(perf ? 80 : 170, n));
+}
+function xmasFit(){
+  var W = window.innerWidth, H = window.innerHeight, perf = perfOn();
+  XM.dpr = perf ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+  XM.W = W; XM.H = H;
+  [XM.cv, XM.pv].forEach(function(c){ c.width = Math.round(W * XM.dpr); c.height = Math.round(H * XM.dpr); });
+  if(!XM.spr.length || XM.sprDark !== isDark() || XM.sprDpr !== XM.dpr){ xmasSprites(); XM.sprDpr = XM.dpr; }
+  var want = xmasWant();
+  while(XM.flakes.length < want) XM.flakes.push(xmasSpawn({}, true));
+  if(XM.flakes.length > want) XM.flakes.length = want;
+  xmasSurfaces(true);
+  XM.dirty = true;
+}
+function xmasSurfaces(first){
+  var W = XM.W, H = XM.H, list = [], old = XM.surf;
+  list.push({id:'g', x0:0, x1:W, y:H, cap:Math.max(12, Math.min(30, Math.round(H * .04))), ground:true});
+  ['side', 'main'].forEach(function(id){
+    var e = $(id); if(!e) return;
+    var r = e.getBoundingClientRect();
+    if(r.width < 140 || r.height < 140 || r.top < 6 || r.top > H * .4) return;
+    list.push({id:id, x0:r.left + 24, x1:r.right - 24, y:r.top, cap:9});
+  });
+  list.forEach(function(s){
+    var n = Math.ceil((s.x1 - s.x0) / XBW) + 2, o = null;
+    for(var i = 0; i < old.length; i++) if(old[i].id === s.id) o = old[i];
+    s.h = new Float32Array(n);
+    if(o){
+      for(var j = 0; j < n; j++) s.h[j] = o.h[Math.min(o.h.length - 1, Math.floor(j * o.h.length / n))];
+      if(Math.abs(o.y - s.y) > .5 || Math.abs(o.x0 - s.x0) > .5 || Math.abs(o.x1 - s.x1) > .5) XM.dirty = true;
+    } else {
+      var base = s.ground ? 3 : 1.2;                                // başlangıçta ince bir kar tabakası
+      for(var q = 0; q < n; q++) s.h[q] = base + Math.random() * (s.ground ? 2 : .8);
+      XM.dirty = true;
+    }
+  });
+  XM.surf = list;
+}
+function xmasLand(s, i, a){
+  var h = s.h, n = h.length, w = [.1, .22, .36, .22, .1];
+  for(var d = -2; d <= 2; d++){ var j = i + d; if(j >= 0 && j < n) h[j] = Math.min(s.cap, h[j] + a * w[d + 2]); }
+  for(var p = 0; p < 2; p++){                                       // yığılma açısı: dik tepeler yanlara kayar
+    for(var j2 = Math.max(0, i - 3); j2 < Math.min(n - 1, i + 3); j2++){
+      var df = h[j2] - h[j2 + 1];
+      if(df > 1.3){ var mv = (df - 1.3) * .35; h[j2] -= mv; h[j2 + 1] += mv; }
+      else if(df < -1.3){ var mv2 = (-df - 1.3) * .35; h[j2] += mv2; h[j2 + 1] -= mv2; }
+    }
+  }
+  s.dirty = true; XM.dirty = true;
+}
+function xmasMeltSeg(a, b){
+  var dist = Math.hypot(b.x - a.x, b.y - a.y), steps = Math.max(1, Math.ceil(dist / 10)), R = 30, melted = false;
+  for(var st = 1; st <= steps; st++){
+    var px = a.x + (b.x - a.x) * st / steps, py = a.y + (b.y - a.y) * st / steps;
+    for(var si = 0; si < XM.surf.length; si++){
+      var s = XM.surf[si];
+      if(px < s.x0 - R || px > s.x1 + R) continue;
+      var i0 = Math.max(0, Math.floor((px - R - s.x0) / XBW)), i1 = Math.min(s.h.length - 1, Math.ceil((px + R - s.x0) / XBW));
+      for(var i = i0; i <= i1; i++){
+        var hi = s.h[i]; if(hi <= 0.05) continue;
+        var dx = s.x0 + i * XBW - px; if(dx > R || dx < -R) continue;
+        var top = s.y - hi;
+        if(py < top - 20 || (!s.ground && py > s.y + 40)) continue;
+        var fo = 1 - (dx * dx) / (R * R), dec = 1.5 * fo;
+        s.h[i] = Math.max(0, hi - dec); melted = true;
+        if(XM.drips.length < 26 && Math.random() < .035) XM.drips.push({x:s.x0 + i * XBW + (Math.random() - .5) * 3, y:top, vy:10 + Math.random() * 20, life:1});
+      }
+      if(melted) s.dirty = true;
+    }
+  }
+  if(melted) XM.dirty = true;
+  return melted;
+}
+function xmasDrawPile(){
+  var cx = XM.px, W = XM.W, H = XM.H, dark = isDark();
+  cx.setTransform(XM.dpr, 0, 0, XM.dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  XM.surf.forEach(function(s){
+    var h = s.h, n = h.length, any = false, len = s.x1 - s.x0, i;
+    for(i = 0; i < n; i++) if(h[i] > .3){ any = true; break; }
+    if(!any) return;
+    var base = s.y + (s.ground ? 4 : 3);
+    function trace(off){
+      cx.beginPath(); cx.moveTo(s.x0, base);
+      for(var q = 0; q < n; q++){
+        var dx = q * XBW, tp = s.ground ? 1 : Math.min(1, dx / 14, (len - dx) / 14);
+        cx.lineTo(s.x0 + dx, s.y - h[q] * Math.max(0, tp) + off);
+      }
+      cx.lineTo(s.x1, base); cx.closePath();
+    }
+    trace(1.6); cx.fillStyle = dark ? 'rgba(140,165,215,.85)' : 'rgba(135,170,225,.9)'; cx.fill();
+    var g = cx.createLinearGradient(0, s.y - s.cap, 0, base);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, dark ? '#dbe6f7' : '#e8f0fc');
+    trace(0); cx.fillStyle = g; cx.fill();
+    s.dirty = false;
+  });
+  XM.dirty = false; XM.lastPile = performance.now();
+}
+function xmasBurst(){
+  var cols = ['#ff4d5e', '#ffd24a', '#5ee08a', '#6ab8ff', '#ff8ae2', '#ffffff'], c = cols[Math.floor(Math.random() * cols.length)];
+  var x = XM.W * (.12 + .76 * Math.random()), y = XM.H * (.1 + .4 * Math.random());
+  for(var k = 0; k < 34; k++){
+    var a = k / 34 * 6.283 + Math.random() * .12, sp = 60 + Math.random() * 120;
+    XM.fw.push({x:x, y:y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:1, c:c});
+  }
+}
+function xmasCelebrate(){ XM.fwUntil = performance.now() + 9000; XM.fwNext = 0; xmasRun(); }
+function xmasFrame(ts){
+  if(!XM.running) return;
+  XM.raf = requestAnimationFrame(xmasFrame);
+  var minDt = perfOn() ? 32 : 14;
+  if(ts - XM.last < minDt) return;
+  var dt = XM.last ? Math.min(.05, (ts - XM.last) / 1000) : .016; XM.last = ts; XM.t += dt;
+  var W = XM.W, H = XM.H, cx = XM.cx, i;
+  // fare / parmak: üzerinden geçilen kar erir
+  var melted = false;
+  if(XM.pcur){ if(XM.pprev) melted = xmasMeltSeg(XM.pprev, XM.pcur); XM.pprev = XM.pcur; XM.pcur = null; }
+  XM.wind = Math.sin(XM.t * .17) * 16 + Math.sin(XM.t * .53) * 7;
+  var surf = XM.surf, ns = surf.length;
+  cx.setTransform(XM.dpr, 0, 0, XM.dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  for(i = 0; i < XM.flakes.length; i++){
+    var f = XM.flakes[i], py = f.y;
+    f.ph += f.sp * dt;
+    f.x += (Math.sin(f.ph) * f.sw + XM.wind * (.5 + f.r * .12)) * dt;
+    f.y += f.vy * dt;
+    if(f.x < -10) f.x += W + 20; else if(f.x > W + 10) f.x -= W + 20;
+    var landed = false;
+    for(var si = 0; si < ns; si++){
+      var s = surf[si];
+      if(f.x < s.x0 || f.x >= s.x1) continue;
+      var bi = ((f.x - s.x0) / XBW) | 0, top = s.y - s.h[bi];
+      if(f.y >= top && (s.ground || py <= s.y + 1)){
+        if(s.h[bi] < s.cap) xmasLand(s, bi, .6 + f.r * .5);
+        landed = true; break;
+      }
+    }
+    if(landed || f.y > H + 8){ xmasSpawn(f, false); continue; }
+    var sp = XM.spr[f.k];
+    cx.drawImage(sp.c, f.x - sp.s / 2, f.y - sp.s / 2, sp.s, sp.s);
+  }
+  // erirken damlayan su
+  if(XM.drips.length){
+    cx.fillStyle = isDark() ? 'rgba(170,205,255,.9)' : 'rgba(90,150,225,.9)';
+    for(i = XM.drips.length - 1; i >= 0; i--){
+      var d = XM.drips[i]; d.vy += 260 * dt; d.y += d.vy * dt; d.life -= dt * 1.5;
+      if(d.life <= 0 || d.y > H){ XM.drips.splice(i, 1); continue; }
+      cx.globalAlpha = Math.min(1, d.life * 1.4); cx.fillRect(d.x - .8, d.y, 1.6, 3.2);
+    }
+    cx.globalAlpha = 1;
+  }
+  // havai fişek (yılbaşı gecesi)
+  if(XM.fwUntil > ts){
+    if(ts > XM.fwNext){ xmasBurst(); XM.fwNext = ts + 450 + Math.random() * 500; }
+  }
+  if(XM.fw.length){
+    for(i = XM.fw.length - 1; i >= 0; i--){
+      var p = XM.fw[i]; p.vy += 90 * dt; p.vx *= .985; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * .8;
+      if(p.life <= 0){ XM.fw.splice(i, 1); continue; }
+      cx.globalAlpha = p.life; cx.fillStyle = p.c; cx.fillRect(p.x, p.y, 2.4, 2.4);
+    }
+    cx.globalAlpha = 1;
+  }
+  // birikme katmanı sadece değişince çizilir
+  if(XM.dirty && (melted || ts - XM.lastPile > 110)) xmasDrawPile();
+  if(ts - XM.lastSurf > 1500){ XM.lastSurf = ts; if(XM.sprDark !== isDark()){ xmasSprites(); XM.dirty = true; } xmasSurfaces(false); }
+}
+function xmasRun(){
+  if(XM.running || !xmasSnowOn()) return;
+  XM.running = true; XM.last = 0; XM.raf = requestAnimationFrame(xmasFrame);
+}
+function xmasStop(){ XM.running = false; if(XM.raf) cancelAnimationFrame(XM.raf); XM.raf = 0; }
+function xmasSnowOn(){ return XM.ready && XM.on && XM.snow && !XM.reduce && !XM.busy && !document.hidden; }
+function xmasCheckBusy(){
+  if(XM.on && XM.lights && XM.root){ var oldSig = XM.avoidSig; xmasAvoid(); if(oldSig !== XM.avoidSig) xmasBuildLights(); }
+  var c = $('call'), g = $('gcall');
+  var busy = !!((c && !c.classList.contains('hidden')) || (g && !g.classList.contains('hidden')));
+  if(busy !== XM.busy){ XM.busy = busy; xmasApply(); }
+}
+
+/* ---- ana kontrol ---- */
+function xmasEnsureRoot(){
+  if(XM.root) return;
+  var r = document.createElement('div'); r.id = 'xmas'; r.setAttribute('aria-hidden', 'true');
+  function rg(id, a, b, c){ return '<radialGradient id="xg' + id + '" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="' + a + '"/><stop offset=".55" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></radialGradient>'; }
+  r.innerHTML = '<svg width="0" height="0" style="position:absolute"><defs>' + rg('R', '#ff8a96', '#e0283c', '#8e1124') + rg('G', '#fff0a8', '#f2b72a', '#a8700c') +
+    rg('B', '#9fd2ff', '#3a86e0', '#1b4a99') + rg('N', '#9bf0b8', '#20a35a', '#0d5a30') + rg('S', '#ffffff', '#cfd8e6', '#7d8aa0') + '</defs></svg>' +
+    '<canvas id="xpile"></canvas><div id="xlights"></div><canvas id="xsnow"></canvas>';
+  document.body.appendChild(r);
+  XM.root = r; XM.pv = r.querySelector('#xpile'); XM.cv = r.querySelector('#xsnow'); XM.lightsEl = r.querySelector('#xlights');
+  XM.px = XM.pv.getContext('2d'); XM.cx = XM.cv.getContext('2d');
+}
+function xmasApply(){
+  if(!XM.ready) return;
+  var on = xmasActive();
+  XM.on = on;
+  var root = document.documentElement;
+  if(on) root.setAttribute('data-xmas', '1'); else root.removeAttribute('data-xmas');
+  if(on) xmasEnsureRoot();
+  if(XM.root){
+    XM.root.classList.toggle('off', !on || XM.busy);
+    if(on){
+      xmasFit();
+      xmasBuildLights();
+      if(!XM.snow || XM.reduce){ XM.cx.clearRect(0, 0, XM.W, XM.H); XM.px.clearRect(0, 0, XM.W, XM.H); }
+    }
+  }
+  xmasBar();
+  xmasTick();
+  clearInterval(XM.tickT); XM.tickT = 0;
+  if(on && XM.bar && XM.barEl) XM.tickT = setInterval(xmasTick, 1000);
+  clearInterval(XM.busyT); XM.busyT = 0;
+  if(on) XM.busyT = setInterval(xmasCheckBusy, 700);
+  if(xmasSnowOn()){ XM.dirty = true; xmasRun(); } else xmasStop();
+}
+function xmasThemeChanged(){ if(XM.ready && XM.on){ XM.sprDark = null; xmasSprites(); XM.sprDpr = XM.dpr; XM.dirty = true; if(!XM.running && XM.px) xmasDrawPile(); } }
+function xmasInit(){
+  XM.reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  XM.ready = true;
+  function pt(x, y){ XM.pcur = {x:x, y:y}; }
+  window.addEventListener('pointermove', function(e){ if(e.pointerType !== 'touch') pt(e.clientX, e.clientY); }, {passive:true});
+  function tm(e){ var t = e.touches && e.touches[0]; if(t) pt(t.clientX, t.clientY); }
+  window.addEventListener('touchstart', function(e){ XM.pprev = null; tm(e); }, {passive:true});
+  window.addEventListener('touchmove', tm, {passive:true});
+  window.addEventListener('touchend', function(){ XM.pprev = null; XM.pcur = null; }, {passive:true});
+  document.addEventListener('mouseleave', function(){ XM.pprev = null; XM.pcur = null; });
+  window.addEventListener('resize', function(){
+    clearTimeout(XM.resizeT);
+    XM.resizeT = setTimeout(function(){ if(XM.on){ xmasFit(); xmasBuildLights(); } }, 160);
+  });
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) xmasStop(); else if(xmasSnowOn()) xmasRun(); });
+  xmasApply();
+}
+function xmasSettings(){
+  var frag = document.createDocumentFragment();
+  frag.appendChild(h('div', {class:'lab'}, 'Yılbaşı 🎄'));
+  var seg = h('div', {class:'seg'});
+  [['auto', 'Otomatik'], ['on', 'Açık'], ['off', 'Kapalı']].forEach(function(o){
+    var bt = h('button', {type:'button', class:o[0] === XM.mode ? 'on' : '', onclick:function(){
+      XM.mode = o[0]; xmasSave(); xmasApply();
+      Array.prototype.forEach.call(seg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
+    }}, o[1]);
+    seg.appendChild(bt);
+  });
+  frag.appendChild(seg);
+  function row(label, sub, key){
+    var sw = h('div', {class:'tsw' + (XM[key] ? ' on' : '')});
+    return h('div', {class:'srow', onclick:function(){ XM[key] = !XM[key]; sw.classList.toggle('on', XM[key]); xmasSave(); xmasApply(); }},
+      h('span', null, label, h('small', null, sub)), sw);
+  }
+  frag.appendChild(row('Kar yağışı ve birikme', 'Kar yağar, kenarlarda birikir. Fareyi ya da parmağını üstünden geçirirsen erir', 'snow'));
+  frag.appendChild(row('Işıklar ve süsler', 'Yanıp sönen ışık dizisi ve sallanan toplar', 'lights'));
+  frag.appendChild(row('Geri sayım çubuğu', 'Türkiye saatine göre 1 Ocak 00:00\'a kalan süre', 'bar'));
+  frag.appendChild(h('p', {class:'note'}, 'Otomatik: 1 Aralık ile 10 Ocak arasında kendiliğinden açılır. Hafif performans modunda kar sayısı azalır, ışıklar sadeleşir ve kare hızı düşürülür. Arama ekranı açıkken katman durur.'));
+  return frag;
+}
+
 /* ================= görünüm: tema, renk, saydamlık ================= */
 var SKINS = {
+  yilbasi:  {name:'Yılbaşı', acc:'#d6283a', acc2:'#13804d',
+    light:{bg:'#ffe8e4', pc:'255,255,255', blobs:['rgba(214,40,58,.40)','rgba(19,128,77,.34)','rgba(255,205,90,.46)','rgba(255,255,255,.55)']},
+    dark: {bg:'#12070a', pc:'48,16,22',    blobs:['rgba(214,40,58,.42)','rgba(19,128,77,.34)','rgba(255,196,70,.22)','rgba(120,30,50,.30)']}},
   ios27:    {name:'iOS 27 Cam', acc:'#0a84ff', acc2:'#5e5ce6',
     light:{bg:'#dbe6ff', pc:'255,255,255', blobs:['rgba(10,132,255,.46)','rgba(191,90,242,.40)','rgba(255,159,10,.34)','rgba(48,209,88,.30)']},
     dark: {bg:'#04050c', pc:'30,32,50',    blobs:['rgba(10,132,255,.52)','rgba(94,92,230,.46)','rgba(255,55,95,.30)','rgba(100,210,255,.26)']}},
@@ -4185,9 +4672,10 @@ function perfOn(){ return perfMode === 'on' || (perfMode === 'auto' && perfAuto(
 function applyPerf(){
   var on = perfOn();
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
+  if(XM.ready) xmasApply();
 }
 applyPerf();
-var LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72};
+var LOOK = {skin:xmasDefaultSkin(), ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72};
 try{
   var lk = JSON.parse(store.get('look') || 'null');
   if(lk){
@@ -4293,7 +4781,7 @@ function skinPreview(k){
   return 'radial-gradient(60% 70% at 15% 20%,' + b[0] + ',transparent 70%),radial-gradient(60% 70% at 85% 25%,' + b[1] + ',transparent 70%),radial-gradient(60% 70% at 70% 95%,' + b[2] + ',transparent 70%),' + d.bg;
 }
 var wallRedraw = null;
-function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); applyWall(); if(wallRedraw) wallRedraw(); themeIcon(); }
+function setTheme(t){ theme = t; store.set('theme', t); applyTheme(t); applyWall(); if(wallRedraw) wallRedraw(); themeIcon(); xmasThemeChanged(); }
 function openLookSection(box){
   var sec = h('section', null, h('h4', null, 'Görünüm'));
   // açık / koyu
@@ -4330,6 +4818,7 @@ function openLookSection(box){
   });
   function refreshSkins(){ Object.keys(skBtns).forEach(function(k){ skBtns[k].firstChild.style.background = skinPreview(k); }); }
   sec.appendChild(grid);
+  sec.appendChild(xmasSettings());
   // vurgu rengi
   sec.appendChild(h('div', {class:'lab'}, 'Vurgu rengi'));
   var sw = h('div', {class:'swatches'}), swBtns = [];
@@ -4373,7 +4862,7 @@ function openLookSection(box){
   sec.appendChild(pseg);
   sec.appendChild(h('p', {class:'note'}, 'Tam efekt: cam bulanıklığı ve saydamlık (iOS 27 görünümü). Hafif: bulanıklık, animasyon ve gölgeleri kapatır; işlemci, ekran kartı ve pil kullanımı en aza iner. Otomatik: Android ve zayıf cihazlarda hafif, diğerlerinde tam efekt. Düz arayüzler (Klasik, Sade, Kompakt, Yumuşak, Terminal) bulanıklık kullanmaz.'));
   sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
-    LOOK = {skin:'ios27', ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72}; saveLook(); applyLook(); spBuild('gorunum');
+    LOOK = {skin:xmasDefaultSkin(), ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72}; saveLook(); applyLook(); spBuild('gorunum');
   }}, ic('sparkle'), 'Görünümü varsayılana döndür'));
   box.appendChild(sec);
 }
@@ -6935,6 +7424,7 @@ setIcon('recCancel', 'trash'); setIcon('recSend', 'send'); setIcon('lbClose', 'x
 [['pickMedia', 'image'], ['pickFile', 'file'], ['pickGif', 'smile']].forEach(function(x){ var b = $(x[0]); var i = b && b.querySelector('.ic'); if(i){ clear(i); i.appendChild(ic(x[1])); } });
 (function(){ var big = $('empty').querySelector('.big'); if(big){ clear(big); big.appendChild(ic('chat')); } })();
 $('logoBox').appendChild(ic('chat'));
+xmasInit();
 updateSendIcon();
 setMode('login');
 if(token){
