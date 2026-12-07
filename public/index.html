@@ -4197,7 +4197,7 @@ function unsubscribePush(){
    Hepsi tek bir #xmas katmanında; tıklamaları engellemez. Ayarlar > Görünüm > Yılbaşı'ndan yönetilir. */
 var XM = {mode:'auto', snow:true, lights:true, bar:true, ready:false, on:false, busy:false, W:0, H:0, dpr:1,
   root:null, cv:null, cx:null, pv:null, px:null, lightsEl:null, barEl:null, barCells:null,
-  flakes:[], drips:[], fw:[], surf:[], spr:[], sprDark:null, running:false, raf:0, last:0, lastPile:0, lastSurf:0, t:0, wind:0,
+  flakes:[], drips:[], fw:[], rk:[], hs:new Map(), hw:new WeakMap(), surfReq:false, chat:false, lastW:0, surf:[], spr:[], sprDark:null, running:false, raf:0, last:0, lastPile:0, lastSurf:0, t:0, wind:0,
   pcur:null, pprev:null, dirty:true, fwUntil:0, fwNext:0, lastK:null, tickT:0, busyT:0, resizeT:0, reduce:false};
 var XBW = 4;                       // birikme çözünürlüğü (px)
 var TR_MS = 3 * 3600000;           // Türkiye: UTC+3, yaz saati uygulaması yok
@@ -4249,7 +4249,7 @@ function xmasTick(){
     if(XM.barTitle.textContent !== t2) XM.barTitle.textContent = t2;
     el.classList.add('done'); el.classList.remove('soon');
     XM.barFill.style.width = '100%'; XM.barSled.style.left = '100%';
-    if(XM.lastK === 'count' || XM.lastK === null) xmasCelebrate();
+    if(XM.lastK === 'count') xmasCelebrate(40000); else if(XM.lastK === null) xmasCelebrate(14000);
     XM.lastK = 'new'; return;
   }
   el.classList.remove('done');
@@ -4370,8 +4370,8 @@ function xmasSpawn(f, init){
   return f;
 }
 function xmasWant(){
-  var perf = perfOn(), n = Math.round(XM.W * XM.H / (perf ? 17000 : 9500));
-  return Math.max(perf ? 28 : 45, Math.min(perf ? 80 : 170, n));
+  var perf = perfOn(), n = Math.round(XM.W * XM.H / (perf ? 11000 : 6500));
+  return Math.max(perf ? 40 : 70, Math.min(perf ? 110 : 230, n));
 }
 function xmasFit(){
   var W = window.innerWidth, H = window.innerHeight, perf = perfOn();
@@ -4382,31 +4382,43 @@ function xmasFit(){
   var want = xmasWant();
   while(XM.flakes.length < want) XM.flakes.push(xmasSpawn({}, true));
   if(XM.flakes.length > want) XM.flakes.length = want;
-  xmasSurfaces(true);
+  if(XM.lastW !== W){ XM.flakes.forEach(function(f){ f.x = Math.random() * W; }); XM.lastW = W; }
+  xmasSurfaces();
   XM.dirty = true;
 }
-function xmasSurfaces(first){
-  var W = XM.W, H = XM.H, list = [], old = XM.surf;
-  list.push({id:'g', x0:0, x1:W, y:H, cap:Math.max(12, Math.min(30, Math.round(H * .04))), ground:true});
-  ['side', 'main'].forEach(function(id){
-    var e = $(id); if(!e) return;
-    var r = e.getBoundingClientRect();
-    if(r.width < 140 || r.height < 140 || r.top < 6 || r.top > H * .4) return;
-    list.push({id:id, x0:r.left + 24, x1:r.right - 24, y:r.top, cap:9});
-  });
-  list.forEach(function(s){
-    var n = Math.ceil((s.x1 - s.x0) / XBW) + 2, o = null;
-    for(var i = 0; i < old.length; i++) if(old[i].id === s.id) o = old[i];
-    s.h = new Float32Array(n);
-    if(o){
-      for(var j = 0; j < n; j++) s.h[j] = o.h[Math.min(o.h.length - 1, Math.floor(j * o.h.length / n))];
-      if(Math.abs(o.y - s.y) > .5 || Math.abs(o.x0 - s.x0) > .5 || Math.abs(o.x1 - s.x1) > .5) XM.dirty = true;
+function xmasSurfaces(){
+  var W = XM.W, H = XM.H, list = [];
+  function put(key, x0, x1, y, cap, ground){
+    var m = typeof key === 'string' ? XM.hs : XM.hw, s = m.get(key), n = Math.ceil((x1 - x0) / XBW) + 2, q;
+    if(!s){
+      s = {key:key, ground:!!ground, h:new Float32Array(n), x0:x0, x1:x1, y:y, cap:cap};
+      var seed = ground ? 3 : .6;                                   // başlangıçta ince bir kar tabakası
+      for(q = 0; q < n; q++) s.h[q] = seed + Math.random() * (ground ? 2 : .5);
+      m.set(key, s); XM.dirty = true;
     } else {
-      var base = s.ground ? 3 : 1.2;                                // başlangıçta ince bir kar tabakası
-      for(var q = 0; q < n; q++) s.h[q] = base + Math.random() * (s.ground ? 2 : .8);
-      XM.dirty = true;
+      if(s.h.length !== n){
+        var nh = new Float32Array(n);
+        for(q = 0; q < n; q++) nh[q] = s.h[Math.min(s.h.length - 1, Math.floor(q * s.h.length / n))];
+        s.h = nh; XM.dirty = true;
+      }
+      if(Math.abs(s.y - y) > .4 || Math.abs(s.x0 - x0) > .4 || Math.abs(s.x1 - x1) > .4) XM.dirty = true;
+      s.x0 = x0; s.x1 = x1; s.y = y; s.cap = cap;
     }
-  });
+    list.push(s);
+  }
+  put('g', 0, W, H, Math.max(12, Math.min(30, Math.round(H * .04))), true);   // yer
+  var cv = $('chatView'), ms = $('msgs');
+  XM.chat = !!(cv && !cv.classList.contains('hidden') && ms);
+  if(XM.chat){
+    var mr = ms.getBoundingClientRect();
+    Array.prototype.forEach.call(ms.querySelectorAll('.b'), function(e){      // mesaj kutularının üstü
+      var r = e.getBoundingClientRect();
+      if(r.width < 60 || r.height < 18 || r.top < mr.top + 2 || r.top > mr.bottom - 6) return;
+      put(e, r.left + 12, r.right - 12, r.top, 7);
+    });
+    var c = $('composer');                                            // yazı kutusunun üstü
+    if(c){ var cr = c.getBoundingClientRect(); if(cr.width > 160 && cr.top > H * .3 && cr.top < H) put(c, cr.left + 28, cr.right - 28, cr.top, 8); }
+  }
   XM.surf = list;
 }
 function xmasLand(s, i, a){
@@ -4469,14 +4481,21 @@ function xmasDrawPile(){
   XM.dirty = false; XM.lastPile = performance.now();
 }
 function xmasBurst(){
-  var cols = ['#ff4d5e', '#ffd24a', '#5ee08a', '#6ab8ff', '#ff8ae2', '#ffffff'], c = cols[Math.floor(Math.random() * cols.length)];
-  var x = XM.W * (.12 + .76 * Math.random()), y = XM.H * (.1 + .4 * Math.random());
-  for(var k = 0; k < 34; k++){
-    var a = k / 34 * 6.283 + Math.random() * .12, sp = 60 + Math.random() * 120;
-    XM.fw.push({x:x, y:y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:1, c:c});
+  var x = XM.W * (.1 + .8 * Math.random()), ty = XM.H * (.12 + .38 * Math.random());
+  XM.rk.push({x:x, y:XM.H + 4, vx:(Math.random() - .5) * 50, vy:-Math.sqrt(2 * 230 * (XM.H - ty)), c:xmasCol(), c2:xmasCol()});
+}
+function xmasCol(){ var cols = ['#ff4d5e', '#ffd24a', '#5ee08a', '#6ab8ff', '#ff8ae2', '#ffffff', '#ff9a3c']; return cols[Math.floor(Math.random() * cols.length)]; }
+function xmasExplode(r){
+  var n = 64;
+  for(var k = 0; k < n; k++){
+    var a = k / n * 6.283 + Math.random() * .1, sp = 60 + Math.random() * 150 * (k % 2 ? 1 : .6);
+    XM.fw.push({x:r.x, y:r.y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp, life:1, c:k % 3 ? r.c : r.c2});
   }
 }
-function xmasCelebrate(){ XM.fwUntil = performance.now() + 9000; XM.fwNext = 0; xmasRun(); }
+function xmasCelebrate(ms){
+  XM.fwUntil = performance.now() + (ms || 30000); XM.fwNext = 0;
+  if(XM.ready && XM.on && !XM.busy && !document.hidden) xmasRun(true);
+}
 function xmasFrame(ts){
   if(!XM.running) return;
   XM.raf = requestAnimationFrame(xmasFrame);
@@ -4487,10 +4506,10 @@ function xmasFrame(ts){
   // fare / parmak: üzerinden geçilen kar erir
   var melted = false;
   if(XM.pcur){ if(XM.pprev) melted = xmasMeltSeg(XM.pprev, XM.pcur); XM.pprev = XM.pcur; XM.pcur = null; }
-  XM.wind = Math.sin(XM.t * .17) * 16 + Math.sin(XM.t * .53) * 7;
+  XM.wind = Math.sin(XM.t * .17) * 9 + Math.sin(XM.t * .53) * 4;
   var surf = XM.surf, ns = surf.length;
   cx.setTransform(XM.dpr, 0, 0, XM.dpr, 0, 0); cx.clearRect(0, 0, W, H);
-  for(i = 0; i < XM.flakes.length; i++){
+  for(i = 0; XM.snow && i < XM.flakes.length; i++){
     var f = XM.flakes[i], py = f.y;
     f.ph += f.sp * dt;
     f.x += (Math.sin(f.ph) * f.sw + XM.wind * (.5 + f.r * .12)) * dt;
@@ -4521,23 +4540,37 @@ function xmasFrame(ts){
     cx.globalAlpha = 1;
   }
   // havai fişek (yılbaşı gecesi)
-  if(XM.fwUntil > ts){
-    if(ts > XM.fwNext){ xmasBurst(); XM.fwNext = ts + 450 + Math.random() * 500; }
+  if(XM.fwUntil > ts && ts > XM.fwNext){
+    xmasBurst(); if(Math.random() < .4) xmasBurst();
+    XM.fwNext = ts + 260 + Math.random() * 420;
   }
-  if(XM.fw.length){
-    for(i = XM.fw.length - 1; i >= 0; i--){
-      var p = XM.fw[i]; p.vy += 90 * dt; p.vx *= .985; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * .8;
-      if(p.life <= 0){ XM.fw.splice(i, 1); continue; }
-      cx.globalAlpha = p.life; cx.fillStyle = p.c; cx.fillRect(p.x, p.y, 2.4, 2.4);
+  if(XM.rk.length || XM.fw.length){
+    cx.globalCompositeOperation = 'lighter';
+    for(i = XM.rk.length - 1; i >= 0; i--){                          // alttan yükselen roketler
+      var r = XM.rk[i]; r.vy += 230 * dt; r.x += r.vx * dt; r.y += r.vy * dt;
+      cx.globalAlpha = .9; cx.fillStyle = '#ffe9a8'; cx.fillRect(r.x - 1.2, r.y, 2.4, 9);
+      cx.globalAlpha = .35; cx.fillStyle = '#ff9a3c'; cx.fillRect(r.x - 1, r.y + 9, 2, 14);
+      if(Math.random() < .5 && XM.fw.length < 700) XM.fw.push({x:r.x, y:r.y + 10, vx:(Math.random() - .5) * 20, vy:30 + Math.random() * 30, life:.45, c:'#ffcf70'});
+      if(r.vy > -25){ xmasExplode(r); XM.rk.splice(i, 1); }
     }
-    cx.globalAlpha = 1;
+    for(i = XM.fw.length - 1; i >= 0; i--){
+      var p = XM.fw[i]; p.vy += 90 * dt; p.vx *= .985; p.vy *= .995; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * .75;
+      if(p.life <= 0){ XM.fw.splice(i, 1); continue; }
+      cx.globalAlpha = Math.min(1, p.life * 1.3); cx.fillStyle = p.c; cx.fillRect(p.x - 1.7, p.y - 1.7, 3.4, 3.4);
+    }
+    cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
   }
+  if(!xmasSnowOn() && XM.fwUntil < ts && !XM.fw.length && !XM.rk.length){ cx.clearRect(0, 0, W, H); xmasStop(); return; }
   // birikme katmanı sadece değişince çizilir
   if(XM.dirty && (melted || ts - XM.lastPile > 110)) xmasDrawPile();
-  if(ts - XM.lastSurf > 1500){ XM.lastSurf = ts; if(XM.sprDark !== isDark()){ xmasSprites(); XM.dirty = true; } xmasSurfaces(false); }
+  if((XM.surfReq && ts - XM.lastSurf > 50) || ts - XM.lastSurf > (XM.chat ? 350 : 1500)){
+    XM.lastSurf = ts; XM.surfReq = false;
+    if(XM.sprDark !== isDark()){ xmasSprites(); XM.dirty = true; }
+    xmasSurfaces();
+  }
 }
-function xmasRun(){
-  if(XM.running || !xmasSnowOn()) return;
+function xmasRun(force){
+  if(XM.running || !(force || xmasSnowOn())) return;
   XM.running = true; XM.last = 0; XM.raf = requestAnimationFrame(xmasFrame);
 }
 function xmasStop(){ XM.running = false; if(XM.raf) cancelAnimationFrame(XM.raf); XM.raf = 0; }
@@ -4595,7 +4628,8 @@ function xmasInit(){
   window.addEventListener('touchmove', tm, {passive:true});
   window.addEventListener('touchend', function(){ XM.pprev = null; XM.pcur = null; }, {passive:true});
   document.addEventListener('mouseleave', function(){ XM.pprev = null; XM.pcur = null; });
-  window.addEventListener('resize', function(){
+  var msEl = $('msgs'); if(msEl) msEl.addEventListener('scroll', function(){ XM.surfReq = true; }, {passive:true});
+  window.addEventListener('resize', function(){ XM.surfReq = true;
     clearTimeout(XM.resizeT);
     XM.resizeT = setTimeout(function(){ if(XM.on){ xmasFit(); xmasBuildLights(); } }, 160);
   });
