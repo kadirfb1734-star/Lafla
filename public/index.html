@@ -992,17 +992,19 @@
   #xlights .xw{position:absolute;left:0;top:0;overflow:visible}
   .xl{position:absolute;width:9px;height:14px;margin:-1px 0 0 -4.5px;border-radius:50% 50% 55% 55%/38% 38% 62% 62%;background:var(--c);
     box-shadow:inset -1.5px -2px 3px rgba(0,0,0,.28),inset 1px 1px 2px rgba(255,255,255,.65);
-    transform-origin:50% 0;animation:xblink 1.6s linear var(--d,0s) infinite;will-change:opacity}
+    transform-origin:50% 0}
+  /* ışıklar 4 gruba ayrılır, her grup kendi katmanında (GPU) ve az kareyle yanıp söner: tek tek ampul animasyonu yok */
+  .xg{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;will-change:opacity}
   .xl::before{content:"";position:absolute;left:1.5px;top:-4px;width:6px;height:5px;background:#27382f;border-radius:2px 2px 0 0}
   .xl::after{content:"";position:absolute;left:50%;top:58%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
     background:radial-gradient(circle,var(--c) 0,transparent 66%);opacity:.6}
   .xl.c0{--c:#ff3b4e}.xl.c1{--c:#ffc83a}.xl.c2{--c:#35d67a}.xl.c3{--c:#4aa8ff}
-  @keyframes xblink{0%{opacity:1}30%{opacity:1}50%{opacity:.22}100%{opacity:.22}}
+  @keyframes xblinkS{0%,30%{opacity:1;animation-timing-function:steps(3)}50%,100%{opacity:.22}}
   .xo{position:absolute;transform-origin:50% 0;animation:xswing var(--t,3.6s) ease-in-out var(--d,0s) infinite alternate;will-change:transform}
   .xo svg{display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.28))}
   @keyframes xswing{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
   /* sistem "hareketi azalt" açık olsa bile süsler ve kar çalışsın (genel kuralı ezer) */
-  #xmas .xl{animation:xblink 1.6s linear var(--d,0s) infinite !important}
+  #xmas .xg{animation:xblinkS 1.6s var(--d,0s) infinite !important}
   #xmas .xo{animation:xswing var(--t,3.6s) ease-in-out var(--d,0s) infinite alternate !important}
   #xbar.soon .xb-c:last-child b{animation:xpulse 1s ease-in-out infinite !important}
   #xbar .xb-fill,#xbar .xb-sled{transition:width 1s linear,left 1s linear !important}
@@ -1033,22 +1035,48 @@
   #xbar.soon .xb-c:last-child b{animation:xpulse 1s ease-in-out infinite}
   @keyframes xpulse{50%{transform:scale(1.18)}}
   html[data-perf] #xbar::before{display:none}
-  /* ---- Noel Baba duvar kağıdı (sistem "hareketi azalt" açık olsa da çalışır) ---- */
-  #wall .wscene{position:absolute;inset:0;width:100%;height:100%;display:block}
-  #wall .tw{animation:wtw var(--t,3s) ease-in-out var(--d,0s) infinite alternate !important}
-  @keyframes wtw{from{opacity:.2}to{opacity:1}}
-  #wall .tl{animation:xblink 1.6s linear var(--d,0s) infinite !important}
-  #wall .win{animation:wwin 2.6s ease-in-out var(--d,0s) infinite alternate !important}
-  @keyframes wwin{from{opacity:.7}to{opacity:1}}
-  #wall .wfly{animation:wfly 38s linear infinite !important}
+  /* ---- Noel Baba duvar kağıdı (sistem "hareketi azalt" açık olsa da çalışır) ----
+     Sahne tek parça duran SVG + birkaç küçük katmandan oluşur. Hareketli parçalar kendi katmanında ve
+     saniyede 12 kareye oturtulmuş "steps" ile oynar. Böylece duvar kağıdı her karede yeniden çizilmez,
+     camın (backdrop-filter) altındaki bulanıklık da saniyede 60 kez yeniden hesaplanmaz. */
+  /* ---- etiketleme (@kişi, @everyone) ---- */
+  .mention{display:inline;padding:0 4px;border-radius:6px;font-weight:600;background:rgba(80,140,255,.2);color:var(--acc);cursor:default}
+  .mention.user{cursor:pointer}
+  .mention.me,.mention.all{background:rgba(255,190,50,.3);color:inherit;box-shadow:inset 0 0 0 1px rgba(255,190,50,.55)}
+  .b.out .mention{background:rgba(255,255,255,.25);color:inherit}
+  #mentionPop{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);z-index:30;max-height:260px;overflow:auto;border-radius:16px;padding:4px;background:var(--panel);border:1px solid var(--edge,var(--line));box-shadow:0 10px 34px rgba(0,0,0,.35)}
+  #mentionPop button{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;border-radius:12px;text-align:left;background:transparent;color:inherit}
+  #mentionPop button.on,#mentionPop button:hover{background:var(--panel2)}
+  #mentionPop .avatar{width:30px;height:30px;font-size:14px;flex:none}
+  #mentionPop .mi{min-width:0;flex:1;display:flex;flex-direction:column;line-height:1.25}
+  #mentionPop .mi b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mentionPop .mi small{font-size:12px;opacity:.65}
+  #mentionPop .evr{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ffb830,#ff7a30);font-weight:800;color:#fff}
+  .badge.at{background:#ff9f0a;margin-right:4px}
+  #wall .wscene{position:absolute;inset:0;display:block}
+  #wall .wscene svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+  #wall .wl{position:absolute;inset:0;will-change:opacity}
+  #wall .wl-a{animation:wtwS 3s steps(6) infinite alternate !important}
+  #wall .wl-b{animation:wtwS 4s steps(8) var(--d,0s) infinite alternate !important}
+  #wall .wl-t{animation:wtwS 1.5s steps(3) infinite alternate !important}
+  #wall .wl-w{animation:wwinS 3s steps(6) infinite alternate !important}
+  #wall .wl-l0{animation:xblinkS 1.6s infinite !important}
+  #wall .wl-l1{animation:xblinkS 1.6s -.8s infinite !important}
+  @keyframes wtwS{from{opacity:.25}to{opacity:1}}
+  @keyframes wwinS{from{opacity:0}to{opacity:1}}
+  #wall .wl-s{will-change:transform}
+  #wall .wfly{animation:wfly 38s steps(456) infinite !important}
   @keyframes wfly{from{transform:translateX(-820px)}to{transform:translateX(2300px)}}
-  #wall .wbob{animation:wbob 2.4s ease-in-out infinite alternate !important}
+  #wall .wbob{animation:wbob 2.5s steps(30) infinite alternate !important}
   @keyframes wbob{from{transform:translateY(-12px) rotate(-1.2deg)}to{transform:translateY(12px) rotate(1.2deg)}}
-  #wall .lg{transform-box:fill-box;transform-origin:50% 0;animation:wlg .42s ease-in-out infinite alternate !important}
+  #wall .lg{transform-box:fill-box;transform-origin:50% 0;animation:wlg .5s steps(6) infinite alternate !important}
   @keyframes wlg{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
-  #wall .wsp{transform-box:fill-box;transform-origin:50% 50%;animation:wsp 1.5s ease-out var(--d,0s) infinite !important}
-  @keyframes wsp{0%{opacity:0;transform:scale(.4)}25%{opacity:1}100%{opacity:0;transform:scale(1.3) translate(-26px,6px)}}
-  html[data-perf] #wall .tw{animation:none !important}
+  #wall .wsp{transform-box:fill-box;transform-origin:50% 50%;animation:wsp 1.5s var(--d,0s) infinite !important}
+  @keyframes wsp{0%{opacity:0;transform:scale(.4);animation-timing-function:steps(3)}16.6667%{opacity:1;transform:scale(.55) translate(-4px,1px);animation-timing-function:steps(15)}100%{opacity:0;transform:scale(1.3) translate(-26px,6px)}}
+  html[data-perf] #wall .wl-a,html[data-perf] #wall .wl-b,html[data-perf] #wall .wl-t{animation:none !important}
+  html[data-perf] #wall .wsp{display:none}
+  /* arama açıkken duvar kağıdı zaten görünmez: animasyonlar durur (işlemci/GPU görüntüye kalsın) */
+  html:has(#call:not(.hidden)) #wall *,html:has(#gcall:not(.hidden)) #wall *{animation-play-state:paused !important}
 </style>
 </head>
 <body>
@@ -2297,7 +2325,7 @@ function onGMsg(p){
   if(!mine && m.kind !== 'sys'){
     typing.delete(key);
     if(current === key && !document.hidden) markRead(key);
-    else { chat.unread++; alertNew(chat, m); }
+    else { chat.unread++; if(mentionsMe(m)) chat.mention = true; alertNew(chat, m); }
   }
   renderList();
   if(current === key){ renderMessages(); updateHeader(); }
@@ -2454,7 +2482,7 @@ function onReadSync(p){
 
 function markRead(user){
   var c = chats.get(user);
-  if(c) c.unread = 0;
+  if(c){ c.unread = 0; c.mention = false; }
   api(isG(user) ? '/api/gread' : '/api/read', {body:isG(user) ? {g:user.slice(2)} : {with:user}}).catch(function(){});
   updateTitle();
 }
@@ -2532,7 +2560,7 @@ function renderList(){
       pv.appendChild(document.createTextNode(previewText(c.last).replace(/\n/g, ' ')));
     }
     if(!isTyping && !c.last && !isG(c.user)) pv.textContent = '@' + c.user + ' · arkadaş';
-    var row2 = h('div', {class:'row2'}, pv, c.unread ? h('span', {class:'badge'}, String(c.unread > 99 ? '99+' : c.unread)) : null);
+    var row2 = h('div', {class:'row2'}, pv, c.unread && c.mention ? h('span', {class:'badge at', title:'Seni etiketlediler'}, '@') : null, c.unread ? h('span', {class:'badge'}, String(c.unread > 99 ? '99+' : c.unread)) : null);
     var el = h('div', {class:'item' + (current === c.user ? ' sel' : ''), onclick: function(){ openChat(c.user); }},
       avatar(shown(c.user, c.name), c.user, c.online, c.mode),
       h('div', {class:'mid'},
@@ -2710,12 +2738,35 @@ function updateHeader(){
   s.className = isT ? 'green' : c.online ? (c.mode === 'dnd' ? 'dnd' : 'green') : '';
 }
 
+var MENT_ALL = ['everyone', 'herkes'];
+function mentKnown(u){ return MENT_ALL.indexOf(u) >= 0 || u === (me && me.username) || NAMES[u] !== undefined || (typeof chats !== 'undefined' && chats.has(u)); }
+function mentionsMe(m){
+  if(!m || !m.text || !me || m.from === me.username) return false;
+  var re = /(^|[^a-z0-9_@])@([a-z0-9_]{3,20})(?![a-z0-9_])/gi, x;
+  while((x = re.exec(m.text)) !== null){
+    var u = x[2].toLowerCase();
+    if(u === me.username || (MENT_ALL.indexOf(u) >= 0 && isG(m.to))) return true;
+  }
+  return false;
+}
 function linkify(text){
   var frag = document.createDocumentFragment();
-  var re = /(https?:\/\/[^\s<>"]+)/g, last = 0, m;
+  var re = /(https?:\/\/[^\s<>"]+)|@([a-z0-9_]{3,20})(?![a-z0-9_])/gi, last = 0, m;
   while((m = re.exec(text)) !== null){
+    var isMent = !!m[2];
+    if(isMent){
+      var pc = m.index ? text.charAt(m.index - 1) : '', u = m[2].toLowerCase();
+      if(/[a-z0-9_@.]/i.test(pc) || !mentKnown(u)) continue;      // e-posta adresi ya da bilinmeyen ad: düz yazı kalsın
+    }
     if(m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
-    frag.appendChild(h('a', {href:m[0], target:'_blank', rel:'noopener noreferrer', text:m[0]}));
+    if(!isMent){
+      frag.appendChild(h('a', {href:m[0], target:'_blank', rel:'noopener noreferrer', text:m[0]}));
+    } else {
+      var all = MENT_ALL.indexOf(u) >= 0, mine = u === (me && me.username);
+      var sp = h('span', {class:'mention ' + (all ? 'all' : mine ? 'me' : 'user'), text:'@' + (all ? u : nameOf(u))});
+      if(!all && !mine && typeof chats !== 'undefined' && chats.has(u)) sp.onclick = function(e){ e.stopPropagation(); openChat(u); };
+      frag.appendChild(sp);
+    }
     last = m.index + m[0].length;
   }
   if(last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
@@ -3374,8 +3425,51 @@ function updateSendIcon(){
   clear($('sendBtn')); $('sendBtn').appendChild(ic((!hasText && canRec) ? 'mic' : 'send'));
   $('sendBtn').title = (!hasText && canRec) ? 'Ses mesajı kaydet' : 'Gönder';
 }
+/* @ yazınca grup üyelerini ve @everyone'ı öner */
+var MP = {el:null, items:[], sel:0, from:0, to:0};
+function mentionClose(){ if(MP.el){ MP.el.remove(); MP.el = null; } MP.items = []; }
+function mentionPick(i){
+  var it = MP.items[i], t = $('text'); if(!it) return;
+  var ins = '@' + it.u + ' ';
+  t.value = t.value.slice(0, MP.from) + ins + t.value.slice(MP.to);
+  var pos = MP.from + ins.length; t.setSelectionRange(pos, pos);
+  mentionClose(); autoGrow(); updateSendIcon(); t.focus();
+}
+function mentionRender(){
+  if(!MP.el){ MP.el = h('div', {id:'mentionPop'}); $('composer').appendChild(MP.el); }
+  clear(MP.el);
+  MP.items.forEach(function(it, i){
+    var row = h('button', {type:'button', class:i === MP.sel ? 'on' : ''},
+      it.all ? h('span', {class:'evr'}, '@') : avatar(it.name, it.u),
+      h('span', {class:'mi'}, h('b', {text:it.name}), h('small', {text:it.all ? 'Gruptaki herkesi etiketle' : '@' + it.u})));
+    row.addEventListener('mousedown', function(e){ e.preventDefault(); mentionPick(i); });
+    MP.el.appendChild(row);
+  });
+  var on = MP.el.querySelector('.on'); if(on && on.scrollIntoView) on.scrollIntoView({block:'nearest'});
+}
+function mentionUpdate(){
+  var t = $('text');
+  if(!current || !isG(current) || editing){ mentionClose(); return; }
+  var g = GROUPS[current.slice(2)]; if(!g){ mentionClose(); return; }
+  var pos = t.selectionStart, before = t.value.slice(0, pos);
+  var mm = /(^|\s)@([a-z0-9_çğıöşüÇĞİÖŞÜ]*)$/i.exec(before);
+  if(!mm){ mentionClose(); return; }
+  var q = mm[2].toLowerCase(), list = [];
+  if(g.members.length > 2 && MENT_ALL.some(function(w){ return w.indexOf(q) === 0; })) list.push({u:'everyone', name:'everyone', all:true});
+  g.members.forEach(function(mb){
+    if(mb.u === me.username) return;
+    var nm = nameOf(mb.u);
+    if(!q || mb.u.indexOf(q) === 0 || nm.toLowerCase().indexOf(q) >= 0) list.push({u:mb.u, name:nm});
+  });
+  if(!list.length){ mentionClose(); return; }
+  MP.items = list.slice(0, 30); MP.sel = 0; MP.to = pos; MP.from = pos - q.length - 1;
+  mentionRender();
+}
+$('text').addEventListener('keyup', function(e){ if(['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) >= 0) mentionUpdate(); });
+$('text').addEventListener('click', mentionUpdate);
+$('text').addEventListener('blur', function(){ setTimeout(mentionClose, 120); });
 $('text').addEventListener('input', function(){
-  autoGrow(); updateSendIcon();
+  autoGrow(); updateSendIcon(); mentionUpdate();
   var now = Date.now();
   if(current && now - lastTypingSent > 2500 && $('text').value){
     lastTypingSent = now;
@@ -3383,6 +3477,11 @@ $('text').addEventListener('input', function(){
   }
 });
 $('text').addEventListener('keydown', function(e){
+  if(MP.el && MP.items.length){
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); MP.sel = (MP.sel + (e.key === 'ArrowDown' ? 1 : MP.items.length - 1)) % MP.items.length; mentionRender(); return; }
+    if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); mentionPick(MP.sel); return; }
+    if(e.key === 'Escape'){ e.preventDefault(); mentionClose(); return; }
+  }
   if(e.key === 'Escape'){ if(editing) cancelEdit(); else if(replyTo) cancelReply(); return; }
   if(e.key === 'Enter' && !e.shiftKey && !isTouch()){
     e.preventDefault();
@@ -4095,11 +4194,12 @@ function playEnded(){ note(880, 0, 0.25, 0.16); note(587.3, 0.14, 0.5, 0.16); }
 function beep(freq, dur, vol){ note(freq, 0, dur, vol || 0.12); }
 function alertNew(chat, m){
   if(me && me.mode === 'dnd') return;
-  if(chat && chat.muted) return;
+  var ment = isG(chat.user) && mentionsMe(m);
+  if(chat && chat.muted && !ment) return;            // etiketlenince sessize alınmış grup da haber verir
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
     try{
-      var n = new Notification(shown(chat.user, chat.name), {body:isHiddenChat(chat.user) ? 'Yeni mesaj' : ((isG(chat.user) ? nameOf(m.from) + ': ' : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
+      var n = new Notification(shown(chat.user, chat.name), {body:isHiddenChat(chat.user) ? 'Yeni mesaj' : ((isG(chat.user) ? nameOf(m.from) + (ment ? ' seni etiketledi: ' : ': ') : '') + previewText(m)).slice(0, 140), tag:'chat-' + chat.user, icon:'/icon-192.png', silent:true});
       n.onclick = function(){ window.focus(); openChat(chat.user); n.close(); };
     }catch(e){}
   }
@@ -4195,7 +4295,7 @@ function unsubscribePush(){
 /* ================= YILBAŞI TEMASI =================
    Kar yağışı, birikme (fare/parmak gezince erir), ışıklı süsler ve Türkiye saatine göre geri sayım.
    Hepsi tek bir #xmas katmanında; tıklamaları engellemez. Ayarlar > Görünüm > Yılbaşı'ndan yönetilir. */
-var XM = {mode:'auto', snow:true, lights:true, bar:true, ready:false, on:false, busy:false, W:0, H:0, dpr:1,
+var XM = {mode:'auto', fps:'balanced', snow:true, lights:true, bar:true, ready:false, on:false, busy:false, W:0, H:0, dpr:1,
   root:null, cv:null, cx:null, pv:null, px:null, lightsEl:null, barEl:null, barCells:null,
   flakes:[], drips:[], fw:[], rk:[], hs:new Map(), hw:new WeakMap(), surfReq:false, chat:false, lastW:0, surf:[], spr:[], sprDark:null, running:false, raf:0, last:0, lastPile:0, lastSurf:0, t:0, wind:0,
   pcur:null, pprev:null, dirty:true, fwUntil:0, fwNext:0, lastK:null, tickT:0, busyT:0, resizeT:0, reduce:false};
@@ -4206,11 +4306,12 @@ var TR_MS = 3 * 3600000;           // Türkiye: UTC+3, yaz saati uygulaması yok
     var o = JSON.parse(store.get('xmas') || 'null');
     if(o){
       if(o.mode === 'auto' || o.mode === 'on' || o.mode === 'off') XM.mode = o.mode;
+      if(o.fps === 'smooth' || o.fps === 'balanced' || o.fps === 'saver') XM.fps = o.fps;
       ['snow', 'lights', 'bar'].forEach(function(k){ if(typeof o[k] === 'boolean') XM[k] = o[k]; });
     }
   }catch(e){}
 })();
-function xmasSave(){ store.set('xmas', JSON.stringify({mode:XM.mode, snow:XM.snow, lights:XM.lights, bar:XM.bar})); }
+function xmasSave(){ store.set('xmas', JSON.stringify({mode:XM.mode, fps:XM.fps, snow:XM.snow, lights:XM.lights, bar:XM.bar})); }
 function trNow(){ return new Date(Date.now() + TR_MS); }          // getUTC* alanları = Türkiye duvar saati
 function xmasPeriod(){ var n = trNow(), m = n.getUTCMonth(), d = n.getUTCDate(); return m === 11 || (m === 0 && d <= 10); }
 function xmasActive(){ return XM.mode === 'on' || (XM.mode === 'auto' && xmasPeriod()); }
@@ -4333,10 +4434,11 @@ function xmasBuildLights(){
   }
   bulbs = bulbs.filter(function(b){ for(var o = 0; o < orns.length; o++) if(Math.abs(b.x - orns[o].x) < 14) return false; return true; });
   var svg = '<svg class="xw" width="' + W + '" height="' + (baseY + dp * 2 + 4) + '"><path d="' + path + '" fill="none" stroke="#1d6b45" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  var grp = ['', '', '', ''];
   bulbs.forEach(function(b){
-    var r = (b.i * 7919) % 100 / 100;
-    html += '<i class="xl c' + (b.i % 4) + '" style="left:' + b.x.toFixed(1) + 'px;top:' + b.y.toFixed(1) + 'px;--d:' + ((b.i % 8) * 0.2 - 1.6).toFixed(2) + 's"></i>';
+    grp[b.i % 4] += '<i class="xl c' + (b.i % 4) + '" style="left:' + b.x.toFixed(1) + 'px;top:' + b.y.toFixed(1) + 'px"></i>';
   });
+  grp.forEach(function(g, gi){ if(g) html += '<div class="xg" style="--d:' + (gi * 0.4 - 1.6).toFixed(1) + 's">' + g + '</div>'; });
   orns.forEach(function(o, idx){
     var L = 10 + (idx * 9) % 16, r2 = (idx * 4057) % 100 / 100;
     html += '<div class="xo" style="left:' + (o.x - 14).toFixed(1) + 'px;top:' + (o.y - 1).toFixed(1) + 'px;--t:' + (3 + r2 * 2).toFixed(2) + 's;--d:-' + (r2 * 3).toFixed(2) + 's">' + xmasOrn(idx % 6, L) + '</div>';
@@ -4370,12 +4472,12 @@ function xmasSpawn(f, init){
   return f;
 }
 function xmasWant(){
-  var perf = perfOn(), n = Math.round(XM.W * XM.H / (perf ? 11000 : 6500));
-  return Math.max(perf ? 40 : 70, Math.min(perf ? 110 : 230, n));
+  var perf = perfOn(), n = Math.round(XM.W * XM.H / (perf ? 14000 : 9000));
+  return Math.max(perf ? 36 : 56, Math.min(perf ? 70 : 140, n));
 }
 function xmasFit(){
   var W = window.innerWidth, H = window.innerHeight, perf = perfOn();
-  XM.dpr = perf ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+  XM.dpr = 1;   // yumuşak kar taneleri için 1x yeter; tuval piksel sayısı (GPU/bellek) yarıya iner
   XM.W = W; XM.H = H;
   [XM.cv, XM.pv].forEach(function(c){ c.width = Math.round(W * XM.dpr); c.height = Math.round(H * XM.dpr); });
   if(!XM.spr.length || XM.sprDark !== isDark() || XM.sprDpr !== XM.dpr){ xmasSprites(); XM.sprDpr = XM.dpr; }
@@ -4499,9 +4601,13 @@ function xmasCelebrate(ms){
 function xmasFrame(ts){
   if(!XM.running) return;
   XM.raf = requestAnimationFrame(xmasFrame);
-  var minDt = perfOn() ? 32 : 14;
+  // Kar her karede tüm ekranı değiştirir; altındaki cam paneller (backdrop-filter) de her seferinde yeniden bulanıklaşır.
+  // Bu yüzden asıl tasarruf kare hızından gelir: Akıcı ~30, Dengeli ~20, Tasarruf ~12 kare/sn (60 Hz ekranda).
+  // Hafif modda en fazla Dengeli, pencere odakta değilse yarı hız. Hareket zamana bağlı: hız aynı kalır, sadece daha seyrek çizilir.
+  var base = XM.fps === 'smooth' ? 29 : XM.fps === 'saver' ? 80 : 45;
+  var minDt = (perfOn() ? Math.max(base, 45) : base) * (document.hasFocus() ? 1 : 2);
   if(ts - XM.last < minDt) return;
-  var dt = XM.last ? Math.min(.05, (ts - XM.last) / 1000) : .016; XM.last = ts; XM.t += dt;
+  var dt = XM.last ? Math.min(.12, (ts - XM.last) / 1000) : .016; XM.last = ts; XM.t += dt;
   var W = XM.W, H = XM.H, cx = XM.cx, i;
   // fare / parmak: üzerinden geçilen kar erir
   var melted = false;
@@ -4562,8 +4668,8 @@ function xmasFrame(ts){
   }
   if(!xmasSnowOn() && XM.fwUntil < ts && !XM.fw.length && !XM.rk.length){ cx.clearRect(0, 0, W, H); xmasStop(); return; }
   // birikme katmanı sadece değişince çizilir
-  if(XM.dirty && (melted || ts - XM.lastPile > 110)) xmasDrawPile();
-  if((XM.surfReq && ts - XM.lastSurf > 50) || ts - XM.lastSurf > (XM.chat ? 350 : 1500)){
+  if(XM.dirty && (melted || ts - XM.lastPile > 150)) xmasDrawPile();
+  if((XM.surfReq && ts - XM.lastSurf > 120) || ts - XM.lastSurf > (XM.chat ? 900 : 3000)){
     XM.lastSurf = ts; XM.surfReq = false;
     if(XM.sprDark !== isDark()){ xmasSprites(); XM.dirty = true; }
     xmasSurfaces();
@@ -4614,7 +4720,7 @@ function xmasApply(){
   clearInterval(XM.tickT); XM.tickT = 0;
   if(on && XM.bar && XM.barEl) XM.tickT = setInterval(xmasTick, 1000);
   clearInterval(XM.busyT); XM.busyT = 0;
-  if(on) XM.busyT = setInterval(xmasCheckBusy, 700);
+  if(on) XM.busyT = setInterval(xmasCheckBusy, 1000);
   if(xmasSnowOn()){ XM.dirty = true; xmasRun(); } else xmasStop();
 }
 function xmasThemeChanged(){ if(XM.ready && XM.on){ XM.sprDark = null; xmasSprites(); XM.sprDpr = XM.dpr; XM.dirty = true; if(!XM.running && XM.px) xmasDrawPile(); } }
@@ -4653,10 +4759,20 @@ function xmasSettings(){
     return h('div', {class:'srow', onclick:function(){ XM[key] = !XM[key]; sw.classList.toggle('on', XM[key]); xmasSave(); xmasApply(); }},
       h('span', null, label, h('small', null, sub)), sw);
   }
+  frag.appendChild(h('div', {class:'lab'}, 'Kar akıcılığı'));
+  var seg2 = h('div', {class:'seg'});
+  [['smooth', 'Akıcı'], ['balanced', 'Dengeli'], ['saver', 'Tasarruf']].forEach(function(o){
+    var bt2 = h('button', {type:'button', class:o[0] === XM.fps ? 'on' : '', onclick:function(){
+      XM.fps = o[0]; xmasSave();
+      Array.prototype.forEach.call(seg2.children, function(x){ x.classList.remove('on'); }); bt2.classList.add('on');
+    }}, o[1]);
+    seg2.appendChild(bt2);
+  });
+  frag.appendChild(seg2);
   frag.appendChild(row('Kar yağışı ve birikme', 'Kar yağar, kenarlarda birikir. Fareyi ya da parmağını üstünden geçirirsen erir', 'snow'));
   frag.appendChild(row('Işıklar ve süsler', 'Yanıp sönen ışık dizisi ve sallanan toplar', 'lights'));
   frag.appendChild(row('Geri sayım çubuğu', 'Türkiye saatine göre 1 Ocak 00:00\'a kalan süre', 'bar'));
-  frag.appendChild(h('p', {class:'note'}, 'Otomatik: 1 Aralık ile 10 Ocak arasında kendiliğinden açılır. Hafif performans modunda kar sayısı azalır, ışıklar sadeleşir ve kare hızı düşürülür. Arama ekranı açıkken katman durur.'));
+  frag.appendChild(h('p', {class:'note'}, 'Otomatik: 1 Aralık ile 10 Ocak arasında kendiliğinden açılır. Kar akıcılığı ne kadar düşükse işlemci ve ekran kartı o kadar az çalışır; kar ve duvar kağıdı hareket etmeye devam eder. Hafif performans modunda kar sayısı azalır, ışıklar sadeleşir. Arama ekranı açıkken katman durur.'));
   return frag;
 }
 
@@ -4991,10 +5107,11 @@ function wdimEff(){
 }
 /* ---- animasyonlu duvar kağıdı: Noel Baba, ren geyikleri, ışıklı çamlar ---- */
 function noelScene(){
-  var i, s = '';
+  var i, s = '', sA = '', sB = '', tl = ['', ''], tops = '', TICK = 1 / 12;
+  var VB = 'viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"';
+  function tk(sec){ return (Math.round(sec / TICK) * TICK).toFixed(4); }   // süreleri 12 Hz ızgarasına oturt
   function rnd(n){ return (Math.sin(n * 12.9898) * 43758.5453) % 1; }
   function R(n){ var v = rnd(n); return v < 0 ? v + 1 : v; }
-  s += '<svg class="wscene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">';
   s += '<defs><linearGradient id="nSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070d26"/><stop offset=".55" stop-color="#1b2c6a"/><stop offset="1" stop-color="#5a3a7c"/></linearGradient>' +
     '<radialGradient id="nMoon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6" stop-opacity=".95"/><stop offset=".35" stop-color="#fff3c4" stop-opacity=".35"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>' +
     '<linearGradient id="nSnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9d8f0"/></linearGradient>' +
@@ -5002,7 +5119,9 @@ function noelScene(){
   s += '<rect width="1600" height="900" fill="url(#nSky)"/>';
   for(i = 0; i < 80; i++){
     var sx = R(i + 1) * 1600, sy = R(i + 101) * 520, sr = .8 + R(i + 201) * 1.8;
-    s += '<circle class="tw" cx="' + sx.toFixed(0) + '" cy="' + sy.toFixed(0) + '" r="' + sr.toFixed(1) + '" fill="#fff" style="--t:' + (1.6 + R(i + 301) * 2.6).toFixed(1) + 's;--d:-' + (R(i + 401) * 4).toFixed(1) + 's"/>';
+    if(Math.abs(sx - 1240) < 70 && Math.abs(sy - 150) < 70) continue;          // ayın önünde yıldız olmasın
+    var sc = '<circle cx="' + sx.toFixed(0) + '" cy="' + sy.toFixed(0) + '" r="' + sr.toFixed(1) + '" fill="#fff"/>';
+    if(i % 3 === 0) s += sc.replace('fill="#fff"', 'fill="#fff" opacity=".6"'); else if(i % 3 === 1) sA += sc; else sB += sc;
   }
   s += '<circle cx="1240" cy="150" r="150" fill="url(#nMoon)"/><circle cx="1240" cy="150" r="46" fill="#fff6d0"/><circle cx="1224" cy="138" r="9" fill="#efe2b0" opacity=".6"/><circle cx="1256" cy="166" r="6" fill="#efe2b0" opacity=".6"/>';
   // uzak tepeler
@@ -5011,27 +5130,30 @@ function noelScene(){
   // kulübe
   s += '<g transform="translate(760 690)"><rect x="-70" y="-10" width="140" height="82" fill="#5a2f2a"/><path d="M-86 -6 L0 -68 L86 -6Z" fill="#7a2a2f"/><path d="M-86 -6 L0 -68 L86 -6 L70 -6 L0 -52 L-70 -6Z" fill="url(#nSnow)"/>' +
     '<rect x="42" y="-62" width="16" height="30" fill="#4a2a28"/><rect x="40" y="-66" width="20" height="7" fill="url(#nSnow)"/>' +
-    '<rect class="win" x="-48" y="12" width="34" height="30" fill="#ffd27a"/><rect class="win" x="14" y="12" width="34" height="30" fill="#ffd27a" style="--d:-1.4s"/>' +
+    '<rect x="-48" y="12" width="34" height="30" fill="#ffd27a" opacity=".7"/><rect x="14" y="12" width="34" height="30" fill="#ffd27a" opacity=".7"/>' +
     '<path d="M-31 12V42M-48 27H-14M31 12V42M14 27H48" stroke="#5a2f2a" stroke-width="3"/><rect x="-12" y="34" width="24" height="38" fill="#3a1f1c"/>' +
     '<circle cx="0" cy="30" r="44" fill="url(#nGlow)" opacity=".25"/></g>';
   s += '<path d="M0 770 Q220 730 470 765 T930 760 T1400 768 T1600 745 L1600 900 L0 900Z" fill="url(#nSnow)"/>';
   // çamlar
   function tree(x, y, k, seed){
-    var g = '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')"><rect x="-10" y="-8" width="20" height="30" fill="#4a2e22"/>';
-    var tiers = [[0, 150, 190], [-95, 120, 150], [-175, 92, 115], [-240, 62, 85]], n = 0, lights = '';
+    var tr = 'translate(' + x + ' ' + y + ') scale(' + k + ')', lg = ['', ''];
+    var g = '<g transform="' + tr + '"><rect x="-10" y="-8" width="20" height="30" fill="#4a2e22"/>';
+    var tiers = [[0, 150, 190], [-95, 120, 150], [-175, 92, 115], [-240, 62, 85]], n = 0;
     tiers.forEach(function(t, ti){
       var top = t[0] - t[2] + 20, base = t[0] + 20, hw = t[1];
       g += '<path d="M0 ' + top + ' L' + hw + ' ' + base + ' Q0 ' + (base + 18) + ' ' + (-hw) + ' ' + base + 'Z" fill="' + (ti % 2 ? '#14683f' : '#0f5a36') + '"/>';
       g += '<path d="M0 ' + top + ' L' + (hw * .34) + ' ' + (top + (base - top) * .34) + ' Q0 ' + (top + (base - top) * .42) + ' ' + (-hw * .34) + ' ' + (top + (base - top) * .34) + 'Z" fill="#fff" opacity=".92"/>';
       for(var q = 0; q < 4 + ti; q++){
         var f = (q + .6) / (4 + ti), lx = (f * 2 - 1) * hw * .78, ly = base - 4 - Math.abs(f - .5) * 0 - R(seed + ti * 9 + q) * 12 - (1 - Math.abs(f * 2 - 1)) * (base - top) * .45;
-        lights += '<circle class="tl" cx="' + lx.toFixed(0) + '" cy="' + ly.toFixed(0) + '" r="5.5" fill="' + ['#ff3b4e', '#ffc83a', '#4aa8ff', '#fff5c8'][n % 4] + '" style="--d:' + ((n % 8) * 0.2 - 1.6).toFixed(2) + 's"/>';
+        lg[n % 2] += '<circle cx="' + lx.toFixed(0) + '" cy="' + ly.toFixed(0) + '" r="5.5" fill="' + ['#ff3b4e', '#ffc83a', '#4aa8ff', '#fff5c8'][n % 4] + '"/>';
         n++;
       }
     });
     var ty = tiers[3][0] - tiers[3][2] + 20, pts = [];
     for(var p = 0; p < 10; p++){ var a = -Math.PI / 2 + p * Math.PI / 5, r = p % 2 ? 7 : 16; pts.push((Math.cos(a) * r).toFixed(1) + ',' + (ty - 4 + Math.sin(a) * r).toFixed(1)); }
-    g += lights + '<circle cx="0" cy="' + (ty - 4) + '" r="34" fill="url(#nGlow)"/><polygon class="tw" points="' + pts.join(' ') + '" fill="#ffd45c" style="--t:1.4s"/></g>';
+    g += '<circle cx="0" cy="' + (ty - 4) + '" r="34" fill="url(#nGlow)"/></g>';
+    tl[0] += '<g transform="' + tr + '">' + lg[0] + '</g>'; tl[1] += '<g transform="' + tr + '">' + lg[1] + '</g>';
+    tops += '<g transform="' + tr + '"><polygon points="' + pts.join(' ') + '" fill="#ffd45c"/></g>';
     return g;
   }
   s += tree(150, 800, 1.15, 3) + tree(1470, 790, 1.3, 7) + tree(420, 760, .62, 11) + tree(1130, 758, .7, 17) + tree(640, 752, .42, 23) + tree(915, 750, .45, 29);
@@ -5040,7 +5162,7 @@ function noelScene(){
   function deer(x, y, ph){
     var d = '<g transform="translate(' + x + ' ' + y + ')">';
     [[-24, 0], [-12, .25], [20, .5], [32, .75]].forEach(function(l, qi){
-      d += '<path class="lg" d="M' + l[0] + ' 10 L' + l[0] + ' 42" stroke="#3a2418" stroke-width="6" stroke-linecap="round" fill="none" style="animation-delay:-' + ((l[1] + ph) % 1).toFixed(2) + 's"/>';
+      d += '<path class="lg" d="M' + l[0] + ' 10 L' + l[0] + ' 42" stroke="#3a2418" stroke-width="6" stroke-linecap="round" fill="none" style="animation-delay:-' + tk(((l[1] + ph) % 1) * .5) + 's"/>';
     });
     d += '<ellipse cx="-38" cy="-6" rx="9" ry="5" fill="#4a2f22" transform="rotate(-30 -38 -6)"/>';
     d += '<ellipse cx="0" cy="0" rx="42" ry="18" fill="#5a3a2a"/><ellipse cx="2" cy="8" rx="30" ry="9" fill="#e9d3b4" opacity=".55"/>';
@@ -5051,7 +5173,7 @@ function noelScene(){
     return d + '</g>';
   }
   var sl = '<g class="wfly"><g transform="translate(0 210) rotate(-3)"><g class="wbob">';
-  for(i = 0; i < 7; i++) sl += '<circle class="wsp" cx="' + (-190 - i * 38) + '" cy="' + (-10 + Math.sin(i * 1.7) * 18) + '" r="' + (4.5 - i * .35).toFixed(1) + '" fill="' + (i % 2 ? '#fff' : '#ffd45c') + '" style="--d:-' + (i * .22).toFixed(2) + 's"/>';
+  for(i = 0; i < 7; i++) sl += '<circle class="wsp" cx="' + (-190 - i * 38) + '" cy="' + (-10 + Math.sin(i * 1.7) * 18) + '" r="' + (4.5 - i * .35).toFixed(1) + '" fill="' + (i % 2 ? '#fff' : '#ffd45c') + '" style="--d:-' + tk(i * .22) + 's"/>';
   sl += '<path d="M-60 -34 L330 -26 M-60 -34 L450 -40 M-60 -34 L570 -52" stroke="#e8c25a" stroke-width="1.6" fill="none" opacity=".9"/>';
   sl += deer(330, -2, .0) + deer(450, -14, .35) + deer(570, -26, .7);
   // kızak
@@ -5064,10 +5186,13 @@ function noelScene(){
     '<circle cx="-57" cy="-68" r="1.8" fill="#222"/><circle cx="-67" cy="-68" r="1.8" fill="#222"/><circle cx="-62" cy="-62" r="3.2" fill="#e9967a"/>' +
     '<path d="M-77 -72 Q-66 -112 -42 -80 Q-58 -90 -77 -72Z" fill="#d62839"/><rect x="-79" y="-76" width="30" height="8" rx="4" fill="#fff"/><circle cx="-41" cy="-80" r="6" fill="#fff"/>' +
     '<path d="M-48 -38 L-6 -28" stroke="#d62839" stroke-width="9" stroke-linecap="round"/><circle cx="-4" cy="-27" r="5" fill="#fff"/></g>';
-  sl += '<circle cx="34" cy="-26" r="22" fill="url(#nGlow)"/></g></g></g>';
-  s += sl;
-  s += '</svg>';
-  return s;
+  sl += '<circle cx="34" cy="-26" r="22" fill="url(#nGlow2)"/></g></g></g>';
+  function L(cls, inner, st, defs){ return '<div class="wl ' + cls + '"' + (st ? ' style="' + st + '"' : '') + '><svg ' + VB + '>' + (defs || '') + inner + '</svg></div>'; }
+  var win = '<g transform="translate(760 690)"><rect x="-48" y="12" width="34" height="30" fill="#ffd27a"/><rect x="14" y="12" width="34" height="30" fill="#ffd27a"/>' +
+    '<path d="M-31 12V42M-48 27H-14M31 12V42M14 27H48" stroke="#5a2f2a" stroke-width="3"/></g>';
+  var glow2 = '<defs><radialGradient id="nGlow2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>';
+  return '<div class="wscene"><svg ' + VB + '>' + s + '</svg>' +
+    L('wl-a', sA) + L('wl-b', sB, '--d:-1s') + L('wl-t', tops) + L('wl-w', win) + L('wl-l0', tl[0]) + L('wl-l1', tl[1]) + L('wl-s', sl, '', glow2) + '</div>';
 }
 var wallUrl = null;
 function applyWall(){

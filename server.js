@@ -346,13 +346,28 @@ function pubG(m) {
 function toGroup(g, event, data, except) {
   for (const u of g.members) if (u !== except) pushTo(u, event, data);
 }
+function mentionSet(text, g) {
+  const out = new Set();
+  if (typeof text !== 'string' || text.indexOf('@') < 0) return out;
+  const re = /(^|[^a-z0-9_@])@([a-z0-9_]{3,20})(?![a-z0-9_])/gi;
+  let x;
+  while ((x = re.exec(text)) !== null) {
+    const u = x[2].toLowerCase();
+    if (u === 'everyone' || u === 'herkes') g.members.forEach((k) => out.add(k));
+    else if (g.members.includes(u)) out.add(u);
+  }
+  return out;
+}
 function addGmsg(g, m) {
   if (g.dis && m.kind !== 'sys') m.exp = (m.ts || Date.now()) + g.dis * 1000;
   db.gmsgs.push(m);
   save();
   const payload = { msg: pubG(m), name: db.users[m.from] ? db.users[m.from].name : m.from, gname: g.name };
   toGroup(g, 'gmsg', payload);
-  if (m.kind !== 'sys') for (const u of g.members) if (u !== m.from && !hasVisible(u)) pushUser(u, 'msg', 'g:' + g.id);
+  if (m.kind !== 'sys') {
+    const ment = mentionSet(m.text, g);
+    for (const u of g.members) if (u !== m.from && !hasVisible(u)) pushUser(u, 'msg', 'g:' + g.id, ment.has(u));
+  }
 }
 function sysMsg(g, from, text) {
   addGmsg(g, { id: crypto.randomBytes(8).toString('hex'), cid: '', g: g.id, from, text, kind: 'sys', ts: Date.now(), rb: [] });
@@ -591,10 +606,10 @@ function vapidAuth(endpoint) {
 }
 
 const pushLast = new Map();
-function pushUser(user, kind, chat) {
+function pushUser(user, kind, chat, force) {
   const subs = db.push[user];
   if (!subs || !subs.length) return;
-  if (kind === 'msg' && chat && isMuted(user, chat)) return;   // sohbet sessize alınmış
+  if (kind === 'msg' && chat && !force && isMuted(user, chat)) return;   // sohbet sessize alınmış
   if (kind === 'msg' && db.users[user] && db.users[user].pm === 'dnd') return;   // rahatsız etme
   const k = user + '|' + kind;
   const now = Date.now();
