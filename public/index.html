@@ -151,7 +151,18 @@
   .mwrap{position:relative;display:block;line-height:0}
   .mimg{display:block;width:min(320px,70vw);max-width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:#0002}
   .mvid{display:block;width:min(320px,70vw);max-width:100%;max-height:420px;border-radius:8px;background:#000}
-  .maud{display:block;width:min(260px,64vw);height:40px}
+  .vp{display:flex;align-items:center;gap:8px;width:min(264px,66vw);padding:6px 8px 6px 6px;border-radius:999px;background:#17181b;border:1px solid #33353a;color:#b9bbbe}
+  .vp button{flex:none;display:flex;align-items:center;justify-content:center;padding:0;color:inherit}
+  .vp .vplay{width:34px;height:34px;border-radius:50%;background:#5865f2;color:#fff}
+  .vp .vplay svg{width:16px;height:16px;fill:currentColor}
+  .vp .vwave,#recWave{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;height:24px;overflow:hidden;cursor:pointer}
+  .vp .vwave i,#recWave i{flex:none;width:2px;border-radius:2px;background:#72757c}
+  .vp .vwave i.on{background:#fff}
+  .vp .vtime{font-size:12px;font-variant-numeric:tabular-nums}
+  .vp .vrate{width:30px;height:18px;border-radius:5px;background:#2b2d31;font-size:10px;font-weight:700}
+  .vp .vmute.off{opacity:.35}
+  #recWave{justify-content:flex-end;gap:2px;cursor:default}
+  #recWave i{background:var(--acc)}
   .mfile{display:flex;align-items:center;gap:10px;padding:8px 10px;min-width:200px;color:inherit !important;text-decoration:none !important;line-height:1.3}
   .mfile .ic{font-size:28px}
   .mfile small{display:block;color:var(--muted);font-size:12px}
@@ -1083,6 +1094,16 @@
   html[data-perf] #wall .wsp{display:none}
   /* arama açıkken duvar kağıdı zaten görünmez: animasyonlar durur (işlemci/GPU görüntüye kalsın) */
   html:has(#call:not(.hidden)) #wall *,html:has(#gcall:not(.hidden)) #wall *{animation-play-state:paused !important}
+  /* ---- ekran kartı tasarrufu: bulanıklık yok, duvar kağıdı ve süsler hareketsiz ---- */
+  html[data-eco] *,html[data-eco] *::before,html[data-eco] *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  html[data-eco] body::before{animation:none !important;filter:none !important;inset:0 !important}
+  html[data-eco] #call::before{animation:none !important;filter:none !important}
+  html[data-eco] #empty .big,html[data-eco] .logo{animation:none !important}
+  html[data-eco] #wall,html[data-eco] #wall *,html[data-eco] #xmas *{animation:none !important;will-change:auto !important}
+  html[data-eco] #xmas .xo svg{filter:none}
+  html[data-eco] #wall .wsp{display:none}
+  /* pencere odakta değilken (oyun, başka program) tüm animasyonlar durur */
+  html.unfocus *,html.unfocus *::before,html.unfocus *::after,html.unfocus #wall *,html.unfocus #xmas *{animation-play-state:paused !important}
 </style>
 </head>
 <body>
@@ -1178,7 +1199,7 @@
       </form>
       <div id="recBar" class="hidden">
         <button type="button" class="ibtn" id="recCancel" title="Sil">🗑️</button>
-        <div class="grow"><span class="rdot"></span><span id="recTime">0:00</span> Ses kaydediliyor...</div>
+        <div class="grow"><span class="rdot"></span><span id="recTime">0:00</span><div id="recWave" aria-label="Ses kaydediliyor"></div></div>
         <button type="button" id="recSend" class="ibtn" style="background:var(--acc);color:#fff" title="Gönder">➤</button>
       </div>
       <input type="file" id="fileMedia" accept="image/*,video/*" multiple class="hidden">
@@ -1610,7 +1631,7 @@ function enterApp(){
     renderMe();
     renderList();
     showEmpty();
-    updateBell(); syncReqNotifs(); checkRelease();
+    dropOldBuildNotifs(); updateBell(); syncReqNotifs(); checkRelease();
     idbPut('token', token);
     connect();
     loadCfg().then(function(c){
@@ -1886,16 +1907,15 @@ function openGroupCreate(){
 $('grpBtn').onclick = openGroupCreate;
 
 /* ================= bildirim paneli ================= */
+// Her güncellemede bu listeyi yeni eklenenlerle değiştir: liste değişince yenilikler herkese bir kez gösterilir.
 var RELEASE = {
-  id:'2026-12-06',
   items:[
-    'Bildirim paneli: arkadaşlık istekleri, cevapsız aramalar ve güncellemeler artık burada',
-    'Görüntülü aramada karşı taraf mikrofonu ya da kamerayı kapatınca bildirim görürsün',
-    'Sohbet içeriğini gizle: sohbete sağ tıkla (telefonda basılı tut)',
-    'Arkadaş listesi: üst çubuktaki kişi simgesinden arkadaşlarını görüp sohbet başlat',
-    'Sildiğin sohbetin kişisi artık sohbet listesinden de kalkıyor'
+    'Sesli mesajların yeni görünümü: dalga şekli, süre, 1X / 1.5X / 2X hız ve ses düğmesi',
+    'Ses kaydederken canlı dalga görünür',
+    'Ses mesajının sonunun kesilmesi düzeltildi'
   ]
 };
+RELEASE.id = hashStr(RELEASE.items.join('|'));
 function notifKey(){ return 'notifs:' + (me ? me.username : ''); }
 function notifLoad(){ try{ var a = JSON.parse(store.get(notifKey()) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function notifSave(a){ store.set(notifKey(), JSON.stringify(a.slice(0, 50))); }
@@ -1924,6 +1944,13 @@ function addNotif(n, opts){
 function removeNotif(id){
   if(!me) return;
   var list = notifLoad(), keep = list.filter(function(x){ return x.id !== id; });
+  if(keep.length !== list.length){ notifSave(keep); updateBell(); if(notifPanelOpen()) openNotifs(); }
+}
+// kurulmuş ya da eskimiş sürümlerin "Yeni sürüm hazır" kayıtlarını siler; sadece hâlâ bekleyen sürüm kalır
+function dropOldBuildNotifs(){
+  if(!me) return;
+  var list = notifLoad(), pending = upd && upd.newer ? 'build-' + upd.last : '';
+  var keep = list.filter(function(x){ return x.type !== 'build' || x.id === pending; });
   if(keep.length !== list.length){ notifSave(keep); updateBell(); if(notifPanelOpen()) openNotifs(); }
 }
 function checkRelease(){
@@ -1960,7 +1987,7 @@ function openNotifs(){
         body.appendChild(ul);
         var tg = h('div', {class:'nact'}, h('button', {type:'button', class:'go', onclick:function(){ var o = ul.classList.toggle('hidden'); row.classList.toggle('open', !o); tg.firstChild.textContent = o ? 'Yenilikleri gör' : 'Gizle'; }}, 'Yenilikleri gör'));
         body.appendChild(ul); body.appendChild(tg);
-        if(open[n.id]){ ul.classList.remove('hidden'); row.classList.add('open'); tg.firstChild.textContent = 'Gizle'; }
+        if(open[n.id] || !n.read){ ul.classList.remove('hidden'); row.classList.add('open'); tg.firstChild.textContent = 'Gizle'; }
       }
       if(n.type === 'build'){
         body.appendChild(h('div', {class:'nact'}, h('button', {type:'button', class:'go', onclick:function(){ closeSheet(); updateNow(); }}, 'Şimdi güncelle')));
@@ -2787,6 +2814,57 @@ function fileSrc(f){
   return '/api/file/' + f.id + '?token=' + encodeURIComponent(token);
 }
 
+/* ---- sesli mesaj oynatıcısı: oynat, dalga, süre, hız, ses ---- */
+var WAVES = {}, VRATE = 1;
+function clock(s){ s = Math.max(0, Math.round(s || 0)); return Math.floor(s / 60) + ':' + pad(s % 60); }
+function loadWave(src){
+  if(!WAVES[src]) WAVES[src] = fetch(src).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(buf){
+    var ac = getAudio();
+    return new Promise(function(ok, no){ ac.decodeAudioData(buf, ok, no); });
+  }).then(function(a){
+    var d = a.getChannelData(0), n = 28, step = Math.floor(d.length / n) || 1, out = [], max = 0.01;
+    for(var i = 0; i < n; i++){
+      var sum = 0; for(var j = i * step; j < (i + 1) * step && j < d.length; j += 8) sum += Math.abs(d[j]);
+      out.push(sum); if(sum > max) max = sum;
+    }
+    return {bars:out.map(function(v){ return v / max; }), dur:a.duration};
+  });
+  return WAVES[src];
+}
+function voiceNode(src, f){
+  var au = h('audio', {src:src, preload:'metadata'}), dur = f.dur || 0, bars = [];
+  var play = h('button', {type:'button', class:'vplay'}), wave = h('div', {class:'vwave'});
+  var time = h('span', {class:'vtime'}), rate = h('button', {type:'button', class:'vrate', title:'Hız'}, VRATE + 'X');
+  var mute = h('button', {type:'button', class:'vmute', title:'Sesi kapat/aç'}, ic('volume'));
+  for(var i = 0; i < 28; i++){ var bar = h('i', {style:'height:' + (4 + (i * 7 % 5) * 3) + 'px'}); bars.push(bar); wave.appendChild(bar); }
+  function total(){ return isFinite(au.duration) && au.duration > 0 ? au.duration : dur; }
+  function paint(){
+    var t = total(), at = au.currentTime, k = t ? at / t : 0;
+    bars.forEach(function(x, n){ x.classList.toggle('on', n / bars.length < k); });
+    time.textContent = clock(at > 0 ? at : t);
+  }
+  function icon(){
+    play.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + (au.paused ? 'M7 4l13 8-13 8z' : 'M6 4h4v16H6zM14 4h4v16h-4z') + '"/></svg>';
+    play.title = au.paused ? 'Oynat' : 'Duraklat';
+  }
+  play.onclick = function(){
+    if(!au.paused){ au.pause(); return; }
+    Array.prototype.forEach.call(document.querySelectorAll('.vp audio'), function(o){ if(o !== au) o.pause(); });
+    au.playbackRate = VRATE; rate.textContent = VRATE + 'X';
+    au.play().catch(function(){ toast('Ses oynatılamadı.'); });
+  };
+  rate.onclick = function(){ VRATE = VRATE === 1 ? 1.5 : VRATE === 1.5 ? 2 : 1; au.playbackRate = VRATE; rate.textContent = VRATE + 'X'; };
+  mute.onclick = function(){ au.muted = !au.muted; mute.classList.toggle('off', au.muted); };
+  wave.onclick = function(e){ var r = wave.getBoundingClientRect(), t = total(); if(t){ au.currentTime = t * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); paint(); } };
+  ['play', 'pause'].forEach(function(ev){ au.addEventListener(ev, icon); });
+  ['timeupdate', 'loadedmetadata'].forEach(function(ev){ au.addEventListener(ev, paint); });
+  au.addEventListener('ended', function(){ au.currentTime = 0; icon(); paint(); });
+  loadWave(src).then(function(w){
+    dur = w.dur; w.bars.forEach(function(v, n){ bars[n].style.height = Math.round(3 + v * 19) + 'px'; }); paint();
+  }).catch(function(){});
+  icon(); paint();
+  return h('div', {class:'vp'}, au, play, wave, time, rate, mute);
+}
 function mediaNode(m){
   var f = m.file, src = fileSrc(f);
   var node;
@@ -2796,7 +2874,7 @@ function mediaNode(m){
   } else if(m.kind === 'video'){
     node = h('video', {class:'mvid', src:src, controls:'', playsinline:'', preload:'metadata'});
   } else if(m.kind === 'audio'){
-    node = h('audio', {class:'maud', src:src, controls:'', preload:'metadata'});
+    node = voiceNode(src, f);
   } else {
     node = h('a', {class:'mfile', href:src, download:f.name || 'dosya', target:'_blank', rel:'noopener'},
       h('span', {class:'ic'}, '📄'),
@@ -4102,7 +4180,8 @@ function startRec(){
     try{ mr = new MediaRecorder(stream, mime ? {mimeType:mime} : {}); }
     catch(e){ stream.getTracks().forEach(function(t){ t.stop(); }); toast('Bu tarayıcı ses kaydını desteklemiyor.'); return; }
     rec = {mr:mr, stream:stream, chunks:[], start:Date.now(), to:current, timer:null};
-    mr.ondataavailable = function(e){ if(e.data && e.data.size) rec.chunks.push(e.data); };
+    var chunks = rec.chunks;
+    mr.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
     mr.start(250);
     $('composer').classList.add('hidden'); $('recBar').classList.remove('hidden');
     closePanels();
@@ -4112,12 +4191,28 @@ function startRec(){
       if(s >= 300) stopRec(true);
     }, 500);
     $('recTime').textContent = '0:00';
+    liveWave(rec);
   }).catch(function(){ toast('Mikrofon izni verilmedi.'); });
+}
+function liveWave(r){
+  var box = $('recWave'); clear(box);
+  var ac = getAudio(); if(!ac) return;
+  try{
+    var node = ac.createMediaStreamSource(r.stream), an = ac.createAnalyser(), data = new Uint8Array(an.fftSize = 512);
+    node.connect(an);
+    r.wave = setInterval(function(){
+      an.getByteTimeDomainData(data);
+      var peak = 0; for(var i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i] - 128));
+      box.appendChild(h('i', {style:'height:' + Math.min(22, 3 + peak / 3) + 'px'}));
+      if(box.childNodes.length > 80) box.removeChild(box.firstChild);
+    }, 100);
+    r.node = node;
+  }catch(e){}
 }
 function stopRec(send){
   var r = rec; if(!r) return;
   rec = null;
-  clearInterval(r.timer);
+  clearInterval(r.timer); clearInterval(r.wave); if(r.node) r.node.disconnect();
   var dur = Math.round((Date.now() - r.start) / 1000);
   r.mr.onstop = function(){
     r.stream.getTracks().forEach(function(t){ t.stop(); });
@@ -4724,7 +4819,7 @@ function xmasRun(force){
   XM.running = true; XM.last = 0; XM.raf = requestAnimationFrame(xmasFrame);
 }
 function xmasStop(){ XM.running = false; if(XM.raf) cancelAnimationFrame(XM.raf); XM.raf = 0; }
-function xmasSnowOn(){ return XM.ready && XM.on && XM.snow && !XM.reduce && !XM.busy && !document.hidden; }
+function xmasSnowOn(){ return XM.ready && XM.on && XM.snow && !XM.reduce && !ecoOn() && !XM.busy && !document.hidden; }
 function xmasCheckBusy(){
   if(XM.on && XM.lights && XM.root){ var oldSig = XM.avoidSig; xmasAvoid(); if(oldSig !== XM.avoidSig) xmasBuildLights(); }
   var c = $('call'), g = $('gcall');
@@ -4756,7 +4851,7 @@ function xmasApply(){
     if(on){
       xmasFit();
       xmasBuildLights();
-      if(!XM.snow || XM.reduce){ XM.cx.clearRect(0, 0, XM.W, XM.H); XM.px.clearRect(0, 0, XM.W, XM.H); }
+      if(!XM.snow || XM.reduce || ecoOn()){ XM.cx.clearRect(0, 0, XM.W, XM.H); XM.px.clearRect(0, 0, XM.W, XM.H); }
     }
   }
   xmasBar();
@@ -4883,8 +4978,13 @@ function perfAuto(){
   }catch(e){}
   return false;
 }
+var ecoMode = store.get('eco') !== '0';   // varsayılan: açık
+function ecoOn(){ return ecoMode; }
+window.addEventListener('blur', function(){ document.documentElement.classList.add('unfocus'); });
+window.addEventListener('focus', function(){ document.documentElement.classList.remove('unfocus'); });
 function perfOn(){ return perfMode === 'on' || (perfMode === 'auto' && perfAuto()); }
 function applyPerf(){
+  document.documentElement.toggleAttribute('data-eco', ecoOn());
   var on = perfOn();
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
   if(XM.ready) xmasApply();
@@ -4913,7 +5013,7 @@ function applySp(){
   var dark = root.getAttribute('data-theme') === 'dark';
   var v = dark ? sk.dark : sk.light;
   var a = Math.max(dark ? 0.3 : 0.14, 1 - LOOK.sp);        // okunabilirlik tabanı
-  if(perfOn()) a = Math.max(a, 0.9);                        // bulanıklık yoksa dolgun
+  if(perfOn() || ecoOn()) a = Math.max(a, 0.9);                        // bulanıklık yoksa dolgun
   if(ui.solid) a = 0.97;
   st.setProperty('--sp-bg', 'rgba(' + v.pc + ',' + a.toFixed(2) + ')');
   st.setProperty('--sp-card', dark ? 'rgba(255,255,255,' + (0.05 + a * 0.06).toFixed(3) + ')' : 'rgba(255,255,255,' + Math.max(0.22, Math.min(0.7, a * 1.7)).toFixed(2) + ')');
@@ -4930,10 +5030,10 @@ function applyLook(){
   var v = dark ? sk.dark : sk.light;
   var pa = Math.max(0.06, 1 - LOOK.tr);                    // panel görünürlüğü
   if(dark) pa = Math.max(pa, 0.5);                         // koyuda yazı okunaklı kalsın
-  if(perfOn()) pa = Math.max(pa, 0.88);                    // bulanıklık kapalıyken panel daha dolgun olsun
+  if(perfOn() || ecoOn()) pa = Math.max(pa, 0.88);                    // bulanıklık kapalıyken panel daha dolgun olsun
   if(ui.solid) pa = 0.97;                                  // düz arayüzlerde panel dolu: saydamlık hesabı yok
   // iOS 27 berrak cam: düşük dolgu, hafif bulanıklık, yüksek doygunluk (buzlu değil, cam gibi)
-  var clear = LOOK.skin === 'ios27' && !ui.solid && !perfOn();
+  var clear = LOOK.skin === 'ios27' && !ui.solid && !perfOn() && !ecoOn();
   var pcol = v.pc;
   if(clear){
     pcol = dark ? '0,0,0' : '255,255,255';
@@ -5064,6 +5164,17 @@ function openLookSection(box){
   sec.appendChild(h('div', {class:'lab'}, 'Ayarlar sayfası'));
   sec.appendChild(slider('Saydamlık', 10, 92, 1, Math.round(LOOK.sp * 100), function(n){ return '%' + n; }, function(n){ LOOK.sp = n / 100; applySpSoon(); }));
   sec.appendChild(h('p', {class:'note'}, 'Yalnızca bu sayfanın saydamlığı. Sohbet panellerinden bağımsızdır; yazılar zor okunmasın diye en saydam değerde bile bir alt sınır korunur.'));
+  sec.appendChild(h('div', {class:'lab'}, 'Ekran kartı tasarrufu'));
+  var eseg = h('div', {class:'seg'});
+  [[true, 'Açık'], [false, 'Kapalı']].forEach(function(o){
+    var bt = h('button', {type:'button', class:o[0] === ecoMode ? 'on' : '', onclick:function(){
+      ecoMode = o[0]; store.set('eco', ecoMode ? '1' : '0'); applyPerf(); applyLook();
+      Array.prototype.forEach.call(eseg.children, function(x){ x.classList.remove('on'); }); bt.classList.add('on');
+    }}, o[1]);
+    eseg.appendChild(bt);
+  });
+  sec.appendChild(eseg);
+  sec.appendChild(h('p', {class:'note'}, 'Açıkken duvar kağıdı ve süsler hareketsizdir, kar yağmaz, cam bulanıklığı kapalıdır.'));
   // performans
   sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
   var pseg = h('div', {class:'seg'});
@@ -5361,8 +5472,10 @@ function showUpd(){
   if(upd.newer && upd.last !== upd.dismissed && !call && !gc && !incoming && !document.hidden) updBar().classList.remove('hidden');
 }
 function onBuild(id){
-  if(!id || id === BUILD) return;
+  if(!id) return;
+  if(id === BUILD){ upd.newer = false; var bar = $('updBar'); if(bar) bar.classList.add('hidden'); dropOldBuildNotifs(); return; }
   upd.newer = true; upd.last = id; showUpd();
+  dropOldBuildNotifs();
   addNotif({id:'build-' + id, type:'build', title:'Yeni sürüm hazır', text:'Sohbet uygulaması yenilendi. Güncelleyince yeniliklere göz atabilirsin.'}, {os:true});
 }
 function checkUpdate(known){
