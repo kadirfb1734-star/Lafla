@@ -1912,7 +1912,8 @@ var RELEASE = {
   items:[
     'Sesli mesajların yeni görünümü: dalga şekli, süre, 1X / 1.5X / 2X hız ve ses düğmesi',
     'Ses kaydederken canlı dalga görünür',
-    'Ses mesajının sonunun kesilmesi düzeltildi'
+    'Ses mesajının sonunun kesilmesi düzeltildi',
+    'Kendi yazı mesajlarını artık istediğin zaman düzenleyebilirsin'
   ]
 };
 RELEASE.id = hashStr(RELEASE.items.join('|'));
@@ -3123,7 +3124,7 @@ function startReply(m){
 function cancelReply(){ replyTo = null; renderReplyBar(); }
 
 function canEdit(m){
-  return m.from === me.username && m.kind === 'text' && !m.file && String(m.id).indexOf('t-') !== 0 && Date.now() - m.ts <= 15 * 60 * 1000;
+  return m.from === me.username && m.kind === 'text' && !m.file && String(m.id).indexOf('t-') !== 0;
 }
 function startEdit(m){
   if(!current) return;

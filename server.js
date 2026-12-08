@@ -476,7 +476,6 @@ function pageOf(arr, test, mk, url) {
 }
 
 /* ------------------------------------------ yanıtla / düzenle / sabitle */
-const EDIT_WINDOW = 15 * 60 * 1000;   // mesaj ilk 15 dakika içinde düzenlenebilir
 const MAX_PINS = 3;                   // sohbet başına en fazla 3 sabit mesaj
 function mkReply(m) {
   let k = '';
@@ -1290,7 +1289,7 @@ async function handleApi(req, res, url) {
     }
   }
 
-  // ---- mesajı düzenle (sadece kendi metin mesajın, ilk 15 dakika)
+  // ---- mesajı düzenle (sadece kendi metin mesajın, süre sınırı yok)
   if (route === '/api/edit' && method === 'POST') {
     if (limited('edit|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık düzenliyorsun.');
     const b = await readBody(req);
@@ -1301,7 +1300,6 @@ async function handleApi(req, res, url) {
     if (!m) { for (let i = db.gmsgs.length - 1; i >= 0; i--) if (db.gmsgs[i].id === id) { m = db.gmsgs[i]; g = gOf(m.g); break; } }
     if (!m || m.from !== me || (g && !inGroup(g, me))) return fail(res, 404, 'Mesaj bulunamadı.');
     if (m.deleted || m.kind !== 'text') return fail(res, 400, 'Bu mesaj düzenlenemez.');
-    if (Date.now() - m.ts > EDIT_WINDOW) return fail(res, 400, 'Mesajı sadece ilk 15 dakika içinde düzenleyebilirsin.');
     if (!text) return fail(res, 400, 'Mesaj boş olamaz.');
     if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
     if (text === m.text) return json(res, 200, { ok: true, edited: m.edited || 0, text });
