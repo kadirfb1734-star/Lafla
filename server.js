@@ -1382,6 +1382,27 @@ async function handleApi(req, res, url) {
 
 
   // ---- profil: ad + fotoğraf
+  // Destek: adres ve anahtar yalnızca sunucu ortam değişkenlerinde durur, istemciye hiç gitmez
+  if (route === '/api/support' && method === 'POST') {
+    if (limited('sup|' + me, 3, 3600 * 1000) || limited('sup-all', 80, 24 * 3600 * 1000)) return fail(res, 429, 'Çok fazla destek mesajı. Daha sonra tekrar dene.');
+    const b = await readBody(req);
+    const text = String(b.text || '').trim().slice(0, 2000);
+    if (text.length < 5) return fail(res, 400, 'Mesaj çok kısa.');
+    const { RESEND_API_KEY: key, SUPPORT_EMAIL: to } = process.env;
+    if (!key || !to) return fail(res, 503, 'Destek şu an kurulu değil.');
+    try {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: 'Lafla Destek <onboarding@resend.dev>', to: [to], subject: 'Lafla destek: @' + me,
+          text: text + '\n\nGönderen: @' + me + '\nİletişim: ' + (cleanText(b.contact, 100) || '-') }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!r.ok) { console.error('Destek maili gönderilemedi:', r.status, await r.text()); throw new Error('mail'); }
+    } catch (e) { return fail(res, 502, 'Mesaj gönderilemedi, biraz sonra tekrar dene.'); }
+    return json(res, 200, { ok: true });
+  }
+
   if (route === '/api/status' && method === 'POST') {
     if (limited('st|' + me, 30, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
     const b = await readBody(req);

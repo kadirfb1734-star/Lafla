@@ -1688,7 +1688,8 @@ var SP_TABS = [
   ['gorunum', 'sparkle', 'Görünüm'],
   ['arkaplan','image',   'Arka plan'],
   ['ses',     'volume',  'Sesler'],
-  ['diger',   'gear',    'Diğer']
+  ['diger',   'gear',    'Diğer'],
+  ['destek',  'chat',    'Destek']
 ];
 var spTab = 'profil', spOpen = false;
 function spLeave(){ if(typeof wallRedraw !== 'undefined') wallRedraw = null; }
@@ -1698,6 +1699,7 @@ function spBuild(tab){
   var keep = main.scrollTop, same = (main.dataset.tab === tab);
   clear(main); main.dataset.tab = tab;
   var inner = h('div', {class:'sp-in'}); main.appendChild(inner);
+  if(tab === 'destek') supportSection(inner);
   if(tab === 'profil'){ openProfileSection(inner); statusSection(inner); }
   else if(tab === 'hesap') spAccounts(inner);
   else if(tab === 'gorunum') openLookSection(inner);
@@ -1927,6 +1929,7 @@ var RELEASE = {
     'Ekran paylaşırken karşı tarafın kendi sesini duyması engellendi',
     'Uygulamanın yeni adı Lafla, yeni ikonuyla',
     'Dosya gönderme sınırı 500 MB',
+    'Ayarlara Destek bölümü eklendi',
     'Güvenlik: giriş denemesi sınırı güçlendirildi, yeni şifreler en az 8 karakter'
   ]
 };
@@ -2230,6 +2233,17 @@ function statusSection(box){
   chips.appendChild(h('button', {type:'button', onclick:function(){ inp.value = ''; save(); }}, 'Temizle'));
   sec.appendChild(chips);
   box.appendChild(sec);
+}
+function supportSection(box){
+  var msg = h('textarea', {rows:'6', maxlength:'2000', placeholder:'Sorununu ya da önerini yaz', style:'width:100%;resize:vertical;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--in);color:inherit;font:inherit'});
+  var contact = h('input', {type:'text', maxlength:'100', placeholder:'Sana nasıl ulaşalım? (e-posta, isteğe bağlı)'});
+  var btn = h('button', {type:'button', onclick:function(){
+    if(msg.value.trim().length < 5){ toast('Biraz daha ayrıntı yaz.'); return; }
+    btn.disabled = true;
+    api('/api/support', {body:{text:msg.value, contact:contact.value}}).then(function(){ msg.value = ''; toast('Mesajın destek ekibine iletildi.'); })
+      .catch(function(e){ toast(e.message); }).then(function(){ btn.disabled = false; });
+  }}, 'Gönder');
+  box.appendChild(h('section', null, h('h4', null, 'Destek'), msg, h('div', {class:'nrow'}, contact, btn)));
 }
 function openProfileSection(box){
   var sec = photoSection(me.username, me.name, true, openSettings, function(v){
