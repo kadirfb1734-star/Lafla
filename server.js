@@ -21,7 +21,7 @@ const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const UP_DIR = path.join(DATA_DIR, 'uploads');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_TTL = 60 * 24 * 3600 * 1000; // 60 gün
-const MAX_UPLOAD_MB = Math.max(1, parseInt(process.env.MAX_UPLOAD_MB, 10) || 102400); // dosya sınırı (MB), MAX_UPLOAD_MB ile değişir
+const MAX_UPLOAD_MB = Math.max(1, parseInt(process.env.MAX_UPLOAD_MB, 10) || 500); // dosya sınırı (MB), MAX_UPLOAD_MB ile değişir
 const MAX_UPLOAD = MAX_UPLOAD_MB * 1024 * 1024;
 const MAX_LABEL = MAX_UPLOAD_MB >= 1024 ? Math.round(MAX_UPLOAD_MB / 1024 * 10) / 10 + ' GB' : MAX_UPLOAD_MB + ' MB';
 const GIPHY_KEY = process.env.GIPHY_API_KEY || '';
@@ -125,9 +125,12 @@ setInterval(() => {
 }, 60000).unref();
 
 function clientIp(req) {
+  // X-Forwarded-For'a yalnızca istek bir ara sunucudan (özel ağ) geliyorsa güven; ilk değeri istemci uydurabilir, sonuncuyu al
+  const direct = req.socket.remoteAddress || '';
+  const viaProxy = /^(::1|(::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)|f[cd])/i.test(direct);
   const xf = req.headers['x-forwarded-for'];
-  if (xf) return String(xf).split(',')[0].trim();
-  return req.socket.remoteAddress || '';
+  if (viaProxy && xf) return String(xf).split(',').pop().trim();
+  return direct;
 }
 
 /* ---------------------------------------------------- yardımcılar */
@@ -920,8 +923,10 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const username = String(b.username || '').trim().toLowerCase();
     const password = String(b.password || '');
+    if (process.env.INVITE_CODE && String(b.invite || '').trim() !== process.env.INVITE_CODE) return fail(res, 403, 'Davet kodu yanlış ya da eksik.');
+    if (limited('reg-all', 40, 3600 * 1000)) return fail(res, 429, 'Çok fazla kayıt. Biraz sonra tekrar dene.');
     if (!USER_RE.test(username)) return fail(res, 400, 'Kullanıcı adı 3-20 karakter olmalı; sadece küçük harf (a-z), rakam ve _ kullan.');
-    if (password.length < 6 || password.length > 100) return fail(res, 400, 'Şifre en az 6 karakter olmalı.');
+    if (password.length < 8 || password.length > 100) return fail(res, 400, 'Şifre en az 8 karakter olmalı.');
     if (db.users[username]) return fail(res, 409, 'Bu kullanıcı adı alınmış, başka bir tane dene.');
     const salt = crypto.randomBytes(16).toString('hex');
     db.users[username] = {
@@ -941,6 +946,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const username = String(b.username || '').trim().toLowerCase();
     if (limited('login|' + clientIp(req) + '|' + username, 15, 600 * 1000)) return fail(res, 429, 'Çok fazla deneme. 10 dakika sonra tekrar dene.');
+    if (limited('login-user|' + username, 40, 600 * 1000)) return fail(res, 429, 'Çok fazla deneme. 10 dakika sonra tekrar dene.');
     const user = db.users[username];
     if (!user || !verifyPassword(String(b.password || ''), user)) return fail(res, 401, 'Kullanıcı adı veya şifre hatalı.');
     return json(res, 200, { token: newSession(username) });

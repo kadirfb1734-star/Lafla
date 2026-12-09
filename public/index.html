@@ -1130,9 +1130,12 @@
     </label>
     <label class="field"><span>Şifre</span>
       <div class="pw">
-        <input id="aPass" type="password" maxlength="100" placeholder="En az 6 karakter" autocomplete="current-password">
+        <input id="aPass" type="password" maxlength="100" placeholder="Kayıtta en az 8 karakter" autocomplete="current-password">
         <button type="button" id="pwToggle">Göster</button>
       </div>
+    </label>
+    <label class="field hidden" id="invField"><span>Davet kodu (istenirse)</span>
+      <input id="aInvite" type="text" maxlength="60" autocomplete="off">
     </label>
     <label class="remember"><input type="checkbox" id="remember" checked><span>Bu cihazda hatırla (tekrar giriş sorma)</span></label>
     <button class="primary" id="authBtn" type="submit">Giriş yap</button>
@@ -1543,6 +1546,7 @@ function setMode(m){
   $('tabLogin').classList.toggle('on', m === 'login');
   $('tabReg').classList.toggle('on', m === 'register');
   $('nameField').classList.toggle('hidden', m === 'login');
+  $('invField').classList.toggle('hidden', m === 'login');
   $('authBtn').textContent = m === 'login' ? 'Giriş yap' : 'Hesap oluştur';
   $('aPass').setAttribute('autocomplete', m === 'login' ? 'current-password' : 'new-password');
   $('authErr').textContent = '';
@@ -1560,7 +1564,7 @@ $('authForm').onsubmit = function(e){
   var pass = $('aPass').value;
   if(!user || !pass){ $('authErr').textContent = 'Kullanıcı adı ve şifre gerekli.'; return; }
   var body = {username: user, password: pass};
-  if(mode === 'register') body.name = $('aName').value.trim();
+  if(mode === 'register'){ body.name = $('aName').value.trim(); body.invite = $('aInvite').value.trim(); }
   $('authBtn').disabled = true; $('authErr').textContent = '';
   api(mode === 'login' ? '/api/login' : '/api/register', {body: body, noRedirect: true}).then(function(r){
     token = r.token; store.set('token', token);
@@ -1921,7 +1925,9 @@ var RELEASE = {
     'Tasarruf açıkken GIF\'ler durağan görünür, dokununca 6 saniye oynar',
     'Çevrimiçiyken kendi profilinde de yeşil nokta görünür',
     'Ekran paylaşırken karşı tarafın kendi sesini duyması engellendi',
-    'Uygulamanın yeni adı Lafla, yeni ikonuyla'
+    'Uygulamanın yeni adı Lafla, yeni ikonuyla',
+    'Dosya gönderme sınırı 500 MB',
+    'Güvenlik: giriş denemesi sınırı güçlendirildi, yeni şifreler en az 8 karakter'
   ]
 };
 RELEASE.id = hashStr(RELEASE.items.join('|'));
@@ -2318,7 +2324,7 @@ function refreshAll(){
 /* ================= sohbet verisi ================= */
 window.__app = {av:function(){ return AV; }, groups:function(){ return GROUPS; }, names:function(){ return NAMES; }, msgs:function(){ return msgs; }, cur:function(){ return current; }};
 function renderMe(){
-  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, LIVE || me.mode === 'dnd', me.mode));
+  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, (LIVE && me.mode !== 'off') || me.mode === 'dnd', me.mode));
   $('meName').textContent = me.name;
   $('meUser').textContent = '@' + me.username + (me.text ? ' · ' + me.text : '');
 }
@@ -2905,6 +2911,7 @@ function freezeGif(img, src){
 function mediaNode(m){
   var f = m.file, src = fileSrc(f);
   var node;
+  if(f.expired) return h('div', {class:'mwrap'}, h('div', {class:'mfile'}, h('span', {class:'ic'}, '⌛'), h('span', null, 'Dosyanın süresi doldu', h('small', null, 'Sunucudan silindi'))));
   if(m.kind === 'image'){
     var st = (f.w && f.h) ? 'aspect-ratio:' + f.w + '/' + f.h : null;
     node = h('img', {class:'mimg', src:src, alt:'', loading:'lazy', decoding:'async', style:st, onclick:function(){ if(gif && node.dataset.still) gif.play(6000); else openLightbox(src, f.name); }});
