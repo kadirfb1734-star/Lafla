@@ -386,7 +386,7 @@ function sysMsg(g, from, text) {
   addGmsg(g, { id: crypto.randomBytes(8).toString('hex'), cid: '', g: g.id, from, text, kind: 'sys', ts: Date.now(), rb: [] });
 }
 /* ------------------------------------------------------------- sunucular
- * Discord gibi: bir sunucu = kategoriler + kanallar. Her kanal, sunucuya bağlı
+ * Bir sunucu = kategoriler + kanallar. Her kanal, sunucuya bağlı
  * bir grup kaydıdır (g.server, g.cat, g.ctype 'text'|'voice', g.ro, g.icon, g.ord).
  * Böylece mesaj, dosya, GIF, sabitleme, arama, @etiket, bildirim, okundu vb. hepsi
  * kanalda hazır çalışır. Sesli kanal = grup araması. */
@@ -402,7 +402,7 @@ function cleanIcon(v) {
   return t;
 }
 function pubChan(g) { return { g: g.id, name: g.name, icon: g.icon || '', type: g.ctype === 'voice' ? 'voice' : 'text', ro: g.ro ? 1 : 0, cat: g.cat || '', ord: g.ord || 0 }; }
-/* ---- roller ve yetkiler (Discord gibi)
+/* ---- roller ve yetkiler 
  * s.owner = Kurucu: her şeye yetkisi var, sunucuyu silebilir, sahipliği devredebilir.
  * s.roles = roller, EN YÜKSEKTEN EN DÜŞÜĞE sıralı: { id, name, color, perms[], hoist }.
  * s.mr    = { kullanıcı: [rolId, ...] }, s.ev = @everyone (herkesin) yetkileri.
@@ -1244,7 +1244,7 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
-  // arkadaşlık: istek gönder / iptal et / arkadaşlıktan çıkar (Discord gibi karşılıklı onaylı)
+  // arkadaşlık: istek gönder / iptal et / arkadaşlıktan çıkar (karşılıklı onaylı)
   if (route === '/api/friend' && method === 'POST') {
     if (limited('fr|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
     const b = await readBody(req);

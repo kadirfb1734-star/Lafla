@@ -134,7 +134,7 @@ ve 12 kare/sn'ye oturtulmuş `steps()` ile oynar. Arama açıkken duvar kağıd�
 - **Grup araması:** Grup üst çubuğundaki arama simgesi (ya da grup bilgisi → "Grupta mesaj ara"): mesajlarda arar, sonuca dokununca mesaja gider ve vurgular. Sol listedeki arama kutusu artık grup adının yanında üye adlarını da arar.
 - **Grubu silme:** Sadece grubu kuran kişi (yönetici) grup bilgisinden "Grubu sil" ile herkes için siler; mesajlar ve dosyalar da silinir. Yönetici gruptan ayrılırsa yöneticilik sıradaki üyeye geçer.
 
-## Yeni: Grup araması (Discord gibi)
+## Yeni: Grup araması
 - Grup sohbetinin üstündeki 📞 (sesli) ve 🎥 (görüntülü) düğmeleriyle grup araması başlar. Diğer üyelere gelen arama kutusu çıkar (Katıl / Reddet), uygulama kapalıysa bildirim gider. Arama sürerken sohbetin üstünde "Katıl" şeridi, listede yeşil telefon simgesi görünür. Herkes istediği an katılıp ayrılabilir; son kişi çıkınca arama biter ve sohbete süre yazılır.
 - Aramada: 🎤 sustur, 🎧 sağırlaş (hiçbir şey duyma), 📷 kamera aç/kapat (telefonda ön/arka çevirme), 🖥️ ekran paylaşma (ekran sesi dahil, kaliteyi ⚙️'dan seç), ⚙️ gürültü engelleme (yapay zekâ modu dahil), ⬇️ küçült (arama köşede küçük pencereye döner, sohbete bakabilirsin).
 - Konuşan kişinin kutusu yeşil çerçeveyle parlar. Ekran paylaşılınca büyük kutuda açılır; istediğin kutuya dokunup sabitleyebilir, ⛶ ile tam ekran yapabilirsin. Kutudaki ayar düğmesinden her kişinin sesini (ve ekran sesini) sadece kendin için kısıp açabilirsin.
@@ -193,7 +193,7 @@ Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını se
 - **Performans modu** (Ayarlar > Görünüm): Otomatik / Açık / Kapalı. Android ve zayıf cihazlarda otomatik açılır; bulanıklık, hareketli arka plan ve gölgeleri kapatır.
 - **Yeni sürüm bildirimi**: `index.html` değişince üstte "Şimdi güncelle / Daha sonra" çıkar. "Daha sonra" o sürüm için tekrar sormaz; görüşme sırasında çıkmaz. "Şimdi güncelle" onaydan sonra "Güncelleme uygulanıyor" ekranıyla uygulamayı yeniden başlatır.
 
-## Yeni: Sunucular (Discord gibi kategoriler ve kanallar)
+## Yeni: Sunucular (kategoriler ve kanallar)
 - **Sunucu kur:** Sol üstteki şeritte (sohbet simgesinin yanında) **+** → "Yeni sunucu kur". Ad, simge (emoji), hazır düzen (Standart: ÖNEMLİ / GENEL / SESLİ kategorileri ve kanalları, ya da Sade) ve istersen başlangıç üyeleri seçilir. Üye eklemeden de kurulur, sonra bağlantıyla davet edersin.
 - **Şerit:** Ana liste (sohbet simgesi) ve kurduğun/katıldığın sunucular. Sunucuya dokununca sol panel o sunucunun kanal listesine döner. Okunmamış mesaj sayısı ve @etiket rozeti şeritte görünür.
 - **Kanallar:** `#` metin kanalı (mesaj, fotoğraf, dosya, GIF, ses mesajı, yanıtla, sabitle, ara, @etiket hepsi grup sohbetindeki gibi) ve 🔊 sesli kanal. Adın başında emoji verirsen listede `「📜」kurallar` gibi görünür. Kategoriye dokununca açılıp kapanır (okunmamış kanallar kapalıyken de görünür). Kanala basılı tutunca / sağ tıklayınca sessize al.
@@ -204,7 +204,7 @@ Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını se
 - **Sınırlar:** Sunucuda en fazla 50 üye, 40 kanal, 15 kategori, 25 rol; kişi başı en fazla 10 sunucu kurma. Sunucudaki herkes tüm kanalları görür (kanala özel yetki yok).
 - **Teknik not:** Her kanal arka planda sunucuya bağlı bir grup kaydıdır (`groups[id].server / cat / ctype / ro / icon`), sunucular `data.json` içinde `servers` altında durur ve Gist yedeğine otomatik girer. Eski `data.json` aynen çalışır. Yeni uç noktalar: `/api/server/create|update|delete|invite|join|cat|chan`, yeni canlı olay: `server`.
 
-## Yeni: Sunucuda roller ve yetkiler (Discord gibi)
+## Yeni: Sunucuda roller ve yetkiler
 - **Kurucu:** Sunucuyu kuran kişi **Kurucu** olur. Tüm yetkilere sahiptir, hiyerarşinin en üstündedir, kimse onu sunucudan çıkaramaz ya da ona rol veremez. **Sunucuyu silmek** ve **kuruculuğu başka birine devretmek** sadece Kurucunun elindedir (Sunucu ayarları → üyenin yanındaki simge → "Kuruculuğu bu kişiye devret").
 - **Hazır roller:** Yeni sunucuda **Yönetici** (kırmızı, tüm yetkiler) ve **Moderatör** (yeşil: üye çıkar, mesaj yönet, kilitli kanallara yaz, üye ekle) hazır gelir. "Sade" düzende sadece Yönetici vardır. İstediğin kadar özel rol (en fazla 25) oluşturabilirsin.
 - **Rol oluşturma:** Sunucu ayarları → **Roller ve yetkiler** → **Rol oluştur**. Ad, renk (hazır renkler ya da kendi renk seçicin), "Üye listesinde ayrı göster" ve yetkiler seçilir. Sıra okla değiştirilir; liste yukarıdan aşağıya yetki sırasıdır.

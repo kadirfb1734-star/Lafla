@@ -160,7 +160,9 @@
   .tchip.on{background:var(--acc);color:#fff}
   .emjrow{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
   .emjrow button{width:36px;height:36px;border-radius:10px;background:var(--panel2);font-size:19px}
-  .sel-in{width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px}
+  .sel-in option,.devsel option,select option{background-color:#fff;color:#111}
+  [data-theme="dark"] select option{background-color:#1f2430;color:#f1f1f1}
+  .sel-in{color-scheme:light dark;width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px}
   .strow{display:flex;align-items:center;gap:6px;padding:7px 4px;border-radius:12px}
   .strow .grow{flex:1;min-width:0}
   .strow .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2578,11 +2580,11 @@ function openChanEditor(sid, gid, presetCat){
 // Her güncellemede bu listeyi yeni eklenenlerle değiştir: liste değişince yenilikler herkese bir kez gösterilir.
 var RELEASE = {
   items:[
-    'Yeni: Sunucularda rol sistemi! Kurucu, Yönetici, Moderatör ve istediğin kadar özel rol; renkli rozet, yetki ve sıra (hiyerarşi) ile Discord gibi',
+    'Yeni: Sunucularda rol sistemi! Kurucu, Yönetici, Moderatör ve istediğin kadar özel rol; renkli rozet, yetki ve sıra (hiyerarşi) ile',
     'Sunucu ayarları > Roller ve yetkiler: rol oluştur, renk seç, yetkileri aç/kapat, sırayı değiştir; üyenin yanındaki simgeden rol ver',
     'Yetkiler: Yönetici, sunucuyu yönet, rolleri yönet, kanalları yönet, üyeleri çıkar, üye ekle, mesajları yönet, kilitli kanallara yaz',
     'Sunucuyu kuran Kurucu olur; sunucuyu silmek ve kuruculuğu başkasına devretmek sadece onda. Yeni sunucuya Yönetici ve Moderatör rolleri hazır gelir',
-    'Yeni: Sunucular! Soldaki şeritteki + ile Discord gibi sunucu kur: kategoriler, # metin kanalları ve sesli kanallar',
+    'Yeni: Sunucular! Soldaki şeritteki + ile sunucu kur: kategoriler, # metin kanalları ve sesli kanallar',
     'Sunucuda kanalları, kategorileri ve sırayı yönetici düzenler; duyuru / kurallar gibi sadece yöneticinin yazdığı kanallar yapılabilir',
     'Sunucuya davet bağlantısıyla katıl; sesli kanala dokununca kimseyi aramadan doğrudan katılırsın',
     'Sesli mesajların yeni görünümü: dalga şekli, süre, 1X / 1.5X / 2X hız ve ses düğmesi',
