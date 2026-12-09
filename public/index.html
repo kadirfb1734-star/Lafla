@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#00a884">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Sohbet</title>
+<title>Lafla</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <style>
@@ -1099,11 +1099,14 @@
   html[data-eco] body::before{animation:none !important;filter:none !important;inset:0 !important}
   html[data-eco] #call::before{animation:none !important;filter:none !important}
   html[data-eco] #empty .big,html[data-eco] .logo{animation:none !important}
-  html[data-eco] #wall,html[data-eco] #wall *,html[data-eco] #xmas *{animation:none !important;will-change:auto !important}
+  html[data-eco] #wall .wl-a,html[data-eco] #wall .wl-b,html[data-eco] #wall .wl-t,html[data-eco] #wall .wl-w,html[data-eco] #wall .wfly,html[data-eco] #wall .wbob,html[data-eco] #wall .lg,html[data-eco] #xmas .xo{animation:none !important;will-change:auto !important}
   html[data-eco] #xmas .xo svg{filter:none}
   html[data-eco] #wall .wsp{display:none}
   /* pencere odakta değilken (oyun, başka program) tüm animasyonlar durur */
   html.unfocus *,html.unfocus *::before,html.unfocus *::after,html.unfocus #wall *,html.unfocus #xmas *{animation-play-state:paused !important}
+  /* Lafla logosu: giriş ekranı ve boş sohbet ekranı */
+  .logo,#empty .big,html[data-xmas] .logo,html[data-xmas] #empty .big{background:url(/icon.svg) center/cover no-repeat !important;font-size:0 !important}
+  .logo > *,#empty .big > *,.logo::before,#empty .big::before{display:none !important}
 </style>
 </head>
 <body>
@@ -1112,7 +1115,7 @@
 <div id="auth" class="hidden">
   <form class="auth-card" id="authForm" autocomplete="on">
     <div class="logo" id="logoBox"></div>
-    <h1>Sohbet</h1>
+    <h1>Lafla</h1>
     <p class="sub">Arkadaşlarınla yaz, sesli ya da görüntülü konuş.</p>
     <div id="savedAccts" class="hidden"></div>
     <div class="tabs">
@@ -1158,7 +1161,7 @@
   <section id="main">
     <div id="empty">
       <div class="big">💬</div>
-      <h2>Sohbet</h2>
+      <h2>Lafla</h2>
       <p>Soldan bir sohbet seç ya da kullanıcı adıyla yeni kişi bul.</p>
     </div>
 
@@ -1612,7 +1615,7 @@ function doLogout(silent){
   token = null; store.del('token'); idbDel('token');
   if(es){ es.close(); es = null; }
   chats.clear(); msgs.clear(); current = null; typing.clear(); AV = {}; GROUPS = {}; NAMES = {};
-  document.title = 'Sohbet';
+  document.title = 'Lafla';
   showAuth();
   if(silent) toast('Oturum süresi doldu. Tekrar giriş yap.');
 }
@@ -1913,7 +1916,12 @@ var RELEASE = {
     'Sesli mesajların yeni görünümü: dalga şekli, süre, 1X / 1.5X / 2X hız ve ses düğmesi',
     'Ses kaydederken canlı dalga görünür',
     'Ses mesajının sonunun kesilmesi düzeltildi',
-    'Kendi yazı mesajlarını artık istediğin zaman düzenleyebilirsin'
+    'Kendi yazı mesajlarını artık istediğin zaman düzenleyebilirsin',
+    'Kar, süsler ve duvar kağıdı ekran kartını daha az yoracak şekilde hafifletildi',
+    'Tasarruf açıkken GIF\'ler durağan görünür, dokununca 6 saniye oynar',
+    'Çevrimiçiyken kendi profilinde de yeşil nokta görünür',
+    'Ekran paylaşırken karşı tarafın kendi sesini duyması engellendi',
+    'Uygulamanın yeni adı Lafla, yeni ikonuyla'
   ]
 };
 RELEASE.id = hashStr(RELEASE.items.join('|'));
@@ -1959,8 +1967,8 @@ function checkRelease(){
   var k = 'seenRelease:' + me.username;
   if(store.get(k) === RELEASE.id) return;
   store.set(k, RELEASE.id);
-  addNotif({id:'rel-' + RELEASE.id, type:'release', title:'Sohbet uygulaması yenilendi 🎉', text:'Yeniliklere göz at', items:RELEASE.items.slice()}, {os:true});
-  toast('Sohbet uygulaması yenilendi — yeniliklere göz at (🔔)');
+  addNotif({id:'rel-' + RELEASE.id, type:'release', title:'Lafla yenilendi 🎉', text:'Yeniliklere göz at', items:RELEASE.items.slice()}, {os:true});
+  toast('Lafla yenilendi — yeniliklere göz at (🔔)');
 }
 function syncReqNotifs(){
   FREQ_IN.forEach(function(r){ addNotif({id:'freq-' + r.user, type:'freq', user:r.user, title:(NICKS[r.user] || r.name || r.user), text:'Seni arkadaş olarak eklemek istiyor', ts:r.ts}); });
@@ -2236,11 +2244,14 @@ function reportLeaving(e){
   try{ fetch('/api/vis', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', 'Authorization':'Bearer ' + token}, body:JSON.stringify({device:DEVICE, visible:false, busy:!!(call || gc), bye:true})}); }catch(x){}
 }
 window.addEventListener('pagehide', reportLeaving);
+var LIVE = false;   // sunucuya bağlı mıyım: kendi profilimdeki yeşil nokta buna bakar
 function connect(){
   if(es) es.close();
+  LIVE = false;
   var first = true;
   es = new EventSource('/api/stream?token=' + encodeURIComponent(token) + '&device=' + DEVICE);
   es.addEventListener('hello', function(ev){
+    LIVE = true; renderMe();
     try{ var hd = JSON.parse(ev.data); if(hd && hd.build) checkUpdate(hd.build); }catch(e){}
     if(!first) refreshAll();
     first = false;
@@ -2288,6 +2299,7 @@ es.addEventListener('gpinned', function(ev){ var p = JSON.parse(ev.data); applyP
   es.addEventListener('profile', function(ev){ onProfile(JSON.parse(ev.data)); });
   es.addEventListener('nick', function(ev){ var p = JSON.parse(ev.data); if(p.nick) NICKS[p.user] = p.nick; else delete NICKS[p.user]; renderList(); if(current){ updateHeader(); renderMessages(); } });
   es.onerror = function(){
+    LIVE = false; if(me) renderMe();
     // oturum geçersizse (sunucu sıfırlandı) bağlantı kendiliğinden yenilenmez: tekrar giriş yapıp bağlan
     if(es && es.readyState === 2) setTimeout(function(){ if(token) api('/api/me').then(function(){ connect(); }).catch(function(){}); }, 3000);
   };
@@ -2306,7 +2318,7 @@ function refreshAll(){
 /* ================= sohbet verisi ================= */
 window.__app = {av:function(){ return AV; }, groups:function(){ return GROUPS; }, names:function(){ return NAMES; }, msgs:function(){ return msgs; }, cur:function(){ return current; }};
 function renderMe(){
-  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, me.mode === 'dnd', me.mode));
+  clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, LIVE || me.mode === 'dnd', me.mode));
   $('meName').textContent = me.name;
   $('meUser').textContent = '@' + me.username + (me.text ? ' · ' + me.text : '');
 }
@@ -2866,12 +2878,38 @@ function voiceNode(src, f){
   icon(); paint();
   return h('div', {class:'vp'}, au, play, wave, time, rate, mute);
 }
+/* ---- tasarrufta GIF'ler ilk karede durur; dokununca (seçicide üzerine gelince) oynar ---- */
+var STILLS = {};
+function stillOf(src){
+  if(!STILLS[src]) STILLS[src] = new Promise(function(ok, no){
+    var im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = function(){
+      try{
+        var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext('2d').drawImage(im, 0, 0); ok(c.toDataURL('image/webp', .85));
+      }catch(e){ no(e); }
+    };
+    im.onerror = no; im.src = src;
+  });
+  return STILLS[src];
+}
+function freezeGif(img, src){
+  var still = null, timer = 0;
+  img.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  stillOf(src).then(function(u){ still = u; img.src = u; img.dataset.still = '1'; }).catch(function(){ img.src = src; });
+  return {
+    play:function(ms){ if(!still) return; clearTimeout(timer); img.src = src; delete img.dataset.still; if(ms) timer = setTimeout(this.stop, ms); },
+    stop:function(){ clearTimeout(timer); if(still){ img.src = still; img.dataset.still = '1'; } }
+  };
+}
 function mediaNode(m){
   var f = m.file, src = fileSrc(f);
   var node;
   if(m.kind === 'image'){
     var st = (f.w && f.h) ? 'aspect-ratio:' + f.w + '/' + f.h : null;
-    node = h('img', {class:'mimg', src:src, alt:'', loading:'lazy', decoding:'async', style:st, onclick:function(){ openLightbox(src, f.name); }});
+    node = h('img', {class:'mimg', src:src, alt:'', loading:'lazy', decoding:'async', style:st, onclick:function(){ if(gif && node.dataset.still) gif.play(6000); else openLightbox(src, f.name); }});
+    var gif = f.mime === 'image/gif' && ecoOn() ? freezeGif(node, src) : null;
+    if(gif) node.title = 'Oynatmak için dokun';
   } else if(m.kind === 'video'){
     node = h('video', {class:'mvid', src:src, controls:'', playsinline:'', preload:'metadata'});
   } else if(m.kind === 'audio'){
@@ -3833,6 +3871,11 @@ function renderGifTabs(){
 
 function gifTile(it, deletable){
   var img = h('img', {src:gifSrc(it), alt:'GIF', loading:'lazy', decoding:'async', onclick:function(){ sendGifItem(it); }});
+  if(ecoOn()){
+    if(it.w && it.h) img.style.aspectRatio = it.w + '/' + it.h;
+    var g = freezeGif(img, gifSrc(it));
+    img.onpointerenter = function(){ g.play(); }; img.onpointerleave = g.stop;
+  }
   if(!deletable) return img;
   return h('div', {class:'gtile'}, img,
     h('button', {type:'button', class:'gdel', title:'Sil', onclick:function(e){ e.stopPropagation(); delMyGif(it); }}, '✕'));
@@ -4346,7 +4389,7 @@ function alertNew(chat, m){
 }
 function updateTitle(){
   var n = 0; chats.forEach(function(c){ n += c.unread || 0; });
-  document.title = n ? '(' + n + ') Sohbet' : 'Sohbet';
+  document.title = n ? '(' + n + ') Lafla' : 'Lafla';
 }
 document.addEventListener('click', function once(){
   getAudio();
@@ -4613,11 +4656,12 @@ function xmasSpawn(f, init){
 }
 function xmasWant(){
   var perf = perfOn(), n = Math.round(XM.W * XM.H / (perf ? 14000 : 9000));
+  if(ecoOn()) return Math.max(24, Math.min(55, Math.round(XM.W * XM.H / 24000)));
   return Math.max(perf ? 36 : 56, Math.min(perf ? 70 : 140, n));
 }
 function xmasFit(){
   var W = window.innerWidth, H = window.innerHeight, perf = perfOn();
-  XM.dpr = 1;   // yumuşak kar taneleri için 1x yeter; tuval piksel sayısı (GPU/bellek) yarıya iner
+  XM.dpr = ecoOn() ? 0.5 : 1;   // yumuşak kar taneleri için 1x yeter; tuval piksel sayısı (GPU/bellek) yarıya iner
   XM.W = W; XM.H = H;
   [XM.cv, XM.pv].forEach(function(c){ c.width = Math.round(W * XM.dpr); c.height = Math.round(H * XM.dpr); });
   if(!XM.spr.length || XM.sprDark !== isDark() || XM.sprDpr !== XM.dpr){ xmasSprites(); XM.sprDpr = XM.dpr; }
@@ -4746,6 +4790,7 @@ function xmasFrame(ts){
   // Hafif modda en fazla Dengeli, pencere odakta değilse yarı hız. Hareket zamana bağlı: hız aynı kalır, sadece daha seyrek çizilir.
   var base = XM.fps === 'smooth' ? 29 : XM.fps === 'saver' ? 80 : 45;
   var minDt = (perfOn() ? Math.max(base, 45) : base) * (document.hasFocus() ? 1 : 2);
+  if(ecoOn()){ if(!document.hasFocus()) return; minDt = Math.max(minDt, 64); }
   if(ts - XM.last < minDt) return;
   var dt = XM.last ? Math.min(.12, (ts - XM.last) / 1000) : .016; XM.last = ts; XM.t += dt;
   var W = XM.W, H = XM.H, cx = XM.cx, i;
@@ -4820,7 +4865,7 @@ function xmasRun(force){
   XM.running = true; XM.last = 0; XM.raf = requestAnimationFrame(xmasFrame);
 }
 function xmasStop(){ XM.running = false; if(XM.raf) cancelAnimationFrame(XM.raf); XM.raf = 0; }
-function xmasSnowOn(){ return XM.ready && XM.on && XM.snow && !XM.reduce && !ecoOn() && !XM.busy && !document.hidden; }
+function xmasSnowOn(){ return XM.ready && XM.on && XM.snow && !XM.reduce && !XM.busy && !document.hidden; }
 function xmasCheckBusy(){
   if(XM.on && XM.lights && XM.root){ var oldSig = XM.avoidSig; xmasAvoid(); if(oldSig !== XM.avoidSig) xmasBuildLights(); }
   var c = $('call'), g = $('gcall');
@@ -4852,7 +4897,7 @@ function xmasApply(){
     if(on){
       xmasFit();
       xmasBuildLights();
-      if(!XM.snow || XM.reduce || ecoOn()){ XM.cx.clearRect(0, 0, XM.W, XM.H); XM.px.clearRect(0, 0, XM.W, XM.H); }
+      if(!XM.snow || XM.reduce){ XM.cx.clearRect(0, 0, XM.W, XM.H); XM.px.clearRect(0, 0, XM.W, XM.H); }
     }
   }
   xmasBar();
@@ -4988,7 +5033,7 @@ function applyPerf(){
   document.documentElement.toggleAttribute('data-eco', ecoOn());
   var on = perfOn();
   if(on) document.documentElement.setAttribute('data-perf', '1'); else document.documentElement.removeAttribute('data-perf');
-  if(XM.ready) xmasApply();
+  if(XM.ready){ if(XM.cv) xmasFit(); xmasApply(); }
 }
 applyPerf();
 var LOOK = {skin:xmasDefaultSkin(), ui:'cam', acc:'auto', tr:0.5, blur:28, sp:0.72};
@@ -5175,7 +5220,7 @@ function openLookSection(box){
     eseg.appendChild(bt);
   });
   sec.appendChild(eseg);
-  sec.appendChild(h('p', {class:'note'}, 'Açıkken duvar kağıdı ve süsler hareketsizdir, kar yağmaz, cam bulanıklığı kapalıdır.'));
+  sec.appendChild(h('p', {class:'note'}, 'Açıkken kar daha seyrek ve düşük çözünürlükte yağar, yalnızca ışıklar yanıp söner, cam bulanıklığı kapalıdır. Pencere arkadayken kar durur. GIF’ler dokununca oynar.'));
   // performans
   sec.appendChild(h('div', {class:'lab'}, 'Performans modu'));
   var pseg = h('div', {class:'seg'});
@@ -5477,7 +5522,7 @@ function onBuild(id){
   if(id === BUILD){ upd.newer = false; var bar = $('updBar'); if(bar) bar.classList.add('hidden'); dropOldBuildNotifs(); return; }
   upd.newer = true; upd.last = id; showUpd();
   dropOldBuildNotifs();
-  addNotif({id:'build-' + id, type:'build', title:'Yeni sürüm hazır', text:'Sohbet uygulaması yenilendi. Güncelleyince yeniliklere göz atabilirsin.'}, {os:true});
+  addNotif({id:'build-' + id, type:'build', title:'Yeni sürüm hazır', text:'Lafla yenilendi. Güncelleyince yeniliklere göz atabilirsin.'}, {os:true});
 }
 function checkUpdate(known){
   if(BUILD){
@@ -6546,7 +6591,23 @@ function displayConstraints(level){
   if(!isTouch()){ o.systemAudio = 'include'; o.selfBrowserSurface = 'exclude'; o.surfaceSwitching = 'include'; }
   return o;
 }
+// Paylaşım sesi uygulamanın kendi sesini (karşının sesini) ayıklayamıyorsa gönderme: yoksa karşı taraf kendini duyar.
+function dropEchoAudio(stream){
+  var a = stream.getAudioTracks()[0]; if(!a) return stream;
+  var v = stream.getVideoTracks()[0];
+  var tab = v && v.getSettings && v.getSettings().displaySurface === 'browser';   // başka sekmenin sesi güvenli
+  var el = /Electron\/(\d+)\.(\d+)/.exec(navigator.userAgent);
+  var oldExe = el && (+el[1] < 43 || (+el[1] === 43 && +el[2] < 4));              // eski Electron ayıklamayı yok sayıyor
+  var clean = a.getSettings && a.getSettings().restrictOwnAudio === true;
+  if(!oldExe && (tab || clean)) return stream;
+  a.stop(); stream.removeTrack(a);
+  setTimeout(function(){ toast(oldExe ? 'Yankı olmasın diye ekran sesi kapatıldı. Ses için yeni sürüm exe kur.' : 'Yankı olmasın diye ekran sesi kapatıldı. Sesli paylaşım için bir sekme paylaş.'); }, 600);
+  return stream;
+}
 function getDisplay(){
+  return getDisplayRaw().then(dropEchoAudio);
+}
+function getDisplayRaw(){
   var gdm = function(o){ return navigator.mediaDevices.getDisplayMedia(o); };
   // Tanınmayan bir seçenek yüzünden önce sesi değil, o seçeneği bırak: kademe kademe sadeleşir.
   // (Eskiden ilk hatada doğrudan sesiz isteğe düşülüyordu; telefonda ses bu yüzden hiç gitmiyordu.)
@@ -7899,7 +7960,7 @@ function setupMediaSession(c){
   try{
     if(!('mediaSession' in navigator)) return;
     var ms = navigator.mediaSession;
-    if(window.MediaMetadata) ms.metadata = new MediaMetadata({title:'Arama · ' + peerName(c.peer), artist:'Sohbet', artwork:[{src:'/icon-512.png', sizes:'512x512', type:'image/png'}]});
+    if(window.MediaMetadata) ms.metadata = new MediaMetadata({title:'Arama · ' + peerName(c.peer), artist:'Lafla', artwork:[{src:'/icon-512.png', sizes:'512x512', type:'image/png'}]});
     ms.playbackState = 'playing';
     var set = function(n, f){ try{ ms.setActionHandler(n, f); }catch(e){} };
     set('hangup', function(){ endCall('', true); });

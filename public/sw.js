@@ -62,7 +62,7 @@ async function onPush() {
     return;
   }
   // Tarayıcılar her push için bir bildirim göstermeyi bekler
-  await self.registration.showNotification('Sohbet', { body: 'Yeni bir şey var', tag: 'generic', icon: '/icon.svg' });
+  await self.registration.showNotification('Lafla', { body: 'Yeni bir şey var', tag: 'generic', icon: '/icon.svg' });
 }
 
 self.addEventListener('notificationclick', function (e) {
