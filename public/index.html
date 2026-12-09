@@ -123,6 +123,51 @@
   .item .pv{flex:1;min-width:0;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .item .pv.typing{color:var(--acc)}
   .badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  /* ---- sunucular: şerit, kategori, kanal satırları ---- */
+  #srvRail{display:flex;gap:9px;padding:8px 12px 6px;overflow-x:auto;overflow-y:hidden;background:var(--panel);flex:none;scrollbar-width:none;border-bottom:1px solid var(--line)}
+  #srvRail::-webkit-scrollbar{display:none}
+  .sri{position:relative;flex:none;width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:#fff;cursor:pointer;transition:border-radius .18s,transform .12s;user-select:none}
+  .sri:active{transform:scale(.94)}
+  .sri:hover{border-radius:22px}
+  .sri.on{border-radius:50%;box-shadow:0 0 0 2.5px var(--panel),0 0 0 4.5px var(--acc)}
+  .sri.home{background:var(--panel2);color:var(--text);font-size:22px}
+  .sri.add{background:var(--panel2);color:var(--acc);border:1.5px dashed var(--line);font-size:22px}
+  .sri .svg{display:flex}
+  .sri .badge{position:absolute;right:-6px;top:-6px;min-width:18px;height:18px;font-size:11px;padding:0 5px;border:2px solid var(--panel);box-sizing:content-box}
+  #side:not(.srvmode) .srvhead{display:none}
+  .srvhead{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 16px;font-weight:700;font-size:16.5px;border-bottom:1px solid var(--line)}
+  .srvhead .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #side.srvmode .searchwrap{display:none}
+  .catrow{display:flex;align-items:center;gap:4px;padding:16px 6px 4px 12px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted);cursor:pointer;text-transform:uppercase;user-select:none}
+  .catrow:hover{color:var(--text)}
+  .catrow .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .catrow .car{display:flex;font-size:14px;transition:transform .15s}
+  .catrow.coll .car{transform:rotate(-90deg)}
+  .chrow{display:flex;align-items:center;gap:8px;margin:1px 8px;padding:8px 10px;border-radius:10px;cursor:pointer;color:var(--muted)}
+  .chrow:hover{background:var(--hover);color:var(--text)}
+  .chrow.sel{background:var(--sel);color:var(--text)}
+  .chrow.unr{color:var(--text);font-weight:700}
+  .chrow.mut{opacity:.55}
+  .chrow .cic{width:20px;flex:none;display:flex;justify-content:center;font-size:19px}
+  .chrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px}
+  .chrow .lk{display:flex;font-size:14px;opacity:.7}
+  .chrow .ibtn{width:28px;height:28px;font-size:15px}
+  .vmem{display:flex;align-items:center;gap:8px;margin:0 8px 0 36px;padding:3px 10px;font-size:13.5px;color:var(--muted)}
+  .vmem .avatar{width:22px;height:22px;font-size:11px}
+  .vmem span.nmv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #roBar{padding:14px 16px;text-align:center;color:var(--muted);font-size:14px;background:var(--panel2)}
+  .stc{display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
+  .tchip.on{background:var(--acc);color:#fff}
+  .emjrow{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0 4px}
+  .emjrow button{width:36px;height:36px;border-radius:10px;background:var(--panel2);font-size:19px}
+  .sel-in{width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px}
+  .strow{display:flex;align-items:center;gap:6px;padding:7px 4px;border-radius:12px}
+  .strow .grow{flex:1;min-width:0}
+  .strow .grow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .strow .grow small{color:var(--muted);font-size:12px}
+  .strow .cic{width:22px;display:flex;justify-content:center;font-size:18px;color:var(--muted)}
+  .strow.cat{margin-top:12px;border-bottom:1px solid var(--line);border-radius:0}
+  .strow.cat b{font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--acc)}
   .emptylist{padding:32px 24px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.5;white-space:pre-line}
 
   .tick{font-size:12px;letter-spacing:-2px;color:var(--tick);margin-left:2px}
@@ -311,6 +356,24 @@
   .acct{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:14px}.acct .grow{flex:1;min-width:0}.acct .grow.click{cursor:pointer}
   .acct b,.acct small{display:block}.acct small{color:var(--muted);font-size:12.5px}
   .acct.cur{background:var(--panel2)}.tag{font-size:11.5px;background:var(--acc);color:#fff;border-radius:10px;padding:2px 9px}
+  .tag.own{background:#d97706!important;color:#fff}
+  .rchip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:1;padding:3px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin:3px 4px 0 0;color:var(--text);max-width:100%}
+  .rchip i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:var(--c,#94a3b8)}
+  .rchip.own{border-color:#d97706;color:#d97706}
+  .rchips{display:flex;flex-wrap:wrap}
+  .rdot{width:14px;height:14px;border-radius:50%;flex:none;background:var(--c,#94a3b8);box-shadow:0 0 0 2px var(--line)}
+  .grphead{font-size:11.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 4px 2px}
+  .swatches{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 4px;align-items:center}
+  .swatches button,.swatches label{width:30px;height:30px;border-radius:50%;background:var(--c,#94a3b8);border:2px solid transparent;box-shadow:0 0 0 1px var(--line);position:relative;overflow:hidden;cursor:pointer}
+  .swatches .on{border-color:var(--text)}
+  .swatches .none{background:var(--panel2);font-size:15px;color:var(--muted)}
+  .swatches input[type=color]{position:absolute;inset:-6px;width:44px;height:44px;opacity:0;cursor:pointer}
+  .permrow{display:flex;align-items:flex-start;gap:12px;width:100%;padding:11px 12px;border-radius:14px;background:var(--panel2);margin-top:7px;text-align:left}
+  .permrow .pt{flex:1;min-width:0}.permrow .pt b{display:block;font-size:14.5px;font-weight:600}.permrow .pt small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.35}
+  .permrow .sw{flex:none;width:42px;height:24px;border-radius:12px;background:rgba(127,127,127,.35);position:relative;transition:background .15s;margin-top:2px}
+  .permrow .sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+  .permrow.on .sw{background:var(--acc)}.permrow.on .sw::after{transform:translateX(18px)}
+  .permrow.dis{opacity:.45;pointer-events:none}
   .fwd{display:flex;align-items:center;gap:4px;font-size:12px;font-style:italic;opacity:.7;margin-bottom:2px}.fwd svg{width:13px;height:13px}
   .fwlist{max-height:50vh;overflow:auto}
   .fwrow{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;text-align:left;border:2px solid transparent}.fwrow.on{background:var(--panel2);border-color:currentColor}
@@ -1157,6 +1220,7 @@
       <button class="ibtn hidden" id="logoutBtn" title="Çıkış yap"></button>
     </div>
     <div id="notifBar" class="hidden"><p id="notifHint"></p><button id="notifBtn" type="button">🔔 Arka planda bildirim al</button></div>
+    <div id="srvRail"></div>
     <div class="searchwrap"><input id="search" type="text" placeholder="Sohbetlerde ara ya da yeni kişi bul (kullanıcı adı)" autocomplete="off" autocapitalize="off"></div>
     <div id="list"></div>
   </aside>
@@ -1196,6 +1260,7 @@
         <button type="button" id="pickGif" class="hidden"><span class="ic">🎞️</span>GIF ara</button>
       </div>
       <div id="replyBar" class="hidden"></div>
+      <div id="roBar" class="hidden">🔒 Bu kanala sadece yetkili kişiler yazabilir</div>
       <form id="composer" autocomplete="off">
         <button type="button" class="ibtn" id="emojiBtn" title="Emoji">😊</button>
         <button type="button" class="ibtn" id="gifBtn" title="GIF ve meme"><span>GIF</span></button>
@@ -1430,7 +1495,9 @@ Object.assign(ICONS, {
   check2:'<path d="M1.5 12.5l5 5L16 7M10.5 16l1.5 1.5L22 7"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/>',
-  download:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>'
+  download:'<path d="M12 3v12M7 11l5 5 5-5M5 21h14"/>',
+  hash:'<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
 });
 function ic(name){
   var sp = document.createElement('span');
@@ -1618,7 +1685,7 @@ function doLogout(silent){
   if(!silent && token){ api('/api/logout', {body:{}, noRedirect:true}).catch(function(){}); }
   token = null; store.del('token'); idbDel('token');
   if(es){ es.close(); es = null; }
-  chats.clear(); msgs.clear(); current = null; typing.clear(); AV = {}; GROUPS = {}; NAMES = {};
+  chats.clear(); msgs.clear(); current = null; typing.clear(); AV = {}; GROUPS = {}; NAMES = {}; SERVERS = {}; curServer = null; $('side').classList.remove('srvmode');
   document.title = 'Lafla';
   showAuth();
   if(silent) toast('Oturum süresi doldu. Tekrar giriş yap.');
@@ -1632,6 +1699,7 @@ function enterApp(){
     chats.clear(); AV = {}; GROUPS = {}; NAMES = {}; NICKS = r.nicks || {};
     FREQ_IN = r.freqIn || []; FREQ_OUT = {}; (r.freqOut || []).forEach(function(u){ FREQ_OUT[u] = true; });
     AV[me.username] = me.av || 0; NAMES[me.username] = me.name;
+    SERVERS = {}; curServer = null; $('side').classList.remove('srvmode'); (r.servers || []).forEach(ingestServer);
     r.chats.forEach(function(c){ ingestChat(c); chats.set(c.user, c); });
     $('auth').classList.add('hidden');
     $('app').classList.add('show');
@@ -1648,6 +1716,8 @@ function enterApp(){
       if(q){ openChat(decodeURIComponent(q[1])); try{ history.replaceState(null, '', '/'); }catch(e){} }
       var jq = /[?&]join=([a-f0-9]{18})/.exec(location.search);
       if(jq){ joinFromLink(jq[1]); try{ history.replaceState(null, '', '/'); }catch(e){} }
+      var sq = /[?&]sjoin=([a-f0-9]{18})/.exec(location.search);
+      if(sq){ joinServerFromLink(sq[1]); try{ history.replaceState(null, '', '/'); }catch(e){} }
     });
     updateSendIcon();
   });
@@ -1915,10 +1985,606 @@ function openGroupCreate(){
 }
 $('grpBtn').onclick = openGroupCreate;
 
+/* ================= sunucular: kategoriler + metin / sesli kanallar ================= */
+// Bir sunucu, kategorilere ayrılmış kanallardan oluşur. Her kanal arka planda bir grup sohbetidir
+// (mesaj, dosya, GIF, sabitleme, arama, @etiket, bildirim hepsi hazır çalışır). Sesli kanal = grup araması.
+var SERVERS = {}, curServer = null, SRV_COLL = {};
+try{ SRV_COLL = JSON.parse(store.get('srvColl') || '{}') || {}; }catch(e){ SRV_COLL = {}; }
+var SRV_EMOJIS = ['💬', '📢', '📜', '📣', '📷', '🎮', '🎵', '💻', '🎉', '📌', '🔊', '🎧'];
+var INP_STYLE = 'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px;margin-bottom:8px';
+
+/* ---- roller ve yetkiler (sunucu tarafıyla aynı kurallar: server.js > can / roleRank) ---- */
+var PERM_DEFS = [
+  {k:'admin', n:'Yönetici', d:'Tüm yetkileri verir. Sunucuyu silmek ve kurucuyu değiştirmek sadece Kurucuda kalır. Dikkatli ver.'},
+  {k:'server', n:'Sunucuyu yönet', d:'Sunucunun adını ve simgesini değiştirir, davet bağlantısını yeniler.'},
+  {k:'roles', n:'Rolleri yönet', d:'Kendi rolünün altındaki rolleri oluşturur, düzenler, sıralar ve üyelere verir.'},
+  {k:'channels', n:'Kanalları yönet', d:'Kanal ve kategori ekler, düzenler, siler, sıralar.'},
+  {k:'kick', n:'Üyeleri çıkar', d:'Kendi rolünün altındaki üyeleri sunucudan çıkarır.'},
+  {k:'invite', n:'Üye ekle', d:'Sunucuya kişi ekler.'},
+  {k:'messages', n:'Mesajları yönet', d:'Başkalarının mesajlarını herkesten siler.'},
+  {k:'announce', n:'Kilitli kanallara yaz', d:'Duyurular, kurallar gibi sadece yetkililerin yazdığı kanallara yazar.'}
+];
+var ROLE_COLORS = ['#ef4444', '#f97316', '#f59e0b', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#94a3b8'];
+function srvMember(s, u){ for(var i = 0; i < s.members.length; i++) if(s.members[i].u === u) return s.members[i]; return null; }
+function srvRoleById(s, id){ var a = s.roles || []; for(var i = 0; i < a.length; i++) if(a[i].id === id) return a[i]; return null; }
+function srvRoleIdx(s, id){ var a = s.roles || []; for(var i = 0; i < a.length; i++) if(a[i].id === id) return i; return -1; }
+function srvUserRoles(s, u){ var m = srvMember(s, u); return m && m.r ? (s.roles || []).filter(function(r){ return m.r.indexOf(r.id) >= 0; }) : []; }
+function srvRank(s, u){            // küçük = yüksek. Kurucu -1, rolü olmayan Infinity
+  if(s.owner === u) return -1;
+  var m = srvMember(s, u), best = Infinity;
+  if(m && m.r) (s.roles || []).forEach(function(r, i){ if(m.r.indexOf(r.id) >= 0 && i < best) best = i; });
+  return best;
+}
+function srvCan(s, u, p){
+  if(!s) return false;
+  if(s.owner === u) return true;
+  if((s.ev || []).indexOf(p) >= 0) return true;
+  return srvUserRoles(s, u).some(function(r){ return r.perms.indexOf('admin') >= 0 || r.perms.indexOf(p) >= 0; });
+}
+function srvMy(s, p){ return srvCan(s, me.username, p); }
+function srvOutranks(s, a, b){ return srvRank(s, a) < srvRank(s, b); }
+// kanal için yetki: sunucu kanalında sunucu rolleri, normal grupta grup yöneticisi
+function chanCanC(g, p){
+  if(!g) return false;
+  var s = g.srv ? SERVERS[g.srv] : null;
+  return s ? srvCan(s, me.username, p) : g.owner === me.username;
+}
+function srvIsStaff(s, u){ return ['admin', 'server', 'roles', 'channels', 'kick', 'messages', 'announce'].some(function(p){ return srvCan(s, u, p); }); }
+function srvNameColor(s, u){ var r = srvUserRoles(s, u).filter(function(x){ return x.color; })[0]; return r ? r.color : ''; }
+function srvBadge(s, u){            // {text, color, own} ya da null
+  if(!s) return null;
+  if(s.owner === u) return {text:'kurucu', color:'#d97706', own:1};
+  var r = srvUserRoles(s, u)[0];
+  return r ? {text:r.name, color:r.color || ''} : null;
+}
+function roleChip(r){ return h('span', {class:'rchip', style:'--c:' + (r.color || '#94a3b8')}, h('i'), r.name); }
+function ownChip(){ return h('span', {class:'rchip own'}, h('i', {style:'--c:#d97706'}), 'Kurucu'); }
+
+function gLabel(g){ return g && g.srv ? (g.sname || '') + ' › ' + (g.ctype === 'voice' ? '' : '#') + g.name : (g ? g.name : ''); }
+function chanTitle(ch){ return (ch.icon ? '「' + ch.icon + '」' : '') + ch.name; }
+function srvHue(s){ return hue((s.name || '') + s.s); }
+function srvGrad(s){ var hu = srvHue(s); return 'linear-gradient(140deg,hsl(' + hu + ',68%,56%),hsl(' + ((hu + 42) % 360) + ',66%,44%))'; }
+
+function ingestServer(s){
+  SERVERS[s.s] = s;
+  s.members.forEach(function(m){ NAMES[m.u] = m.name; AV[m.u] = m.av || 0; });
+}
+// sunucu bilgisi gelince kanal gruplarının adını, ikonunu, kategorisini ve üyelerini de güncelle
+function applyServer(s){
+  ingestServer(s);
+  s.chans.forEach(function(ch){
+    var g = GROUPS[ch.g];
+    if(g){ g.name = ch.name; g.icon = ch.icon; g.ro = ch.ro; g.cat = ch.cat; g.ctype = ch.type; g.srv = s.s; g.sname = s.name; g.owner = s.owner; g.members = s.members.slice(); }
+    var c = chats.get('g:' + ch.g);
+    if(c && g) c.name = gLabel(g);
+  });
+  renderList();
+  if(current && isG(current)) updateHeader();
+}
+function dropServerLocal(sid){
+  var s = SERVERS[sid];
+  if(s) s.chans.forEach(function(ch){ dropGroup(ch.g); });
+  delete SERVERS[sid];
+  if(curServer === sid) setServerView(null); else renderList();
+}
+function onServerEvt(p){
+  if(p.removed){
+    var s = SERVERS[p.removed];
+    if(s) s.chans.forEach(function(ch){ if(chats.has('g:' + ch.g)) dropGroup(ch.g); });
+    delete SERVERS[p.removed];
+    if(curServer === p.removed) setServerView(null); else renderList();
+    return;
+  }
+  if(p.server) applyServer(p.server);
+}
+function setServerView(sid){
+  curServer = sid && SERVERS[sid] ? sid : null;
+  $('side').classList.toggle('srvmode', !!curServer);
+  renderList();
+}
+// bir kanal açılınca sol liste de o sunucuya geçsin; sunucu dışı sohbet açılınca ana listeye dönsün
+function syncServerView(user){
+  var c = chats.get(user), srv = c && c.group && c.group.srv;
+  if(srv){ if(curServer !== srv && SERVERS[srv]) setServerView(srv); }
+  else if(curServer) setServerView(null);
+}
+function srvCall(path, body){
+  return api(path, {body:body}).then(function(r){ if(r.server) applyServer(r.server); return r; }).catch(function(e){ toast(e.message || 'Olmadı.'); return null; });
+}
+
+function srvUnread(sid){
+  var n = 0, men = false;
+  chats.forEach(function(c){ if(c.group && c.group.srv === sid && !c.muted && c.unread){ n += c.unread; if(c.mention) men = true; } });
+  return {n:n, men:men};
+}
+function homeUnread(){
+  var n = 0;
+  chats.forEach(function(c){ if(!(c.group && c.group.srv) && !c.muted && c.unread) n += c.unread; });
+  return n;
+}
+function badgeEl(n, men){ return h('span', {class:'badge' + (men ? ' at' : ''), text:men ? '@' : String(n > 99 ? '99+' : n)}); }
+
+function renderRail(){
+  var box = $('srvRail'); if(!box) return;
+  clear(box);
+  var hn = homeUnread();
+  box.appendChild(h('div', {class:'sri home' + (curServer ? '' : ' on'), title:'Sohbetler', onclick:function(){ setServerView(null); }}, ic('chat'), hn ? badgeEl(hn) : null));
+  Object.keys(SERVERS).forEach(function(id){
+    var s = SERVERS[id], u = srvUnread(id);
+    box.appendChild(h('div', {class:'sri' + (curServer === id ? ' on' : ''), title:s.name, style:'background:' + srvGrad(s), onclick:function(){ setServerView(id); }},
+      s.icon || (s.name.trim().charAt(0).toUpperCase() || '?'), u.n ? badgeEl(u.n, u.men) : null));
+  });
+  box.appendChild(h('div', {class:'sri add', title:'Sunucu kur ya da katıl', onclick:openServerAdd}, ic('plus')));
+}
+
+function chanMenuItems(s, ch){
+  var key = 'g:' + ch.g, muted = isMutedChat(key), items = [];
+  if(ch.type === 'voice') items.push({icon:'chat', label:'Metin sohbetini aç', fn:function(){ openChat(key); }});
+  items.push({icon:muted ? 'bell' : 'bellOff', label:muted ? 'Sesi aç' : 'Sessize al', fn:function(){ setMute(key, !muted); }});
+  if(srvMy(s, 'channels')) items.push({icon:'pencil', label:'Kanalı düzenle', fn:function(){ openChanEditor(s.s, ch.g); }});
+  return items;
+}
+function chanRow(s, ch){
+  var key = 'g:' + ch.g, c = chats.get(key) || {}, voice = ch.type === 'voice';
+  var unread = c.unread || 0, muted = !!c.muted;
+  var live = voice && GROUPS[ch.g] && GROUPS[ch.g].call;
+  var row = h('div', {class:'chrow' + (current === key ? ' sel' : '') + (unread && !muted ? ' unr' : '') + (muted ? ' mut' : '')},
+    h('span', {class:'cic'}, ic(voice ? 'volume' : 'hash')),
+    h('span', {class:'nm', text:chanTitle(ch)}),
+    ch.ro ? h('span', {class:'lk', title:'Sadece yetkililer yazar'}, ic('lock')) : null,
+    voice ? h('button', {type:'button', class:'ibtn', title:'Metin sohbeti', onclick:function(e){ e.stopPropagation(); openChat(key); }}, ic('chat')) : null,
+    unread && !muted ? badgeEl(unread, c.mention) : null);
+  row.onclick = function(){
+    if(voice) gJoin(ch.g, 'audio');       // sesli kanala dokununca doğrudan katıl
+    else openChat(key);
+  };
+  attachCtx(row, function(){ return chanMenuItems(s, ch); });
+  var frag = document.createDocumentFragment();
+  frag.appendChild(row);
+  if(live) live.users.forEach(function(u){
+    frag.appendChild(h('div', {class:'vmem'}, avatar(NAMES[u] || u, u, false), h('span', {class:'nmv', text:u === me.username ? (NAMES[u] || u) + ' (sen)' : shown(u, NAMES[u] || u)})));
+  });
+  return frag;
+}
+function renderServerView(box, s){
+  var owner = srvMy(s, 'channels');
+  box.appendChild(h('div', {class:'srvhead'}, h('span', {class:'grow', text:s.name}),
+    owner ? h('button', {type:'button', class:'ibtn sm', title:'Kanal ekle', onclick:function(){ openChanEditor(s.s, null, ''); }}, ic('plus')) : null,
+    h('button', {type:'button', class:'ibtn sm', title:'Sunucu ayarları', onclick:function(){ openServerInfo(s.s); }}, ic('gear'))));
+  var byCat = {};
+  s.chans.forEach(function(ch){ (byCat[ch.cat || ''] = byCat[ch.cat || ''] || []).push(ch); });
+  (byCat[''] || []).forEach(function(ch){ box.appendChild(chanRow(s, ch)); });
+  s.cats.forEach(function(cat){
+    var ck = s.s + ':' + cat.id, coll = !!SRV_COLL[ck];
+    var car = ic('down'); car.classList.add('car');
+    var head = h('div', {class:'catrow' + (coll ? ' coll' : '')}, car, h('span', {class:'grow', text:cat.name}),
+      owner ? h('button', {type:'button', class:'ibtn sm', title:'Bu kategoriye kanal ekle', onclick:function(e){ e.stopPropagation(); openChanEditor(s.s, null, cat.id); }}, ic('plus')) : null);
+    head.onclick = function(){ if(SRV_COLL[ck]) delete SRV_COLL[ck]; else SRV_COLL[ck] = 1; store.set('srvColl', JSON.stringify(SRV_COLL)); renderList(); };
+    box.appendChild(head);
+    (byCat[cat.id] || []).forEach(function(ch){
+      var c = chats.get('g:' + ch.g);
+      // kapalı kategoride sadece açık olan ve okunmamış kanallar görünür
+      if(coll && current !== 'g:' + ch.g && !(c && c.unread && !c.muted)) return;
+      box.appendChild(chanRow(s, ch));
+    });
+  });
+  if(!s.chans.length) box.appendChild(h('div', {class:'emptylist'}, owner ? 'Bu sunucuda kanal yok.\nYukarıdaki + ile kanal ekle.' : 'Bu sunucuda henüz kanal yok.'));
+}
+
+/* ---- sunucu kur / katıl ---- */
+function openServerAdd(){
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Sunucu'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:openServerCreate}, ic('plus'), 'Yeni sunucu kur'));
+    box.appendChild(h('h4', null, 'Davet bağlantısıyla katıl'));
+    var inp = h('input', {type:'text', placeholder:'Davet bağlantısını yapıştır', autocomplete:'off', autocapitalize:'off', style:INP_STYLE});
+    var go = h('button', {type:'button', class:'pbtn'}, ic('users'), 'Sunucuya katıl');
+    go.onclick = function(){
+      var m = /([a-f0-9]{18})/.exec(inp.value);
+      if(!m){ toast('Geçerli bir davet bağlantısı yapıştır.'); return; }
+      joinServerFromLink(m[1]);
+    };
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') go.onclick(); });
+    box.appendChild(inp); box.appendChild(go);
+  });
+}
+function joinServerFromLink(code){
+  api('/api/server/join', {body:{code:code}}).then(function(r){
+    applyServer(r.server); closeSheet(); setServerView(r.server.s);
+    toast(r.already ? 'Zaten bu sunucudasın.' : '"' + r.server.name + '" sunucusuna katıldın.');
+  }).catch(function(e){ toast(e.message); });
+}
+function openServerCreate(){
+  var sel = {}, tpl = 'default';
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Yeni sunucu'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var name = h('input', {type:'text', maxlength:'40', placeholder:'Sunucu adı', style:INP_STYLE});
+    var icon = h('input', {type:'text', maxlength:'12', placeholder:'Simge (emoji, istersen)', style:INP_STYLE});
+    box.appendChild(name); box.appendChild(icon);
+    box.appendChild(h('h4', null, 'Hazır düzen'));
+    var c1 = h('button', {type:'button', class:'tchip on'}, 'Standart'), c2 = h('button', {type:'button', class:'tchip'}, 'Sade');
+    var desc = h('p', {class:'note'});
+    function paint(){
+      c1.classList.toggle('on', tpl === 'default'); c2.classList.toggle('on', tpl === 'empty');
+      desc.textContent = tpl === 'default' ? 'ÖNEMLİ (kurallar, duyurular), GENEL (sohbet, galeri-chat, bot-komut) ve SESLİ (Genel, Müzik). Sonradan değiştirebilirsin.' : 'GENEL altında bir sohbet kanalı ve SESLİ altında bir sesli kanal. Gerisini sen kurarsın.';
+    }
+    c1.onclick = function(){ tpl = 'default'; paint(); }; c2.onclick = function(){ tpl = 'empty'; paint(); };
+    box.appendChild(h('div', {class:'stc'}, c1, c2)); box.appendChild(desc); paint();
+    box.appendChild(h('h4', null, 'Başlangıç üyeleri (istersen)'));
+    var go = h('button', {type:'button', class:'pbtn'}, ic('plus'), 'Sunucuyu kur');
+    var chipsEl, picker;
+    function changed(){ chipsEl.update(); }
+    chipsEl = chipsFor(sel, function(){ changed(); picker.parentNode.replaceChild(picker = buildPicker({}, sel, changed), picker); });
+    picker = buildPicker({}, sel, changed);
+    box.appendChild(chipsEl); box.appendChild(picker); box.appendChild(go);
+    go.onclick = function(){
+      var nm = name.value.trim();
+      if(!nm){ toast('Sunucuya bir ad ver.'); return; }
+      go.disabled = true;
+      api('/api/server/create', {body:{name:nm, icon:icon.value.trim(), template:tpl, members:Object.keys(sel)}}).then(function(r){
+        applyServer(r.server); closeSheet(); setServerView(r.server.s); toast('Sunucu hazır.');
+      }).catch(function(e){ go.disabled = false; toast(e.message); });
+    };
+    setTimeout(function(){ try{ name.focus(); }catch(e){} }, 250);
+  });
+}
+
+/* ---- sunucu ayarları ---- */
+function openServerInfo(sid){
+  var s = SERVERS[sid]; if(!s) return;
+  var meU = me.username, founder = s.owner === meU;
+  function again(){ if(SERVERS[sid]) openServerInfo(sid); else closeSheet(); }
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Sunucu ayarları'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var chip = h('div', {class:'sri', style:'background:' + srvGrad(s) + ';cursor:default'}, s.icon || (s.name.trim().charAt(0).toUpperCase() || '?'));
+    if(srvMy(s, 'server')){
+      var name = h('input', {type:'text', maxlength:'40', value:s.name, placeholder:'Sunucu adı', style:INP_STYLE});
+      var icon = h('input', {type:'text', maxlength:'12', value:s.icon || '', placeholder:'Simge (emoji)', style:INP_STYLE});
+      box.appendChild(h('div', {style:'display:flex;gap:12px;align-items:flex-start'}, chip, h('div', {style:'flex:1;min-width:0'}, name, icon)));
+      box.appendChild(h('button', {type:'button', class:'pbtn', onclick:function(){
+        srvCall('/api/server/update', {s:sid, name:name.value.trim(), icon:icon.value.trim()}).then(function(r){ if(r){ toast('Sunucu güncellendi.'); again(); } });
+      }}, ic('pencil'), 'Kaydet'));
+    } else {
+      box.appendChild(h('div', {class:'acct cur'}, chip, h('div', {class:'grow'}, h('b', null, s.name), h('small', null, s.members.length + ' üye · ' + (s.roles || []).length + ' rol'))));
+    }
+    var ow = srvMember(s, s.owner);
+    box.appendChild(h('div', {class:'ownerline', style:'margin-top:10px'}, 'Kurucu: ', h('b', null, ow ? (ow.u === meU ? ow.name + ' (sen)' : shown(ow.u, ow.name)) : s.owner)));
+    // kendi rollerim
+    var mine = srvUserRoles(s, meU);
+    if(founder || mine.length){
+      var rc = h('div', {class:'rchips', style:'margin:0 2px 8px'});
+      if(founder) rc.appendChild(ownChip());
+      mine.forEach(function(r){ rc.appendChild(roleChip(r)); });
+      box.appendChild(rc);
+    }
+    if(srvMy(s, 'roles')) box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openServerRoles(sid); }}, ic('users'), h('span', {style:'flex:1;text-align:left'}, 'Roller ve yetkiler'), h('b', {style:'color:var(--muted)', text:String((s.roles || []).length)})));
+    if(srvMy(s, 'channels')) box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openServerStructure(sid); }}, ic('hash'), 'Kanalları ve kategorileri düzenle'));
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openServerInvite(sid); }}, ic('users'), 'Davet bağlantısı'));
+
+    // üyeler: kurucu, sonra "ayrı göster" işaretli rollere göre gruplar, sonra diğerleri
+    var sec = h('section', null, h('h4', null, 'Üyeler · ' + s.members.length));
+    var groups = [], seen = {};
+    function bucket(key, title){ if(!seen[key]){ seen[key] = {title:title, list:[]}; groups.push(seen[key]); } return seen[key]; }
+    bucket('own', 'Kurucu');
+    (s.roles || []).forEach(function(r){ if(r.hoist) bucket(r.id, r.name); });
+    bucket('rest', 'Üyeler');
+    var sorted = s.members.slice().sort(function(a, b){ var d = srvRank(s, a.u) - srvRank(s, b.u); if(d === 0 || isNaN(d)) return a.name.localeCompare(b.name, 'tr'); return d < 0 ? -1 : 1; });
+    sorted.forEach(function(m){
+      if(m.u === s.owner){ seen.own.list.push(m); return; }
+      var top = srvUserRoles(s, m.u).filter(function(r){ return r.hoist; })[0];
+      (top ? seen[top.id] : seen.rest).list.push(m);
+    });
+    groups.forEach(function(gr){
+      if(!gr.list.length) return;
+      if(groups.length > 1) sec.appendChild(h('div', {class:'grphead', text:gr.title + ' — ' + gr.list.length}));
+      gr.list.forEach(function(m){
+        var col = srvNameColor(s, m.u);
+        var nm = h('b', {text:m.u === meU ? m.name + ' (sen)' : shown(m.u, m.name)}); if(col) nm.style.color = col;
+        var rch = h('div', {class:'rchips'});
+        if(m.u === s.owner) rch.appendChild(ownChip());
+        srvUserRoles(s, m.u).forEach(function(r){ rch.appendChild(roleChip(r)); });
+        var row = h('div', {class:'acct'}, avatar(m.name, m.u, false), h('div', {class:'grow'}, nm, h('small', null, '@' + m.u), rch));
+        var canRole = srvMy(s, 'roles') && m.u !== s.owner && (m.u === meU || srvOutranks(s, meU, m.u)) && (founder || (s.roles || []).some(function(r, i){ return i > srvRank(s, meU); }));
+        if(canRole) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Rolleri', onclick:function(){ openMemberRoles(sid, m.u); }}, ic('users')));
+        else if(founder && m.u !== meU) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Kurucu işlemleri', onclick:function(){ openMemberRoles(sid, m.u); }}, ic('users')));
+        if(m.u !== s.owner && m.u !== meU && srvMy(s, 'kick') && srvOutranks(s, meU, m.u)) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Sunucudan çıkar', onclick:function(){
+          if(!confirm(shown(m.u, m.name) + ' sunucudan çıkarılsın mı?')) return;
+          srvCall('/api/server/update', {s:sid, remove:[m.u]}).then(function(){ again(); });
+        }}, ic('trash')));
+        sec.appendChild(row);
+      });
+    });
+    if(s.members.length < 50 && srvMy(s, 'invite')) sec.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openServerAddMembers(sid); }}, ic('userplus'), 'Kişi ekle'));
+    box.appendChild(sec);
+    box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('\"' + s.name + '\" sunucusundan ayrılmak istediğine emin misin?' + (founder ? '\nKurucu olduğun için kuruculuk sunucudaki en yüksek rütbeli üyeye geçer.' : ''))) return;
+      api('/api/server/update', {body:{s:sid, leave:true}}).then(function(){ closeSheet(); dropServerLocal(sid); }).catch(function(e){ toast(e.message); });
+    }}, ic('logout'), 'Sunucudan ayrıl'));
+    if(founder) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('\"' + s.name + '\" sunucusu, tüm kanalları ve mesajlarıyla herkes için kalıcı olarak silinecek. Emin misin?')) return;
+      api('/api/server/delete', {body:{s:sid}}).then(function(){ closeSheet(); dropServerLocal(sid); toast('Sunucu silindi.'); }).catch(function(e){ toast(e.message); });
+    }}, ic('trash'), 'Sunucuyu sil'));
+  });
+}
+
+/* ---- roller ---- */
+function openServerRoles(sid){
+  var s = SERVERS[sid]; if(!s) return;
+  var meU = me.username, founder = s.owner === meU, myRank = srvRank(s, meU);
+  function again(){ if(SERVERS[sid]) openServerRoles(sid); else closeSheet(); }
+  function belowMe(i){ return founder || i > myRank; }
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Roller ve yetkiler'), h('button', {type:'button', class:'ibtn', onclick:function(){ openServerInfo(sid); }}, ic('x'))));
+    box.appendChild(h('p', {class:'note'}, 'Liste yukarıdan aşağıya yetki sırasıdır. Kimse kendi en yüksek rolünden yüksek ya da eşit bir rolü, ya da o roldeki birini yönetemez. Kurucu her şeyin üstündedir.'));
+    box.appendChild(h('div', {class:'strow'}, h('span', {class:'rdot', style:'--c:#d97706'}), h('div', {class:'grow'}, h('b', null, 'Kurucu'), h('small', null, 'Tüm yetkiler, sunucuyu silme, kuruculuğu devretme')), h('span', {class:'cic'}, ic('lock'))));
+    var roles = s.roles || [];
+    roles.forEach(function(r, i){
+      var cnt = s.members.filter(function(m){ return m.r && m.r.indexOf(r.id) >= 0; }).length;
+      var ok = belowMe(i);
+      function mv(dir){ return h('button', {type:'button', class:'ibtn sm', title:dir < 0 ? 'Yukarı' : 'Aşağı', onclick:function(){ srvCall('/api/server/role', {s:sid, op:'move', id:r.id, dir:dir}).then(again); }}, ic(dir < 0 ? 'up' : 'down')); }
+      var row = h('div', {class:'strow'}, h('span', {class:'rdot', style:'--c:' + (r.color || '#94a3b8')}),
+        h('div', {class:'grow'}, h('b', {text:r.name}), h('small', null, cnt + ' üye' + (r.perms.indexOf('admin') >= 0 ? ' · Yönetici yetkisi' : ''))));
+      if(ok){
+        if(i > 0 && belowMe(i - 1)) row.appendChild(mv(-1));
+        if(i < roles.length - 1) row.appendChild(mv(1));
+        row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Düzenle', onclick:function(){ openRoleEditor(sid, r.id); }}, ic('pencil')));
+      } else row.appendChild(h('span', {class:'cic', title:'Bu rolü yönetemezsin'}, ic('lock')));
+      box.appendChild(row);
+    });
+    if(!roles.length) box.appendChild(h('div', {class:'emptylist'}, 'Henüz rol yok. Aşağıdan oluştur.'));
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openRoleEditor(sid, null); }}, ic('plus'), 'Rol oluştur'));
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openRoleEditor(sid, '@everyone'); }}, ic('users'), h('span', {style:'flex:1;text-align:left'}, '@everyone (herkesin yetkileri)')));
+  });
+}
+function openRoleEditor(sid, rid){
+  var s = SERVERS[sid]; if(!s) return;
+  var every = rid === '@everyone', role = rid && !every ? srvRoleById(s, rid) : null;
+  if(rid && !every && !role) return openServerRoles(sid);
+  var perms = every ? (s.ev || []).slice() : role ? role.perms.slice() : [];
+  var color = role ? (role.color || '') : '', hoist = role ? !!role.hoist : false;
+  function back(){ openServerRoles(sid); }
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, every ? '@everyone' : role ? 'Rolü düzenle' : 'Yeni rol'), h('button', {type:'button', class:'ibtn', onclick:back}, ic('x'))));
+    var name = null, sw = null;
+    if(every) box.appendChild(h('p', {class:'note'}, 'Sunucudaki herkesin sahip olduğu yetkiler. Yönetici yetkisi herkese verilemez.'));
+    else {
+      name = h('input', {type:'text', maxlength:'30', value:role ? role.name : '', placeholder:'Rol adı (ör. Moderatör)', style:INP_STYLE});
+      box.appendChild(name);
+      box.appendChild(h('h4', null, 'Renk'));
+      sw = h('div', {class:'swatches'});
+      var paintSw = function(){
+        clear(sw);
+        var none = h('button', {type:'button', class:'none' + (!color ? ' on' : ''), title:'Renksiz', onclick:function(){ color = ''; paintSw(); }}, '∅');
+        sw.appendChild(none);
+        ROLE_COLORS.forEach(function(c){ sw.appendChild(h('button', {type:'button', class:color === c ? 'on' : '', style:'--c:' + c, onclick:function(){ color = c; paintSw(); }})); });
+        var custom = h('label', {class:(color && ROLE_COLORS.indexOf(color) < 0) ? 'on' : '', style:'--c:' + ((color && ROLE_COLORS.indexOf(color) < 0) ? color : 'transparent') + ';background-image:' + ((color && ROLE_COLORS.indexOf(color) < 0) ? 'none' : 'conic-gradient(red,yellow,lime,aqua,blue,magenta,red)'), title:'Kendi rengin'});
+        var ci = h('input', {type:'color', value:color || '#3b82f6'});
+        ci.addEventListener('input', function(){ color = ci.value; custom.style.setProperty('--c', color); custom.style.backgroundImage = 'none'; });
+        ci.addEventListener('change', function(){ color = ci.value; paintSw(); });
+        custom.appendChild(ci); sw.appendChild(custom);
+      };
+      paintSw(); box.appendChild(sw);
+      var hrow = h('button', {type:'button', class:'permrow' + (hoist ? ' on' : '')}, h('div', {class:'pt'}, h('b', null, 'Üye listesinde ayrı göster'), h('small', null, 'Bu roldeki üyeler, sunucu ayarlarındaki üye listesinde kendi başlığı altında toplanır.')), h('span', {class:'sw'}));
+      hrow.onclick = function(){ hoist = !hoist; hrow.classList.toggle('on', hoist); };
+      box.appendChild(hrow);
+    }
+    box.appendChild(h('h4', null, 'Yetkiler'));
+    PERM_DEFS.forEach(function(d){
+      if(every && d.k === 'admin') return;
+      var allowed = srvMy(s, d.k);                 // sahip olmadığın yetkiyi veremez ya da alamazsın
+      var row = h('button', {type:'button', class:'permrow' + (perms.indexOf(d.k) >= 0 ? ' on' : '') + (allowed ? '' : ' dis')}, h('div', {class:'pt'}, h('b', null, d.n), h('small', null, d.d + (allowed ? '' : ' (Bu yetkiye sen sahip değilsin.)'))), h('span', {class:'sw'}));
+      row.onclick = function(){
+        var i = perms.indexOf(d.k);
+        if(i >= 0) perms.splice(i, 1); else perms.push(d.k);
+        row.classList.toggle('on', i < 0);
+      };
+      box.appendChild(row);
+    });
+    var go = h('button', {type:'button', class:'pbtn'}, ic('check'), role || every ? 'Kaydet' : 'Rolü oluştur');
+    go.onclick = function(){
+      var body;
+      if(every) body = {s:sid, op:'everyone', perms:perms};
+      else {
+        var nm = name.value.trim();
+        if(!nm){ toast('Role bir ad ver.'); return; }
+        body = role ? {s:sid, op:'edit', id:role.id, name:nm, color:color, hoist:hoist ? 1 : 0, perms:perms} : {s:sid, op:'add', name:nm, color:color, hoist:hoist ? 1 : 0, perms:perms};
+      }
+      go.disabled = true;
+      srvCall('/api/server/role', body).then(function(r){ if(r){ toast(role || every ? 'Rol güncellendi.' : 'Rol oluşturuldu.'); back(); } else go.disabled = false; });
+    };
+    box.appendChild(go);
+    if(role) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('\"' + role.name + '\" rolü silinsin mi? Rolü olan üyelerden alınır.')) return;
+      srvCall('/api/server/role', {s:sid, op:'delete', id:role.id}).then(function(r){ if(r){ toast('Rol silindi.'); back(); } });
+    }}, ic('trash'), 'Rolü sil'));
+    setTimeout(function(){ try{ if(name && !role) name.focus(); }catch(e){} }, 250);
+  });
+}
+function openMemberRoles(sid, u){
+  var s = SERVERS[sid]; if(!s) return;
+  var m = srvMember(s, u); if(!m) return openServerInfo(sid);
+  var meU = me.username, founder = s.owner === meU, myRank = srvRank(s, meU);
+  function again(){ if(SERVERS[sid] && srvMember(SERVERS[sid], u)) openMemberRoles(sid, u); else openServerInfo(sid); }
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, shown(u, m.name)), h('button', {type:'button', class:'ibtn', onclick:function(){ openServerInfo(sid); }}, ic('x'))));
+    var canRoles = srvMy(s, 'roles') && (u === meU || srvOutranks(s, meU, u));
+    if(canRoles){
+      box.appendChild(h('p', {class:'note'}, 'Kendi en yüksek rolünün altındaki rolleri verebilir ya da alabilirsin.'));
+      var roles = s.roles || [], any = false;
+      roles.forEach(function(r, i){
+        var has = m.r && m.r.indexOf(r.id) >= 0;
+        var ok = founder || i > myRank;
+        if(ok) any = true;
+        var row = h('button', {type:'button', class:'permrow' + (has ? ' on' : '') + (ok ? '' : ' dis')}, h('span', {class:'rdot', style:'--c:' + (r.color || '#94a3b8') + ';margin-top:3px'}), h('div', {class:'pt'}, h('b', null, r.name), r.perms.indexOf('admin') >= 0 ? h('small', null, 'Yönetici yetkisi') : null), h('span', {class:'sw'}));
+        row.onclick = function(){ srvCall('/api/server/role', {s:sid, op:'assign', id:r.id, u:u, on:!has}).then(function(res){ if(res) again(); }); };
+        box.appendChild(row);
+      });
+      if(!roles.length || !any) box.appendChild(h('div', {class:'emptylist'}, !roles.length ? 'Henüz rol yok.' : 'Verebileceğin rol yok.'));
+    }
+    if(founder && u !== meU) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('Sunucunun kurucusu ' + shown(u, m.name) + ' olsun mu? Sen kurucu olmaktan çıkarsın ve bunu sadece yeni kurucu geri verebilir.')) return;
+      srvCall('/api/server/update', {s:sid, transfer:u}).then(function(r){ if(r){ toast('Kurucu değişti.'); openServerInfo(sid); } });
+    }}, ic('users'), 'Kuruculuğu bu kişiye devret'));
+  });
+}
+function openServerInvite(sid){
+  var s = SERVERS[sid]; if(!s) return;
+  var owner = srvMy(s, 'server');
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Davet bağlantısı'), h('button', {type:'button', class:'ibtn', onclick:function(){ openServerInfo(sid); }}, ic('x'))));
+    box.appendChild(h('p', {class:'note'}, 'Bu bağlantıyı açan ve giriş yapan herkes sunucuya katılır. Sadece güvendiklerinle paylaş.'));
+    var inp = h('input', {type:'text', class:'linkbox', readonly:'readonly', value:'Yükleniyor...'});
+    box.appendChild(inp);
+    var link = '';
+    function load(reset){
+      api('/api/server/invite', {body:{s:sid, reset:!!reset}}).then(function(r){ link = location.origin + '/?sjoin=' + r.code; inp.value = link; }).catch(function(e){ toast(e.message); });
+    }
+    load(false);
+    box.appendChild(h('button', {type:'button', class:'pbtn', onclick:function(){
+      if(!link) return;
+      if(navigator.share){ navigator.share({title:s.name, text:s.name + ' sunucusuna katıl', url:link}).catch(function(){}); return; }
+      inp.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ toast('Bağlantı kopyalandı.'); }).catch(function(){ try{ document.execCommand('copy'); toast('Bağlantı kopyalandı.'); }catch(e){} });
+    }}, 'Bağlantıyı paylaş / kopyala'));
+    if(owner) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('Eski bağlantı çalışmaz olacak. Yenilensin mi?')) return;
+      load(true); toast('Bağlantı yenilendi.');
+    }}, ic('trash'), 'Bağlantıyı yenile'));
+  });
+}
+function openServerAddMembers(sid){
+  var s = SERVERS[sid]; if(!s) return;
+  var sel = {}, exclude = {};
+  s.members.forEach(function(m){ exclude[m.u] = 1; });
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Sunucuya kişi ekle'), h('button', {type:'button', class:'ibtn', onclick:function(){ openServerInfo(sid); }}, ic('x'))));
+    var go = h('button', {type:'button', class:'pbtn', disabled:'disabled'}, ic('userplus'), 'Ekle');
+    var chipsEl, picker;
+    function changed(){ chipsEl.update(); if(Object.keys(sel).length) go.removeAttribute('disabled'); else go.setAttribute('disabled', 'disabled'); }
+    chipsEl = chipsFor(sel, function(){ changed(); picker.parentNode.replaceChild(picker = buildPicker(exclude, sel, changed), picker); });
+    picker = buildPicker(exclude, sel, changed);
+    box.appendChild(chipsEl); box.appendChild(picker); box.appendChild(go);
+    go.onclick = function(){
+      go.disabled = true;
+      srvCall('/api/server/update', {s:sid, add:Object.keys(sel)}).then(function(r){ if(r) openServerInfo(sid); else go.disabled = false; });
+    };
+  });
+}
+
+/* ---- kanal ve kategori düzenleme (yönetici) ---- */
+function openTextSheet(title, value, onSave, onBack){
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, title), h('button', {type:'button', class:'ibtn', onclick:onBack}, ic('x'))));
+    var inp = h('input', {type:'text', maxlength:'30', value:value || '', style:INP_STYLE});
+    var go = h('button', {type:'button', class:'pbtn'}, 'Kaydet');
+    go.onclick = function(){ var v = inp.value.trim(); if(!v){ toast('Bir ad yaz.'); return; } onSave(v); };
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') go.onclick(); });
+    box.appendChild(inp); box.appendChild(go);
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 250);
+  });
+}
+function openServerStructure(sid){
+  var s = SERVERS[sid]; if(!s) return;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Kanallar ve kategoriler'), h('button', {type:'button', class:'ibtn', onclick:function(){ openServerInfo(sid); }}, ic('x'))));
+    box.appendChild(h('p', {class:'note'}, 'Okla sırayı değiştir. Kategori silinirse içindeki kanallar silinmez, kategorisiz kalır.'));
+    function again(){ openServerStructure(sid); }
+    function mv(path, body, dir, label){
+      return h('button', {type:'button', class:'ibtn sm', title:label, onclick:function(){ body.dir = dir; srvCall(path, body).then(again); }}, ic(dir < 0 ? 'up' : 'down'));
+    }
+    function chanLines(list){
+      list.forEach(function(ch){
+        box.appendChild(h('div', {class:'strow'},
+          h('span', {class:'cic'}, ic(ch.type === 'voice' ? 'volume' : 'hash')),
+          h('div', {class:'grow'}, h('b', null, chanTitle(ch)), ch.ro ? h('small', null, 'Sadece yetkililer yazar') : null),
+          mv('/api/server/chan', {s:sid, op:'move', g:ch.g}, -1, 'Yukarı'), mv('/api/server/chan', {s:sid, op:'move', g:ch.g}, 1, 'Aşağı'),
+          h('button', {type:'button', class:'ibtn sm', title:'Düzenle', onclick:function(){ openChanEditor(sid, ch.g); }}, ic('pencil'))));
+      });
+    }
+    var byCat = {};
+    s.chans.forEach(function(ch){ (byCat[ch.cat || ''] = byCat[ch.cat || ''] || []).push(ch); });
+    if((byCat[''] || []).length){
+      box.appendChild(h('div', {class:'strow cat'}, h('div', {class:'grow'}, h('b', null, 'Kategorisiz'))));
+      chanLines(byCat['']);
+    }
+    s.cats.forEach(function(cat){
+      box.appendChild(h('div', {class:'strow cat'}, h('div', {class:'grow'}, h('b', null, cat.name)),
+        mv('/api/server/cat', {s:sid, op:'move', id:cat.id}, -1, 'Kategoriyi yukarı'), mv('/api/server/cat', {s:sid, op:'move', id:cat.id}, 1, 'Kategoriyi aşağı'),
+        h('button', {type:'button', class:'ibtn sm', title:'Kanal ekle', onclick:function(){ openChanEditor(sid, null, cat.id); }}, ic('plus')),
+        h('button', {type:'button', class:'ibtn sm', title:'Adını değiştir', onclick:function(){
+          openTextSheet('Kategori adı', cat.name, function(v){ srvCall('/api/server/cat', {s:sid, op:'rename', id:cat.id, name:v}).then(again); }, again);
+        }}, ic('pencil')),
+        h('button', {type:'button', class:'ibtn sm', title:'Kategoriyi sil', onclick:function(){
+          if(!confirm('"' + cat.name + '" kategorisi silinsin mi? İçindeki kanallar silinmez.')) return;
+          srvCall('/api/server/cat', {s:sid, op:'delete', id:cat.id}).then(again);
+        }}, ic('trash'))));
+      chanLines(byCat[cat.id] || []);
+    });
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){ openChanEditor(sid, null, ''); }}, ic('hash'), 'Kanal ekle'));
+    box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:function(){
+      openTextSheet('Yeni kategori', '', function(v){ srvCall('/api/server/cat', {s:sid, op:'add', name:v}).then(again); }, again);
+    }}, ic('plus'), 'Kategori ekle'));
+  });
+}
+function openChanEditor(sid, gid, presetCat){
+  var s = SERVERS[sid]; if(!s) return;
+  var ch = gid ? s.chans.filter(function(x){ return x.g === gid; })[0] : null;
+  if(gid && !ch) return;
+  var type = ch ? ch.type : 'text', ro = ch ? !!ch.ro : false;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, ch ? 'Kanalı düzenle' : 'Yeni kanal'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    if(!ch){
+      var t1 = h('button', {type:'button', class:'tchip on'}, ic('hash'), 'Metin'), t2 = h('button', {type:'button', class:'tchip'}, ic('volume'), 'Sesli');
+      var paintT = function(){ t1.classList.toggle('on', type === 'text'); t2.classList.toggle('on', type === 'voice'); roRow.classList.toggle('hidden', type === 'voice'); };
+      t1.onclick = function(){ type = 'text'; paintT(); }; t2.onclick = function(){ type = 'voice'; paintT(); };
+      box.appendChild(h('div', {class:'stc'}, t1, t2));
+    }
+    var name = h('input', {type:'text', maxlength:'40', value:ch ? ch.name : '', placeholder:'kanal-adı', style:INP_STYLE});
+    var icon = h('input', {type:'text', maxlength:'12', value:ch ? ch.icon : '', placeholder:'Simge (emoji, istersen). Listede 「📜」kurallar gibi görünür', style:INP_STYLE});
+    box.appendChild(name); box.appendChild(icon);
+    var emj = h('div', {class:'emjrow'});
+    SRV_EMOJIS.forEach(function(e){ emj.appendChild(h('button', {type:'button', onclick:function(){ icon.value = e; }}, e)); });
+    box.appendChild(emj);
+    box.appendChild(h('h4', null, 'Kategori'));
+    var cat = h('select', {class:'sel-in'}, h('option', {value:'', text:'Kategorisiz'}));
+    s.cats.forEach(function(c){ cat.appendChild(h('option', {value:c.id, text:c.name})); });
+    cat.value = ch ? (ch.cat || '') : (presetCat || '');
+    box.appendChild(cat);
+    var roRow = h('button', {type:'button', class:'rowbtn'});
+    function paintRo(){ clear(roRow); roRow.appendChild(ic('lock')); roRow.appendChild(h('span', {style:'flex:1;text-align:left'}, 'Sadece yetkililer yazabilsin (duyuru, kurallar)')); roRow.appendChild(h('b', {text:ro ? 'Açık' : 'Kapalı', style:'color:' + (ro ? 'var(--acc)' : 'var(--muted)')})); }
+    roRow.onclick = function(){ ro = !ro; paintRo(); };
+    paintRo();
+    if(type === 'voice') roRow.classList.add('hidden');
+    box.appendChild(roRow);
+    var go = h('button', {type:'button', class:'pbtn'}, ic('check'), ch ? 'Kaydet' : 'Kanalı oluştur');
+    go.onclick = function(){
+      var nm = name.value.trim();
+      if(!nm){ toast('Kanala bir ad ver.'); return; }
+      go.disabled = true;
+      var body = ch ? {s:sid, op:'edit', g:gid, name:nm, icon:icon.value.trim(), cat:cat.value, ro:ro ? 1 : 0}
+                    : {s:sid, op:'add', name:nm, icon:icon.value.trim(), type:type, cat:cat.value, ro:ro ? 1 : 0};
+      srvCall('/api/server/chan', body).then(function(r){ if(r){ closeSheet(); toast(ch ? 'Kanal güncellendi.' : 'Kanal eklendi.'); } else go.disabled = false; });
+    };
+    box.appendChild(go);
+    if(ch) box.appendChild(h('button', {type:'button', class:'rowbtn danger', onclick:function(){
+      if(!confirm('"' + ch.name + '" kanalı mesajları ve dosyalarıyla birlikte herkes için silinecek. Emin misin?')) return;
+      srvCall('/api/server/chan', {s:sid, op:'delete', g:gid}).then(function(r){ if(r){ closeSheet(); toast('Kanal silindi.'); } });
+    }}, ic('trash'), 'Kanalı sil'));
+    setTimeout(function(){ try{ if(!ch) name.focus(); }catch(e){} }, 250);
+  });
+}
+
 /* ================= bildirim paneli ================= */
 // Her güncellemede bu listeyi yeni eklenenlerle değiştir: liste değişince yenilikler herkese bir kez gösterilir.
 var RELEASE = {
   items:[
+    'Yeni: Sunucularda rol sistemi! Kurucu, Yönetici, Moderatör ve istediğin kadar özel rol; renkli rozet, yetki ve sıra (hiyerarşi) ile Discord gibi',
+    'Sunucu ayarları > Roller ve yetkiler: rol oluştur, renk seç, yetkileri aç/kapat, sırayı değiştir; üyenin yanındaki simgeden rol ver',
+    'Yetkiler: Yönetici, sunucuyu yönet, rolleri yönet, kanalları yönet, üyeleri çıkar, üye ekle, mesajları yönet, kilitli kanallara yaz',
+    'Sunucuyu kuran Kurucu olur; sunucuyu silmek ve kuruculuğu başkasına devretmek sadece onda. Yeni sunucuya Yönetici ve Moderatör rolleri hazır gelir',
+    'Yeni: Sunucular! Soldaki şeritteki + ile Discord gibi sunucu kur: kategoriler, # metin kanalları ve sesli kanallar',
+    'Sunucuda kanalları, kategorileri ve sırayı yönetici düzenler; duyuru / kurallar gibi sadece yöneticinin yazdığı kanallar yapılabilir',
+    'Sunucuya davet bağlantısıyla katıl; sesli kanala dokununca kimseyi aramadan doğrudan katılırsın',
     'Sesli mesajların yeni görünümü: dalga şekli, süre, 1X / 1.5X / 2X hız ve ses düğmesi',
     'Ses kaydederken canlı dalga görünür',
     'Ses mesajının sonunun kesilmesi düzeltildi',
@@ -2310,6 +2976,7 @@ es.addEventListener('pinned', function(ev){ var p = JSON.parse(ev.data); applyPi
 es.addEventListener('gpinned', function(ev){ var p = JSON.parse(ev.data); applyPin('g:' + p.g, p.id, p.pin); });
   es.addEventListener('gmsg', function(ev){ onGMsg(JSON.parse(ev.data)); });
   es.addEventListener('group', function(ev){ onGroupEvt(JSON.parse(ev.data)); });
+  es.addEventListener('server', function(ev){ onServerEvt(JSON.parse(ev.data)); });
   es.addEventListener('gcall', function(ev){ onGCall(JSON.parse(ev.data)); });
   es.addEventListener('gring', function(ev){ onGRing(JSON.parse(ev.data)); });
   es.addEventListener('gsignal', function(ev){ onGSignal(JSON.parse(ev.data)); });
@@ -2328,6 +2995,8 @@ es.addEventListener('gpinned', function(ev){ var p = JSON.parse(ev.data); applyP
 function refreshAll(){
   api('/api/me').then(function(r){
     var fresh = new Map();
+    SERVERS = {}; (r.servers || []).forEach(ingestServer);
+    if(curServer && !SERVERS[curServer]){ curServer = null; $('side').classList.remove('srvmode'); }
     r.chats.forEach(function(c){ ingestChat(c); fresh.set(c.user, c); });
     chats = fresh;
     renderList();
@@ -2364,7 +3033,7 @@ function applyGroup(g){
   ingestGroup(g);
   var key = 'g:' + g.g, c = chats.get(key);
   if(!c){ c = {user:key, name:g.name, online:false, lastSeen:0, last:null, unread:0}; chats.set(key, c); }
-  c.name = g.name; c.av = g.av; c.group = g;
+  c.name = gLabel(g); c.av = g.av; c.group = g;
   renderList();
   if(current === key){ updateHeader(); renderMessages(); }
 }
@@ -2563,7 +3232,7 @@ function loadHistory(user){
   var gk = isG(user);
   return api(gk ? '/api/ghistory?g=' + user.slice(2) + '&limit=' + HIST_PAGE : '/api/history?with=' + encodeURIComponent(user) + '&limit=' + HIST_PAGE).then(function(r){
     histMore[user] = !!r.more;
-    if(gk){ ingestGroup(r.group); r.messages = r.messages.map(gm); var gc = chats.get(user); if(gc){ gc.name = r.group.name; gc.group = r.group; } }
+    if(gk){ ingestGroup(r.group); r.messages = r.messages.map(gm); var gc = chats.get(user); if(gc){ gc.name = gLabel(r.group); gc.group = r.group; } }
     var arr = msgs.get(user) || [];
     var pending = arr.filter(function(m){ return m.status === 'pending' || m.status === 'failed'; });
     var merged = r.messages.slice();
@@ -2590,8 +3259,15 @@ function tickNode(status){
 function renderList(){
   var box = $('list');
   clear(box);
+  renderRail();
+  if(curServer){
+    var sv = SERVERS[curServer];
+    if(sv){ renderServerView(box, sv); return; }
+    curServer = null; $('side').classList.remove('srvmode');
+  }
   var q = $('search').value.trim().toLowerCase();
   var items = Array.from(chats.values()).filter(function(c){
+    if(c.group && c.group.srv) return false;   // kanallar sunucu görünümünde
     if(!c.last && c.user !== current && !isG(c.user)) return false;
     if(!q || c.name.toLowerCase().indexOf(q) >= 0 || c.user.indexOf(q) >= 0 || (NICKS[c.user] || '').toLowerCase().indexOf(q) >= 0) return true;
     if(isG(c.user) && c.group) return c.group.members.some(function(m){ return m.name.toLowerCase().indexOf(q) >= 0 || m.u.indexOf(q) >= 0; });
@@ -2690,6 +3366,7 @@ function openChat(user){
   current = user;
   var c = ensureChat(user);
   c.unread = 0;
+  syncServerView(user);
   $('app').classList.add('chat-open');
   $('empty').classList.add('hidden');
   $('chatView').classList.remove('hidden');
@@ -2782,7 +3459,7 @@ function openContactInfo(user){
     setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 250);
   });
 }
-function hdrClick(){ if(!current) return; if(isG(current)) openGroupInfo(current.slice(2)); else openContactInfo(current); }
+function hdrClick(){ if(!current) return; if(isG(current)){ var hg = GROUPS[current.slice(2)]; if(hg && hg.srv) openServerInfo(hg.srv); else openGroupInfo(current.slice(2)); } else openContactInfo(current); }
 $('hName').parentNode.addEventListener('click', hdrClick);
 ['hName', 'hAv'].forEach(function(id){ var el = $(id); if(el) attachCtx(id === 'hName' ? el.parentNode : el, function(){ return (current && !isG(current)) ? userMenuItems(current, (chats.get(current) || {}).name) : null; }); });
 $('hAv').addEventListener('click', hdrClick);
@@ -2796,8 +3473,19 @@ function updateHeader(){
   $('gSrchBtn').classList.toggle('hidden', !grp); $('vidBtn').title = grp ? 'Grup görüntülü arama' : 'Görüntülü ara'; $('audBtn').title = grp ? 'Grup sesli arama' : 'Sesli ara'; gUpdateBanner();
   var hdr = $('hName').parentNode;
   hdr.style.cursor = 'pointer'; $('hAv').style.cursor = 'pointer';
+  var gx = grp ? GROUPS[current.slice(2)] : null, roNow = !!(gx && gx.ro && !chanCanC(gx, 'announce'));
+  $('composer').classList.toggle('hidden', roNow); $('roBar').classList.toggle('hidden', !roNow);
   if(grp){
     var g = GROUPS[current.slice(2)];
+    if(g && g.srv){
+      var shu = hue((g.sname || '') + g.srv);
+      clear($('hAv'));
+      $('hAv').appendChild(h('div', {class:'avatar grp', style:'background:linear-gradient(140deg,hsl(' + shu + ',68%,56%),hsl(' + ((shu + 42) % 360) + ',66%,44%))'}, ic(g.ctype === 'voice' ? 'volume' : 'hash')));
+      $('hName').textContent = (g.icon ? '「' + g.icon + '」' : '') + g.name + (c.muted ? ' 🔕' : '');
+      s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g.sname || 'Sunucu') + (g.ro ? ' · 🔒 sadece yetkililer yazar' : '') + (g.dis ? ' · ⏳ ' + disText(g.dis) : '');
+      s.className = isT ? 'green' : '';
+      return;
+    }
     s.textContent = isT ? (typingWho[current] || 'Biri') + ' yazıyor...' : (g && g.dis ? '⏳ ' + disText(g.dis) + ' · ' : '') + (g ? g.members.slice().sort(function(a, b){ return (b.u === g.owner) - (a.u === g.owner); }).map(function(m){ return (m.u === me.username ? 'Sen' : shown(m.u, m.name)) + (m.u === g.owner ? ' (yönetici)' : ''); }).join(', ') : '');
     s.className = isT ? 'green' : '';
     return;
@@ -3130,7 +3818,7 @@ function showMsgMenu(m, x, y){
   if(pending) item('trash', 'Sil', 'danger', function(){ removeLocal(m); });
   else {
     item('trash', 'Benden sil', '', function(){ deleteMsg(m, 'me'); });
-    var gOwner = isG(m.to) && GROUPS[m.to.slice(2)] && GROUPS[m.to.slice(2)].owner === me.username;
+    var gOwner = isG(m.to) && chanCanC(GROUPS[m.to.slice(2)], 'messages');
     if((mine || gOwner) && m.kind !== 'call' && m.kind !== 'deleted' && m.kind !== 'sys') item('ban', 'Herkesten sil', 'danger', function(){ deleteMsg(m, 'all'); });
   }
   document.body.appendChild(box);
@@ -3387,7 +4075,10 @@ function bubble(m){
     return db2;
   }
   var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')}); b.setAttribute('data-mid', m.id);
-  if(isG(m.to) && !out){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sn = h('span', {class:'snd', style:'color:hsl(' + hs + ',70%,62%)', text:nameOf(m.from)}); if(gg0 && gg0.owner === m.from) sn.appendChild(h('span', {class:'adm', text:'yönetici'})); b.appendChild(sn); }
+  if(isG(m.to) && !out){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sS = gg0 && gg0.srv ? SERVERS[gg0.srv] : null, rcol = sS ? srvNameColor(sS, m.from) : '', sn = h('span', {class:'snd', style:'color:' + (rcol || 'hsl(' + hs + ',70%,62%)'), text:nameOf(m.from)});
+    if(sS){ var bg = srvBadge(sS, m.from); if(bg){ var ba = h('span', {class:'adm', text:bg.text}); if(bg.color) ba.style.cssText = 'color:' + bg.color + ';background:' + bg.color + '26'; sn.appendChild(ba); } }
+    else if(gg0 && gg0.owner === m.from) sn.appendChild(h('span', {class:'adm', text:'yönetici'}));
+    b.appendChild(sn); }
   if(m.fwd) b.appendChild(h('span', {class:'fwd'}, ic('forward'), 'İletildi'));
   if(m.rp){
     b.appendChild(h('div', {class:'quote', onclick:function(e){ e.stopPropagation(); jumpHere(m.rp.id); }},

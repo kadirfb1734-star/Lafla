@@ -30,7 +30,11 @@ const CALL_TTL = 45 * 1000;
 try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 
 /* ------------------------------------------------------------ veri */
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, mygifs: {} };
+/* sunucu rolleri: yetki listesi (ayrıntı için aşağıdaki 'roller ve yetkiler' bölümüne bak) */
+const PERMS = ['admin', 'server', 'roles', 'channels', 'kick', 'invite', 'messages', 'announce'];
+const ROLE_MAX = 25;
+const EVERYONE_DEFAULT = ['invite'];
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, mygifs: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -39,6 +43,8 @@ function applyRaw(raw) {
   db.push = raw.push || {};
   db.vapid = raw.vapid || null;
   db.groups = raw.groups || {};
+  db.servers = raw.servers || {};
+  Object.values(db.servers).forEach((x) => { try { sRoles(x); } catch (e) { /* */ } });
   db.gmsgs = raw.gmsgs || [];
   db.nicks = raw.nicks || {};
   db.friends = raw.friends || {};
@@ -311,7 +317,7 @@ function gcallLeave(g, u) {
   if (!c.parts.size) {
     gcalls.delete(g.id);
     for (const [k, v] of gring) if (v.g === g.id) gring.delete(k);
-    sysMsg(g, c.by, 'Grup araması bitti · ' + fmtMin(Date.now() - c.started));
+    if (g.ctype !== 'voice') sysMsg(g, c.by, 'Grup araması bitti · ' + fmtMin(Date.now() - c.started));
   }
   gcallPush(g);
 }
@@ -333,6 +339,8 @@ function pubGroup(g) {
   return {
     g: g.id, name: g.name, owner: g.owner, av: g.av || 0, call: gcallInfo(g.id),
     dis: g.dis || 0,
+    srv: g.server || '', sname: g.server && db.servers[g.server] ? db.servers[g.server].name : '',
+    ctype: g.server ? (g.ctype === 'voice' ? 'voice' : 'text') : '', ro: g.ro ? 1 : 0, icon: g.icon || '', cat: g.cat || '',
     members: g.members.map((u) => ({ u, name: db.users[u] ? db.users[u].name : u, av: db.users[u] ? db.users[u].av || 0 : 0 })),
   };
 }
@@ -367,7 +375,7 @@ function addGmsg(g, m) {
   if (g.dis && m.kind !== 'sys') m.exp = (m.ts || Date.now()) + g.dis * 1000;
   db.gmsgs.push(m);
   save();
-  const payload = { msg: pubG(m), name: db.users[m.from] ? db.users[m.from].name : m.from, gname: g.name };
+  const payload = { msg: pubG(m), name: db.users[m.from] ? db.users[m.from].name : m.from, gname: chanLabel(g) };
   toGroup(g, 'gmsg', payload);
   if (m.kind !== 'sys') {
     const ment = mentionSet(m.text, g);
@@ -377,6 +385,166 @@ function addGmsg(g, m) {
 function sysMsg(g, from, text) {
   addGmsg(g, { id: crypto.randomBytes(8).toString('hex'), cid: '', g: g.id, from, text, kind: 'sys', ts: Date.now(), rb: [] });
 }
+/* ------------------------------------------------------------- sunucular
+ * Discord gibi: bir sunucu = kategoriler + kanallar. Her kanal, sunucuya bağlı
+ * bir grup kaydıdır (g.server, g.cat, g.ctype 'text'|'voice', g.ro, g.icon, g.ord).
+ * Böylece mesaj, dosya, GIF, sabitleme, arama, @etiket, bildirim, okundu vb. hepsi
+ * kanalda hazır çalışır. Sesli kanal = grup araması. */
+const SERVER_MAX = 50, SERVER_CHANS = 40, SERVER_CATS = 15;
+function sOf(id) { return /^[a-f0-9]{10}$/.test(String(id)) ? db.servers[id] || null : null; }
+function inServer(s, u) { return !!s && s.members.includes(u); }
+function chansOf(s) { return Object.values(db.groups).filter((g) => g.server === s.id).sort((a, b) => (a.ord || 0) - (b.ord || 0)); }
+function chanLabel(g) { return g.server && db.servers[g.server] ? db.servers[g.server].name + ' › ' + (g.ctype === 'voice' ? '' : '#') + g.name : g.name; }
+function cleanIcon(v) {
+  const t = String(v == null ? '' : v).replace(/\s/g, '');
+  const cp = Array.from(t);
+  if (!cp.length || cp.length > 8 || /[\p{L}\p{N}<>&"'\\]/u.test(t) || t.length > 24) return '';
+  return t;
+}
+function pubChan(g) { return { g: g.id, name: g.name, icon: g.icon || '', type: g.ctype === 'voice' ? 'voice' : 'text', ro: g.ro ? 1 : 0, cat: g.cat || '', ord: g.ord || 0 }; }
+/* ---- roller ve yetkiler (Discord gibi)
+ * s.owner = Kurucu: her şeye yetkisi var, sunucuyu silebilir, sahipliği devredebilir.
+ * s.roles = roller, EN YÜKSEKTEN EN DÜŞÜĞE sıralı: { id, name, color, perms[], hoist }.
+ * s.mr    = { kullanıcı: [rolId, ...] }, s.ev = @everyone (herkesin) yetkileri.
+ * Sıra (hiyerarşi): kimse kendi en yüksek rolünden yüksek ya da eşit bir rolü / üyeyi yönetemez.
+ * Kurucu hiyerarşinin üstündedir. 'admin' yetkisi (Yönetici) tüm yetkileri verir ama
+ * sunucuyu silmeyi ve sahipliği devretmeyi vermez (sadece Kurucu). */
+function sRoles(s) {
+  if (!Array.isArray(s.roles)) s.roles = [];
+  if (!s.mr || typeof s.mr !== 'object' || Array.isArray(s.mr)) s.mr = {};
+  if (!Array.isArray(s.ev)) s.ev = EVERYONE_DEFAULT.slice();
+  return s;
+}
+function cleanPerms(v) {
+  const out = [];
+  (Array.isArray(v) ? v : []).forEach((p) => { p = String(p); if (PERMS.includes(p) && !out.includes(p)) out.push(p); });
+  return out;
+}
+function cleanColor(v) { v = String(v == null ? '' : v).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : ''; }
+function roleOf(s, id) { return s.roles.find((r) => r.id === id) || null; }
+function userRoleIds(s, u) {
+  sRoles(s);
+  const have = s.mr[u];
+  return Array.isArray(have) ? s.roles.filter((r) => have.includes(r.id)).map((r) => r.id) : [];
+}
+function roleRank(s, u) {   // küçük sayı = yüksek. Kurucu -1, rolü olmayan Infinity
+  if (s.owner === u) return -1;
+  sRoles(s);
+  const have = s.mr[u] || [];
+  let best = Infinity;
+  s.roles.forEach((r, i) => { if (have.includes(r.id) && i < best) best = i; });
+  return best;
+}
+function can(s, u, perm) {
+  if (!s || !inServer(s, u)) return false;
+  if (s.owner === u) return true;
+  sRoles(s);
+  if (s.ev.includes(perm)) return true;
+  const have = s.mr[u] || [];
+  for (const r of s.roles) if (have.includes(r.id) && (r.perms.includes('admin') || r.perms.includes(perm))) return true;
+  return false;
+}
+function outranks(s, me, target) { return roleRank(s, me) < roleRank(s, target); }
+function chanCan(g, u, perm) {
+  if (g.server) return can(db.servers[g.server], u, perm);
+  return g.owner === u;
+}
+function nextOwner(s) {
+  let best = null, br = Infinity;
+  for (const u of s.members) { const r = roleRank(s, u); if (best === null || r < br) { best = u; br = r; } }
+  return best;
+}
+function pubRole(r) { return { id: r.id, name: r.name, color: r.color || '', perms: r.perms.slice(), hoist: r.hoist ? 1 : 0 }; }
+function pubServer(s) {
+  sRoles(s);
+  return {
+    s: s.id, name: s.name, icon: s.icon || '', owner: s.owner, created: s.created,
+    cats: s.cats.map((c) => ({ id: c.id, name: c.name })),
+    chans: chansOf(s).map(pubChan),
+    roles: s.roles.map(pubRole), ev: s.ev.slice(),
+    members: s.members.map((u) => ({ u, name: db.users[u] ? db.users[u].name : u, av: db.users[u] ? db.users[u].av || 0 : 0, r: userRoleIds(s, u) })),
+  };
+}
+function toServer(s, event, data, except) { for (const u of s.members) if (u !== except) pushTo(u, event, data); }
+function serverPush(s) { toServer(s, 'server', { server: pubServer(s) }); }
+function serversFor(u) { return Object.values(db.servers).filter((s) => inServer(s, u)).map(pubServer); }
+function newChan(s, o) {
+  const g = {
+    id: crypto.randomBytes(5).toString('hex'), name: cleanText(o.name, 40) || 'kanal', owner: s.owner,
+    members: s.members.slice(), created: Date.now(), av: 0, server: s.id,
+    cat: s.cats.some((c) => c.id === o.cat) ? o.cat : '', ctype: o.type === 'voice' ? 'voice' : 'text',
+    ro: o.ro && o.type !== 'voice' ? 1 : 0, icon: cleanIcon(o.icon), ord: ++s.seq,
+  };
+  db.groups[g.id] = g;
+  return g;
+}
+function newCat(s, name) {
+  const c = { id: crypto.randomBytes(3).toString('hex'), name: cleanText(name, 30) || 'Kategori' };
+  s.cats.push(c);
+  return c;
+}
+function buildServer(s, template) {
+  if (template === 'empty') {
+    const c1 = newCat(s, 'GENEL'), c2 = newCat(s, 'SESLİ');
+    newChan(s, { name: 'sohbet', icon: '💬', cat: c1.id });
+    newChan(s, { name: 'Genel', icon: '🔊', type: 'voice', cat: c2.id });
+    return;
+  }
+  const c1 = newCat(s, 'ÖNEMLİ'), c2 = newCat(s, 'GENEL'), c3 = newCat(s, 'SESLİ');
+  newChan(s, { name: 'kurallar', icon: '📜', cat: c1.id, ro: 1 });
+  newChan(s, { name: 'duyurular', icon: '📣', cat: c1.id, ro: 1 });
+  newChan(s, { name: 'sohbet', icon: '💬', cat: c2.id });
+  newChan(s, { name: 'galeri-chat', icon: '📷', cat: c2.id });
+  newChan(s, { name: 'bot-komut', icon: '💻', cat: c2.id });
+  newChan(s, { name: 'Genel', icon: '🔊', type: 'voice', cat: c3.id });
+  newChan(s, { name: 'Müzik', icon: '🎵', type: 'voice', cat: c3.id });
+}
+function wipeGroup(g) {
+  gcalls.delete(g.id);
+  db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; });
+  delete db.groups[g.id];
+}
+function serverWipe(s) {
+  const members = s.members.slice();
+  for (const g of chansOf(s)) { wipeGroup(g); members.forEach((u) => pushTo(u, 'group', { removed: g.id })); }
+  delete db.servers[s.id];
+  members.forEach((u) => pushTo(u, 'server', { removed: s.id }));
+  save();
+}
+function firstTextChan(s) { return chansOf(s).find((g) => g.ctype !== 'voice') || null; }
+function serverAddMember(s, u, announce) {
+  if (s.members.includes(u)) return false;
+  s.members.push(u);
+  const chans = chansOf(s);
+  chans.forEach((g) => { if (!g.members.includes(u)) g.members.push(u); });
+  save();
+  serverPush(s);
+  chans.forEach((g) => pushTo(u, 'group', { group: pubGroup(g) }));
+  const ft = firstTextChan(s);
+  if (announce && ft) sysMsg(ft, u, db.users[u].name + ' ' + announce);
+  return true;
+}
+function serverDropMember(s, u) {
+  for (const g of chansOf(s)) {
+    gcallLeave(g, u);
+    g.members = g.members.filter((x) => x !== u);
+    pushTo(u, 'group', { removed: g.id });
+  }
+  s.members = s.members.filter((x) => x !== u);
+  if (s.mr) delete s.mr[u];
+  pushTo(u, 'server', { removed: s.id });
+  if (!s.members.length) { serverWipe(s); return; }
+  if (s.owner === u) { s.owner = nextOwner(s) || s.members[0]; chansOf(s).forEach((g) => { g.owner = s.owner; }); }
+  save();
+  serverPush(s);
+}
+function moveIn(list, id, dir) {
+  const i = list.findIndex((x) => x.id === id);
+  const j = i + (dir < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  return [i, j];
+}
+
 function groupsFor(u) {
   const out = [];
   for (const g of Object.values(db.groups)) {
@@ -391,7 +559,7 @@ function groupsFor(u) {
     }
     const pg = pubGroup(g);
     out.push({
-      muted: isMuted(u, 'g:' + g.id), user: 'g:' + g.id, group: pg, name: g.name, av: g.av || 0, online: false, lastSeen: 0,
+      muted: isMuted(u, 'g:' + g.id), user: 'g:' + g.id, group: pg, name: chanLabel(g), av: g.av || 0, online: false, lastSeen: 0,
       last: last ? Object.assign(pubG(last), { fromName: db.users[last.from] ? db.users[last.from].name : last.from }) : { id: 'g0', g: g.id, from: g.owner, text: '', kind: 'sys', ts: g.created },
       unread,
     });
@@ -783,6 +951,7 @@ function receiveUpload(req, res, me, url) {
     const gid = String(url.searchParams.get('g') || '');
     const grp = gid ? gOf(gid) : null;
     if (gid && !inGroup(grp, me)) { fail(res, 400, 'Grup bulunamadı.'); return resolve(); }
+    if (grp && grp.ro && !chanCan(grp, me, 'announce')) { fail(res, 403, 'Bu kanala sadece yetkili kişiler yazabilir.'); return resolve(); }
     const to = grp ? 'g:' + grp.id : String(url.searchParams.get('to') || '').toLowerCase();
     if (!grp && (!db.users[to] || to === me)) { fail(res, 400, 'Alıcı bulunamadı.'); return resolve(); }
     const len = parseInt(req.headers['content-length'] || '0', 10);
@@ -991,7 +1160,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, chats: chatsFor(me), nicks: db.nicks[me] || {}, freqIn: db.freq.filter((r) => r.to === me && db.users[r.from]).map((r) => ({ user: r.from, name: db.users[r.from].name, av: db.users[r.from].av || 0, ts: r.ts })), freqOut: db.freq.filter((r) => r.from === me).map((r) => r.to) });
+    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, chats: chatsFor(me), servers: serversFor(me), nicks: db.nicks[me] || {}, freqIn: db.freq.filter((r) => r.to === me && db.users[r.from]).map((r) => ({ user: r.from, name: db.users[r.from].name, av: db.users[r.from].av || 0, ts: r.ts })), freqOut: db.freq.filter((r) => r.from === me).map((r) => r.to) });
   }
 
   if (route === '/api/nick' && method === 'POST') {
@@ -1017,7 +1186,7 @@ async function handleApi(req, res, url) {
     if (chat.startsWith('g:')) {
       const g = gOf(chat.slice(2));
       if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
-      if (g.owner !== me) return fail(res, 403, 'Süreli mesajları yalnızca grup yöneticisi ayarlayabilir.');
+      if (!chanCan(g, me, 'channels')) return fail(res, 403, 'Süreli mesajları yalnızca yetkili kişiler ayarlayabilir.');
       if ((g.dis || 0) !== secs) {
         if (secs) g.dis = secs; else delete g.dis;
         save();
@@ -1196,7 +1365,7 @@ async function handleApi(req, res, url) {
     if (!src) src = db.gmsgs.find((x) => x.id === id && inGroup(gOf(x.g), me));
     if (!src || hiddenFor(src, me) || src.deleted || src.kind === 'sys' || src.kind === 'call') return fail(res, 404, 'Mesaj iletilemiyor.');
     const targets = [...new Set((Array.isArray(b.to) ? b.to : []).map(String))].slice(0, 5);
-    const valid = targets.filter((t) => t.startsWith('g:') ? inGroup(gOf(t.slice(2)), me) : (t !== me && !!db.users[t]));
+    const valid = targets.filter((t) => { if (t.startsWith('g:')) { const tg = gOf(t.slice(2)); return inGroup(tg, me) && !(tg.ro && !chanCan(tg, me, 'announce')); } return t !== me && !!db.users[t]; });
     if (!valid.length) return fail(res, 400, 'Alıcı bulunamadı.');
     let sent = 0;
     for (const to of valid) {
@@ -1432,6 +1601,7 @@ async function handleApi(req, res, url) {
     const gid = String(url.searchParams.get('g') || '');
     const grp = gid ? gOf(gid) : null;
     if (gid && !inGroup(grp, me)) return fail(res, 403, 'Bu grupta değilsin.');
+    if (grp && grp.server) return fail(res, 400, 'Kanalların fotoğrafı olmaz.');
     const key = grp ? 'g_' + grp.id : me;
     const holder = grp || db.users[me];
     if (method === 'DELETE') {
@@ -1470,6 +1640,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const g = gOf(b.g);
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    if (g.server) return fail(res, 400, 'Bu bir sunucu kanalı. Üyeleri ve adı sunucu ayarlarından yönet.');
     const myName = db.users[me].name;
     if (b.leave) {
       gcallLeave(g, me);
@@ -1518,7 +1689,9 @@ async function handleApi(req, res, url) {
     if (!ex && c.parts.size >= GCALL_MAX) return fail(res, 400, 'Arama dolu (en fazla ' + GCALL_MAX + ' kişi).');
     const peers = [...c.parts.keys()].filter((u) => u !== me);
     c.parts.set(me, { device, ts: Date.now() });
-    if (fresh) {
+    if (fresh && g.ctype === 'voice') {
+      // sesli kanal: kimseyi çaldırma, sadece kanal listesinde kimlerin olduğu görünür
+    } else if (fresh) {
       sysMsg(g, me, db.users[me].name + ' grup aramasını başlattı');
       const ring = { g: g.id, gname: g.name, by: me, byName: db.users[me].name, type: c.type, ts: Date.now() };
       for (const u of g.members) {
@@ -1560,11 +1733,244 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
 
+  // ---- sunucular (kategoriler + metin / sesli kanallar)
+  if (route === '/api/server/create' && method === 'POST') {
+    if (limited('sc|' + me, 6, 600 * 1000)) return fail(res, 429, 'Çok fazla sunucu oluşturdun.');
+    const b = await readBody(req);
+    const name = cleanText(b.name, 40);
+    if (!name) return fail(res, 400, 'Sunucu adı yaz.');
+    if (Object.values(db.servers).filter((x) => x.owner === me).length >= 10) return fail(res, 400, 'En fazla 10 sunucu kurabilirsin.');
+    const set = new Set([me]);
+    (Array.isArray(b.members) ? b.members : []).slice(0, SERVER_MAX).forEach((u) => { u = String(u).toLowerCase(); if (db.users[u]) set.add(u); });
+    if (set.size > SERVER_MAX) return fail(res, 400, 'Bir sunucuda en fazla ' + SERVER_MAX + ' kişi olabilir.');
+    const s = { id: crypto.randomBytes(5).toString('hex'), name, icon: cleanIcon(b.icon), owner: me, members: [...set], created: Date.now(), cats: [], seq: 0, roles: [], mr: {}, ev: EVERYONE_DEFAULT.slice() };
+    db.servers[s.id] = s;
+    buildServer(s, b.template === 'empty' ? 'empty' : 'default');
+    s.roles.push({ id: crypto.randomBytes(3).toString('hex'), name: 'Yönetici', color: '#ef4444', perms: ['admin'], hoist: 1 });
+    if (b.template !== 'empty') s.roles.push({ id: crypto.randomBytes(3).toString('hex'), name: 'Moderatör', color: '#22c55e', perms: ['kick', 'messages', 'announce', 'invite'], hoist: 1 });
+    save();
+    serverPush(s);
+    for (const g of chansOf(s)) toServer(s, 'group', { group: pubGroup(g) });
+    return json(res, 200, { server: pubServer(s) });
+  }
+  if (route === '/api/server/update' && method === 'POST') {
+    const b = await readBody(req);
+    const s = sOf(b.s);
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    sRoles(s);
+    const owner = s.owner === me;
+    if (b.leave) { serverDropMember(s, me); return json(res, 200, { ok: true }); }
+    if (typeof b.name === 'string' || typeof b.icon === 'string') {
+      if (!can(s, me, 'server')) return fail(res, 403, 'Sunucuyu düzenleme yetkin yok.');
+      if (typeof b.name === 'string') { const n = cleanText(b.name, 40); if (n) s.name = n; }
+      if (typeof b.icon === 'string') s.icon = cleanIcon(b.icon);
+    }
+    if (typeof b.transfer === 'string') {
+      const t = b.transfer.toLowerCase();
+      if (!owner) return fail(res, 403, 'Sahipliği sadece sunucunun kurucusu devredebilir.');
+      if (t === me || !s.members.includes(t)) return fail(res, 400, 'Üye bulunamadı.');
+      s.owner = t;
+      delete s.mr[t];
+      chansOf(s).forEach((g) => { g.owner = t; });
+      const ft = firstTextChan(s);
+      if (ft) sysMsg(ft, me, db.users[me].name + ' sunucunun kurucusunu ' + db.users[t].name + ' yaptı');
+    }
+    const addList = Array.isArray(b.add) ? b.add : [];
+    if (addList.length && !can(s, me, 'invite')) return fail(res, 403, 'Kişi ekleme yetkin yok.');
+    addList.slice(0, 30).forEach((u) => {
+      u = String(u).toLowerCase();
+      if (db.users[u] && s.members.length < SERVER_MAX) serverAddMember(s, u, 'sunucuya eklendi');
+    });
+    const rmList = Array.isArray(b.remove) ? b.remove : [];
+    if (rmList.length && !can(s, me, 'kick')) return fail(res, 403, 'Üye çıkarma yetkin yok.');
+    rmList.slice(0, 30).forEach((u) => {
+      u = String(u).toLowerCase();
+      if (u !== me && s.members.includes(u) && outranks(s, me, u)) serverDropMember(s, u);
+    });
+    save();
+    serverPush(s);
+    return json(res, 200, { server: pubServer(s) });
+  }
+  if (route === '/api/server/delete' && method === 'POST') {
+    const b = await readBody(req);
+    const s = sOf(b.s);
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    if (s.owner !== me) return fail(res, 403, 'Sunucuyu sadece kuran kişi silebilir.');
+    serverWipe(s);
+    return json(res, 200, { ok: true });
+  }
+  if (route === '/api/server/invite' && method === 'POST') {
+    const b = await readBody(req);
+    const s = sOf(b.s);
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    if (b.reset && !can(s, me, 'server')) return fail(res, 403, 'Bağlantıyı yenileme yetkin yok.');
+    if (!s.invite || b.reset) { s.invite = crypto.randomBytes(9).toString('hex'); save(); }
+    return json(res, 200, { code: s.invite });
+  }
+  if (route === '/api/server/join' && method === 'POST') {
+    if (limited('sj|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok fazla deneme.');
+    const b = await readBody(req);
+    const code = String(b.code || '');
+    const s = /^[a-f0-9]{18}$/.test(code) ? Object.values(db.servers).find((x) => x.invite === code) : null;
+    if (!s) return fail(res, 404, 'Davet bağlantısı geçersiz ya da yenilenmiş.');
+    if (inServer(s, me)) return json(res, 200, { server: pubServer(s), already: true });
+    if (s.members.length >= SERVER_MAX) return fail(res, 400, 'Bu sunucu dolu (en fazla ' + SERVER_MAX + ' kişi).');
+    serverAddMember(s, me, 'bağlantıyla katıldı');
+    return json(res, 200, { server: pubServer(s) });
+  }
+  if (route === '/api/server/cat' && method === 'POST') {
+    if (limited('scat|' + me, 60, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const s = sOf(b.s);
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    if (!can(s, me, 'channels')) return fail(res, 403, 'Kanalları düzenleme yetkin yok.');
+    const id = String(b.id || '');
+    if (b.op === 'add') {
+      if (s.cats.length >= SERVER_CATS) return fail(res, 400, 'En fazla ' + SERVER_CATS + ' kategori olabilir.');
+      const n = cleanText(b.name, 30);
+      if (!n) return fail(res, 400, 'Kategori adı yaz.');
+      newCat(s, n);
+    } else if (b.op === 'rename') {
+      const c = s.cats.find((x) => x.id === id); const n = cleanText(b.name, 30);
+      if (!c || !n) return fail(res, 400, 'Kategori bulunamadı.');
+      c.name = n;
+    } else if (b.op === 'delete') {
+      if (!s.cats.some((x) => x.id === id)) return fail(res, 400, 'Kategori bulunamadı.');
+      s.cats = s.cats.filter((x) => x.id !== id);
+      chansOf(s).forEach((g) => { if (g.cat === id) g.cat = ''; });
+    } else if (b.op === 'move') {
+      const ij = moveIn(s.cats, id, parseInt(b.dir, 10));
+      if (!ij) return json(res, 200, { server: pubServer(s) });
+      const t = s.cats[ij[0]]; s.cats[ij[0]] = s.cats[ij[1]]; s.cats[ij[1]] = t;
+    } else return fail(res, 400, 'Geçersiz işlem.');
+    save();
+    serverPush(s);
+    return json(res, 200, { server: pubServer(s) });
+  }
+  if (route === '/api/server/role' && method === 'POST') {
+    if (limited('srole|' + me, 80, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const s = sOf(b.s);
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    sRoles(s);
+    const owner = s.owner === me;
+    const op = String(b.op || '');
+    // 'Üyeleri ve rolleri yönet' yetkisi: Kurucu, Yönetici ya da rolleri yönet yetkisi olanlar
+    if (!can(s, me, 'roles')) return fail(res, 403, 'Rolleri yönetme yetkin yok.');
+    const mine = roleRank(s, me);
+    // kendi en yüksek rolünden yüksek/eşit bir rolü yönetemezsin (Kurucu hariç)
+    const below = (i) => owner || i > mine;
+    // sahip olmadığın bir yetkiyi veremez ya da alamazsın
+    const permsOk = (list) => list.every((p) => can(s, me, p));
+    const done = () => { save(); serverPush(s); return json(res, 200, { server: pubServer(s) }); };
+    if (op === 'add') {
+      if (s.roles.length >= ROLE_MAX) return fail(res, 400, 'En fazla ' + ROLE_MAX + ' rol olabilir.');
+      const n = cleanText(b.name, 30);
+      if (!n) return fail(res, 400, 'Rol adı yaz.');
+      const perms = cleanPerms(b.perms);
+      if (!permsOk(perms)) return fail(res, 403, 'Sahip olmadığın bir yetkiyi veremezsin.');
+      const r = { id: crypto.randomBytes(3).toString('hex'), name: n, color: cleanColor(b.color), perms, hoist: b.hoist ? 1 : 0 };
+      s.roles.push(r);   // yeni rol hep en alta eklenir; yukarı taşımak için sıra değiştirilir
+      return done();
+    }
+    if (op === 'everyone') {
+      const want = cleanPerms(b.perms).filter((p) => p !== 'admin');
+      const changed = PERMS.filter((p) => want.includes(p) !== s.ev.includes(p));
+      if (!permsOk(changed)) return fail(res, 403, 'Sahip olmadığın bir yetkiyi değiştiremezsin.');
+      s.ev = want;
+      return done();
+    }
+    if (op === 'assign') {
+      const u = String(b.u || '').toLowerCase();
+      const r = roleOf(s, String(b.id || ''));
+      if (!r || !s.members.includes(u)) return fail(res, 404, 'Rol ya da üye bulunamadı.');
+      const ri = s.roles.indexOf(r);
+      if (!below(ri)) return fail(res, 403, 'Kendi rolünden yüksek ya da eşit bir rolü veremezsin.');
+      if (u === s.owner) return fail(res, 403, 'Kurucuya rol verilmez, zaten tüm yetkileri var.');
+      if (u !== me && !outranks(s, me, u)) return fail(res, 403, 'Kendinle aynı ya da daha yüksek roldeki birini yönetemezsin.');
+      const have = userRoleIds(s, u);
+      const on = b.on === undefined ? !have.includes(r.id) : !!b.on;
+      if (on && !have.includes(r.id)) have.push(r.id);
+      if (!on) { const k = have.indexOf(r.id); if (k >= 0) have.splice(k, 1); }
+      if (have.length) s.mr[u] = have; else delete s.mr[u];
+      return done();
+    }
+    const r = roleOf(s, String(b.id || ''));
+    if (!r) return fail(res, 404, 'Rol bulunamadı.');
+    const ri = s.roles.indexOf(r);
+    if (!below(ri)) return fail(res, 403, 'Kendi rolünden yüksek ya da eşit bir rolü yönetemezsin.');
+    if (op === 'edit') {
+      if (typeof b.name === 'string') { const n = cleanText(b.name, 30); if (n) r.name = n; }
+      if (b.color !== undefined) r.color = cleanColor(b.color);
+      if (b.hoist !== undefined) r.hoist = b.hoist ? 1 : 0;
+      if (b.perms !== undefined) {
+        const want = cleanPerms(b.perms);
+        const changed = PERMS.filter((p) => want.includes(p) !== r.perms.includes(p));
+        if (!permsOk(changed)) return fail(res, 403, 'Sahip olmadığın bir yetkiyi değiştiremezsin.');
+        r.perms = want;
+      }
+      return done();
+    }
+    if (op === 'move') {
+      const j = ri + (parseInt(b.dir, 10) < 0 ? -1 : 1);
+      if (j < 0 || j >= s.roles.length || !below(j)) return done();
+      const t = s.roles[ri]; s.roles[ri] = s.roles[j]; s.roles[j] = t;
+      return done();
+    }
+    if (op === 'delete') {
+      s.roles.splice(ri, 1);
+      Object.keys(s.mr).forEach((u) => { s.mr[u] = s.mr[u].filter((x) => x !== r.id); if (!s.mr[u].length) delete s.mr[u]; });
+      return done();
+    }
+    return fail(res, 400, 'Geçersiz işlem.');
+  }
+  if (route === '/api/server/chan' && method === 'POST') {
+    if (limited('schan|' + me, 80, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const s = sOf(b.s);
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    if (!can(s, me, 'channels')) return fail(res, 403, 'Kanalları düzenleme yetkin yok.');
+    if (b.op === 'add') {
+      if (chansOf(s).length >= SERVER_CHANS) return fail(res, 400, 'En fazla ' + SERVER_CHANS + ' kanal olabilir.');
+      const n = cleanText(b.name, 40);
+      if (!n) return fail(res, 400, 'Kanal adı yaz.');
+      const g = newChan(s, { name: n, icon: b.icon, type: b.type, cat: b.cat, ro: b.ro });
+      save();
+      serverPush(s);
+      toServer(s, 'group', { group: pubGroup(g) });
+      return json(res, 200, { server: pubServer(s), g: g.id });
+    }
+    const g = gOf(b.g);
+    if (!g || g.server !== s.id) return fail(res, 404, 'Kanal bulunamadı.');
+    if (b.op === 'edit') {
+      if (typeof b.name === 'string') { const n = cleanText(b.name, 40); if (n) g.name = n; }
+      if (typeof b.icon === 'string') g.icon = cleanIcon(b.icon);
+      if (b.ro !== undefined && g.ctype !== 'voice') g.ro = b.ro ? 1 : 0;
+      if (typeof b.cat === 'string' && (b.cat === '' || s.cats.some((c) => c.id === b.cat)) && b.cat !== g.cat) { g.cat = b.cat; g.ord = ++s.seq; }
+    } else if (b.op === 'move') {
+      const sib = chansOf(s).filter((x) => (x.cat || '') === (g.cat || '')).map((x) => ({ id: x.id, x }));
+      const ij = moveIn(sib, g.id, parseInt(b.dir, 10));
+      if (ij) { const a = sib[ij[0]].x, c = sib[ij[1]].x; const t = a.ord; a.ord = c.ord; c.ord = t; }
+    } else if (b.op === 'delete') {
+      const mem = s.members.slice();
+      wipeGroup(g);
+      mem.forEach((u) => pushTo(u, 'group', { removed: g.id }));
+      save();
+      serverPush(s);
+      return json(res, 200, { server: pubServer(s) });
+    } else return fail(res, 400, 'Geçersiz işlem.');
+    save();
+    toServer(s, 'group', { group: pubGroup(g) });
+    serverPush(s);
+    return json(res, 200, { server: pubServer(s) });
+  }
+
   // grubu sil: sadece kuran kişi (yönetici)
   if (route === '/api/group/delete' && method === 'POST') {
     const b = await readBody(req);
     const g = gOf(b.g);
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    if (g.server) return fail(res, 400, 'Kanalı sunucu ayarlarından sil.');
     if (g.owner !== me) return fail(res, 403, 'Grubu sadece kuran kişi silebilir.');
     const members = g.members.slice();
     gcalls.delete(g.id);
@@ -1580,6 +1986,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const g = gOf(b.g);
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    if (g.server) return fail(res, 400, 'Sunucunun davet bağlantısını sunucu ayarlarından al.');
     if (b.reset && g.owner !== me) return fail(res, 403, 'Bağlantıyı sadece yönetici yenileyebilir.');
     if (!g.invite || b.reset) { g.invite = crypto.randomBytes(9).toString('hex'); save(); }
     return json(res, 200, { code: g.invite });
@@ -1624,6 +2031,7 @@ async function handleApi(req, res, url) {
     const b = await readBody(req);
     const g = gOf(b.g);
     if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    if (g.ro && !chanCan(g, me, 'announce')) return fail(res, 403, 'Bu kanala sadece yetkili kişiler yazabilir.');
     const text = String(b.text == null ? '' : b.text).replace(/\r\n/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim();
     if (text.length > 4000) return fail(res, 400, 'Mesaj çok uzun.');
     let file = null;
@@ -1673,7 +2081,7 @@ async function handleApi(req, res, url) {
     for (const m of db.gmsgs) {
       if (m.g !== g.id || !ids.has(m.id) || m.kind === 'sys') continue;
       if (scope === 'all') {
-        if (m.from !== me && g.owner !== me) continue;
+        if (m.from !== me && !chanCan(g, me, 'messages')) continue;
         if (m.deleted) continue;
         wipeFile(m); m.deleted = true; delete m.pin; m.text = ''; m.kind = 'deleted'; delete m.file;
       } else { m.hid = m.hid || []; if (!m.hid.includes(me)) m.hid.push(me); }
@@ -1766,7 +2174,7 @@ async function handleApi(req, res, url) {
       if (!inGroup(g, me) || isMuted(me, 'g:' + g.id)) continue;
       let n = 0, last = null;
       for (const m of db.gmsgs) if (m.g === g.id && m.from !== me && m.kind !== 'sys' && !m.deleted && !(m.rb || []).includes(me) && !hiddenFor(m, me)) { n++; last = m; }
-      if (n) groups.set('g:' + g.id, { user: 'g:' + g.id, name: g.name, count: n, text: ((db.users[last.from] ? db.users[last.from].name : last.from) + ': ' + previewOf(last)).slice(0, 140) });
+      if (n) groups.set('g:' + g.id, { user: 'g:' + g.id, name: chanLabel(g), count: n, text: ((db.users[last.from] ? db.users[last.from].name : last.from) + ': ' + previewOf(last)).slice(0, 140) });
     }
     const gr = gring.get(me);
     const grc = gr && Date.now() - gr.ts < 45000 && gcalls.has(gr.g) && !gcalls.get(gr.g).parts.has(me) ? gr : null;
