@@ -225,6 +225,15 @@ Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını se
 - **Eski sunucular:** Rol alanı olmayan sunucular aynen çalışır; kurucuları otomatik Kurucu olur, roller sonradan eklenir. Şimdiye kadarki "yönetici" artık Kurucudur.
 - **Teknik not:** Sunucu kaydına `roles` (yukarıdan aşağıya sıralı: `id, name, color, perms[], hoist`), `mr` (kullanıcı → rol kimlikleri) ve `ev` (@everyone yetkileri) alanları eklendi, Gist yedeğine otomatik girer. Yeni uç nokta: `/api/server/role` (`add | edit | delete | move | assign | everyone`); `/api/server/update`'e `transfer` eklendi. Kural kontrolleri `server.js` içinde `can()`, `roleRank()` ve `chanCan()` işlevlerindedir; istemcide `index.html` içindeki `srvCan()` ile aynı mantık kullanılır. Normal gruplarda (sunucu dışı) eskisi gibi tek yönetici vardır.
 
+## Yeni: Sunucu kanalı düzeni, bildirimler ve tam ekran izleme
+- **Üye listesi (sağ panel):** Sunucu kanalındayken sağda üyeler görünür. Önce Kurucu, sonra "üye listesinde ayrı göster" işaretli roller, sonra Çevrim içi ve en altta soluk renkte Çevrim dışı. Ad rolün renginde, yanında rol rozeti ve durum yazısı çıkar. Başlıktaki üye simgesi paneli gizler / gösterir (seçim hatırlanır, telefonda yandan açılır). Üyeye dokununca kartı açılır: mesaj gönder, rolleri düzenle, sunucudan çıkar (yetkine göre).
+- **Rol rengi:** Sunucu ayarları → Roller ve yetkiler → rol → **Renk** (hazır renkler ya da kendi seçtiğin). Renk üye listesinde, mesaj gönderen adında ve rozette görünür.
+- **Bildirim ayarları (🔔):** Her sohbette başlıktaki zil: *sohbeti sustur* (15 dk, 1 / 3 / 8 / 24 saat ya da ben açana kadar), *Bütün mesajlar*, *Sadece @bahsetmeler*, *Hiçbir şey* (etiketlenince de haber vermez). Süreli sessizlik dolunca kendiliğinden açılır.
+- **Sabitlenmiş mesajlar (📌):** Başlıktaki simge sohbetteki sabit mesajları listeler, dokununca mesaja gider, istersen kaldırırsın. Sunucu kanallarında üstteki sabit çubuğu yerine bu düğme kullanılır.
+- **Sunucuda ara:** Başlıktaki arama kutusu sunucunun tüm kanallarında mesaj arar, sonuca dokununca o kanala gidip mesajı gösterir.
+- **Tam ekran izleme (grup / sunucu araması):** Ekran paylaşımını tam ekran açınca kontroller birkaç saniye sonra kendiliğinden gizlenir; dokununca / fareyi oynatınca ya da alttaki **yukarı ok** ile geri gelir. Alt çubukta **Tam ekran / Tam ekrandan çık** ve **İzlemeden ayrıl** düğmeleri vardır; çubuktaki aşağı ok tam ekranda kontrolleri gizler. 1:1 aramada da gizlenen kontroller için yukarı ok eklendi.
+- **Teknik not:** Yeni uç noktalar `/api/notif`, `/api/server/presence`, `/api/server/search`; kayıtta `nlv` (kullanıcı → sohbet → bildirim seviyesi) alanı eklendi, Gist yedeğine otomatik girer. Eski "sessize al" ayarları "Sadece @bahsetmeler" olarak çalışmaya devam eder.
+
 ## Durum
 Ayarlar > Durumum: Çevrimiçi / Rahatsız etme / Çevrimdışı görün + serbest metin (örn. "zirve"). Karşı taraf sohbet başlığında ve avatar noktasında görür (rahatsız etme = kırmızı nokta). Rahatsız etmede mesaj sesi ve push bildirimi susar. Sunucu tarafı: `POST /api/status`.
 

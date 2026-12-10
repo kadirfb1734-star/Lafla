@@ -359,6 +359,42 @@
   .acct b,.acct small{display:block}.acct small{color:var(--muted);font-size:12.5px}
   .acct.cur{background:var(--panel2)}.tag{font-size:11.5px;background:var(--acc);color:#fff;border-radius:10px;padding:2px 9px}
   .tag.own{background:#d97706!important;color:#fff}
+  /* sunucu kanalı: sağda üye listesi, başlıkta bildirim / sabitlenmiş / üye / arama */
+  #main.memopen{flex-direction:row}
+  #memPane{display:none;width:252px;flex:none;border-left:1px solid var(--line);overflow-y:auto;padding:6px 8px calc(16px + env(safe-area-inset-bottom));background:var(--panel);overscroll-behavior:contain}
+  #main.memopen #memPane{display:block}
+  #memPane .mphead{font-size:11.5px;letter-spacing:.03em;color:var(--muted);margin:16px 8px 4px;text-transform:none;font-weight:600}
+  #memPane .mphead:first-child{margin-top:8px}
+  .mrow{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:10px;cursor:pointer;min-width:0}
+  .mrow:hover{background:var(--sel)}
+  .mrow .avatar{width:34px;height:34px;font-size:14px;flex:none}
+  .mrow .mi{flex:1;min-width:0}
+  .mrow .mn{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;font-size:14.5px}
+  .mrow .mn span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mrow .mt{font-size:10.5px;font-weight:700;line-height:1;padding:2px 6px;border-radius:6px;background:rgba(127,127,127,.22);flex:none;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mrow .ms{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mrow.off{opacity:.5}.mrow.off:hover{opacity:.85}
+  #sSrch{flex:none;width:215px}
+  #sSrch input{width:100%;padding:8px 10px;font-size:13.5px;border-radius:12px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:14px}
+  #sRes{position:absolute;right:12px;top:62px;width:min(400px,92%);max-height:62vh;overflow:auto;z-index:35;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 16px 44px rgba(0,0,0,.4)}
+  #sRes .sres small b{margin-right:6px}
+  #mBtn.on,#nBtn.on{color:var(--acc)}
+  .hpop{position:fixed;z-index:120;min-width:250px;max-width:92vw;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.45)}
+  .hpop button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;text-align:left;font-size:14.5px;color:var(--text)}
+  .hpop button:hover{background:var(--sel)}
+  .hpop button small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+  .hpop button .gr{flex:1;min-width:0}
+  .hpop hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+  .hpop .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--muted);flex:none;position:relative}
+  .hpop button.on .rad{border-color:var(--acc)}
+  .hpop button.on .rad::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--acc)}
+  .hpop .sub{padding-left:22px}
+  @media (min-width:821px){#gSrchBtn.srvch{display:none}}
+  @media (max-width:820px){
+    #sSrch{display:none!important}
+    #main.memopen{flex-direction:column}
+    #memPane{position:absolute;right:0;top:0;bottom:0;z-index:45;width:min(310px,88%);box-shadow:-12px 0 34px rgba(0,0,0,.4);padding-top:calc(8px + env(safe-area-inset-top))}
+  }
   .rchip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;line-height:1;padding:3px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin:3px 4px 0 0;color:var(--text);max-width:100%}
   .rchip i{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none;background:var(--c,#94a3b8)}
   .rchip.own{border-color:#d97706;color:#d97706}
@@ -719,6 +755,25 @@
   #gcBar .cb,#gcMini .cb,#gring .cb{width:54px;height:54px;font-size:23px}
   .cb.off{background:#e53935 !important;color:#fff !important;border:0}
   .cb.sm{width:42px !important;height:42px !important;font-size:19px !important}
+  /* tam ekran izleme: kontroller bir süre sonra kendiliğinden gizlenir, aşağıdaki yukarı okla geri gelir */
+  #gcUp,#callUp{display:none;position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;align-items:center;justify-content:center;z-index:8;box-shadow:0 4px 18px rgba(0,0,0,.4);cursor:pointer}
+  #gcUp svg,#callUp svg{width:24px;height:24px}
+  #callUp{z-index:6}
+  #call.chrome-off #callUp{display:flex}
+  #gcall.fs{padding:0}
+  #gcall.fs .gc-top{position:absolute;top:0;left:0;right:0;z-index:7;padding:calc(10px + env(safe-area-inset-top)) 18px 30px;background:linear-gradient(rgba(0,0,0,.6),transparent);transition:opacity .25s,transform .25s}
+  #gcall.fs #gcBar{position:absolute;left:0;right:0;bottom:0;z-index:7;padding:34px 10px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.7));transition:opacity .25s,transform .25s}
+  #gcall.fs #gcBar .cb{border-radius:16px;width:58px;height:48px}
+  #gcall.fs #gcBody{gap:0}
+  #gcall.fs #gcBody.pinned #gcStrip{display:none}
+  #gcall.fs .gt{border-radius:0;border:0;box-shadow:none}
+  #gcall.fs .gt-btns{display:none}
+  #gcall.fs.chrome-off{cursor:none}
+  #gcall.fs.chrome-off .gc-top{opacity:0;transform:translateY(-14px);pointer-events:none}
+  #gcall.fs.chrome-off #gcBar{opacity:0;transform:translateY(28px);pointer-events:none}
+  #gcall.fs.chrome-off .gt-nm{opacity:0}
+  #gcall.fs.chrome-off #gcUp{display:flex}
+  .gt-nm{transition:opacity .25s}
   #gcMini{display:none}
   #gcall.mini{inset:auto;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));padding:10px 12px;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
   #gcall.mini .gc-top,#gcall.mini #gcBody,#gcall.mini #gcBar{display:none}
@@ -1239,10 +1294,15 @@
         <button class="ibtn back" id="backBtn" title="Geri">←</button>
         <div id="hAv"></div>
         <div class="grow"><b id="hName"></b><small id="hStat"></small></div>
+        <button class="ibtn hidden" id="nBtn" title="Bildirim ayarları"></button>
+        <button class="ibtn hidden" id="pBtn" title="Sabitlenmiş mesajlar"></button>
+        <button class="ibtn hidden" id="mBtn" title="Üye listesini göster / gizle"></button>
+        <div id="sSrch" class="hidden"><input id="sSrchIn" type="text" placeholder="Sunucuda ara" autocomplete="off"></div>
         <button class="ibtn hidden" id="gSrchBtn" title="Grupta mesaj ara"></button>
         <button class="ibtn" id="vidBtn" title="Görüntülü ara">🎥</button>
         <button class="ibtn" id="audBtn" title="Sesli ara">📞</button>
       </div>
+      <div id="sRes" class="hidden"></div>
       <div id="gbanner" class="hidden"></div>
       <div id="pinBar" class="hidden"></div>
       <div id="hidBar" class="hidden"><span>🔒 Bu sohbetin içeriği gizli</span><button type="button" id="hidShow">Göster</button></div>
@@ -1279,6 +1339,7 @@
       <input type="file" id="fileAny" multiple class="hidden">
       <input type="file" id="fileMyGif" accept="image/gif,image/webp,image/png,image/jpeg" multiple class="hidden">
     </div>
+    <aside id="memPane"></aside>
   </section>
 </div>
 
@@ -1313,6 +1374,7 @@
   <div id="viewBar" class="hidden"></div>
   <div id="unwatchMsg" class="hidden"><div class="uw"><div class="uwi"></div><b>Ekran paylaşımını izlemiyorsun</b><small>Karşı tarafa görüntü gönderilmiyor, internet ve ekran kartı harcanmıyor.</small><button type="button" id="unwatchBtn"></button></div></div>
   <div id="miniBar"></div>
+  <button type="button" id="callUp" title="Kontrolleri göster" aria-label="Kontrolleri göster"></button>
 </div>
 
 <!-- ======== GRUP ARAMASI ======== -->
@@ -1320,6 +1382,7 @@
   <div class="gc-top"><div><b id="gcName"></b><small id="gcStat"></small></div></div>
   <div id="gcBody"><div id="gcMain"></div><div id="gcGrid"></div><div id="gcStrip"></div></div>
   <div id="gcBar"></div>
+  <button type="button" id="gcUp" title="Kontrolleri göster" aria-label="Kontrolleri göster"></button>
   <div id="gcMini"></div>
   <div id="gcSet" class="hidden"></div>
   <div id="gcAudio" style="display:none"></div>
@@ -2061,7 +2124,7 @@ function applyServer(s){
     if(c && g) c.name = gLabel(g);
   });
   renderList();
-  if(current && isG(current)) updateHeader();
+  if(current && isG(current)){ updateHeader(); var cg = GROUPS[current.slice(2)]; if(cg && cg.srv === s.s) renderMemPane(); }
 }
 function dropServerLocal(sid){
   var s = SERVERS[sid];
@@ -2150,7 +2213,8 @@ function chanRow(s, ch){
 }
 function renderServerView(box, s){
   var owner = srvMy(s, 'channels');
-  box.appendChild(h('div', {class:'srvhead'}, h('span', {class:'grow', text:s.name}),
+  box.appendChild(h('div', {class:'srvhead'}, h('span', {class:'grow', style:'cursor:pointer;display:flex;align-items:center;gap:6px', title:'Sunucu ayarları', onclick:function(){ openServerInfo(s.s); }}, h('span', {style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', text:s.name}), ic('down')),
+    srvMy(s, 'invite') ? h('button', {type:'button', class:'ibtn sm', title:'Sunucuya davet et', onclick:function(){ openServerInvite(s.s); }}, ic('userplus')) : null,
     owner ? h('button', {type:'button', class:'ibtn sm', title:'Kanal ekle', onclick:function(){ openChanEditor(s.s, null, ''); }}, ic('plus')) : null,
     h('button', {type:'button', class:'ibtn sm', title:'Sunucu ayarları', onclick:function(){ openServerInfo(s.s); }}, ic('gear'))));
   var byCat = {};
@@ -2580,6 +2644,9 @@ function openChanEditor(sid, gid, presetCat){
 // Her güncellemede bu listeyi yeni eklenenlerle değiştir: liste değişince yenilikler herkese bir kez gösterilir.
 var RELEASE = {
   items:[
+    'Sunucu kanalında sağda üye listesi: roller ve çevrim içi / dışı gruplar, rol rengi ve rozeti; başlıktaki simgeyle göster / gizle',
+    'Başlıkta yeni düğmeler: bildirim ayarları (sustur, bütün mesajlar, sadece @bahsetmeler, hiçbir şey), sabitlenmiş mesajlar ve sunucuda ara',
+    'Grup / sunucu aramasında ekran paylaşımını tam ekran izlerken kontroller kendiliğinden gizlenir, yukarı okla geri gelir; çubukta Tam ekran ve İzlemeden ayrıl düğmeleri var',
     'Yeni: Sunucularda rol sistemi! Kurucu, Yönetici, Moderatör ve istediğin kadar özel rol; renkli rozet, yetki ve sıra (hiyerarşi) ile',
     'Sunucu ayarları > Roller ve yetkiler: rol oluştur, renk seç, yetkileri aç/kapat, sırayı değiştir; üyenin yanındaki simgeden rol ver',
     'Yetkiler: Yönetici, sunucuyu yönet, rolleri yönet, kanalları yönet, üyeleri çıkar, üye ekle, mesajları yönet, kilitli kanallara yaz',
@@ -2841,6 +2908,254 @@ function openGroupSearch(gid){
     setTimeout(function(){ inp.focus(); }, 250);
   });
 }
+
+/* ================= sunucu kanalı: üye listesi, bildirimler, sabitlenmişler, arama ================= */
+var PRES = {}, presTimer = null, nlTimers = {};
+function memOn(){ var v = store.get('memPane'); if(v === '1') return true; if(v === '0') return false; return window.innerWidth > 820; }
+function memWanted(){ var g = current && isG(current) ? GROUPS[current.slice(2)] : null; return !!(g && g.srv && memOn()); }
+function fetchPres(sid){
+  api('/api/server/presence?s=' + sid).then(function(r){
+    PRES[sid] = r.p || {};
+    var g = current && isG(current) ? GROUPS[current.slice(2)] : null;
+    if(g && g.srv === sid && memWanted()) renderMemPane();
+  }).catch(function(){});
+}
+function updateMemPane(){
+  var on = memWanted(), g = current && isG(current) ? GROUPS[current.slice(2)] : null;
+  $('main').classList.toggle('memopen', on);
+  $('mBtn').classList.toggle('on', on);
+  clearInterval(presTimer); presTimer = null;
+  if(!on){ clear($('memPane')); return; }
+  renderMemPane(); fetchPres(g.srv);
+  presTimer = setInterval(function(){
+    if(document.hidden || !memWanted()){ return; }
+    var gg = GROUPS[current.slice(2)]; if(gg && gg.srv) fetchPres(gg.srv);
+  }, 25000);
+}
+$('mBtn').onclick = function(){
+  store.set('memPane', memOn() ? '0' : '1');
+  updateMemPane();
+};
+function memRow(s, m, p, off){
+  var col = srvNameColor(s, m.u), bg = srvBadge(s, m.u);
+  var nm = h('span', {class:'t', text:m.u === me.username ? m.name + ' (sen)' : shown(m.u, m.name)});
+  if(col) nm.style.color = col;
+  var top = h('div', {class:'mn'}, nm);
+  if(bg){ var tg = h('span', {class:'mt', text:bg.text}); if(bg.color) tg.style.cssText = 'color:' + bg.color + ';background:' + bg.color + '26'; top.appendChild(tg); }
+  var info = h('div', {class:'mi'}, top);
+  if(!off && p && p.text) info.appendChild(h('div', {class:'ms', text:p.text}));
+  var row = h('div', {class:'mrow' + (off ? ' off' : '')}, avatar(m.name, m.u, !off, p && p.mode), info);
+  row.onclick = function(){ openMemberCard(s.s, m.u); };
+  attachCtx(row, function(){ return memberMenuItems(s, m); });
+  return row;
+}
+function renderMemPane(){
+  var box = $('memPane'); if(!box) return;
+  var g = current && isG(current) ? GROUPS[current.slice(2)] : null;
+  var s = g && g.srv ? SERVERS[g.srv] : null;
+  var keep = box.scrollTop;
+  clear(box);
+  if(!s || !memOn()) return;
+  var P = PRES[s.s] || {}, meU = me.username;
+  var on = [], off = [];
+  s.members.forEach(function(m){ var p = P[m.u]; (m.u === meU || (p && p.on) ? on : off).push(m); });
+  function byRank(a, b){ var d = srvRank(s, a.u) - srvRank(s, b.u); if(d === 0 || isNaN(d)) return a.name.localeCompare(b.name, 'tr'); return d < 0 ? -1 : 1; }
+  on.sort(byRank); off.sort(byRank);
+  var groups = [], seen = {};
+  function bucket(k, t){ if(!seen[k]){ seen[k] = {title:t, list:[]}; groups.push(seen[k]); } return seen[k]; }
+  bucket('own', 'Kurucu');
+  (s.roles || []).forEach(function(r){ if(r.hoist) bucket(r.id, r.name); });
+  bucket('on', 'Çevrim içi');
+  on.forEach(function(m){
+    if(m.u === s.owner){ seen.own.list.push(m); return; }
+    var top = srvUserRoles(s, m.u).filter(function(r){ return r.hoist; })[0];
+    (top ? seen[top.id] : seen.on).list.push(m);
+  });
+  groups.forEach(function(gr){
+    if(!gr.list.length) return;
+    box.appendChild(h('div', {class:'mphead', text:gr.title + ' — ' + gr.list.length}));
+    gr.list.forEach(function(m){ box.appendChild(memRow(s, m, P[m.u] || (m.u === meU ? {on:1, mode:me.mode, text:me.text} : null), false)); });
+  });
+  if(off.length){
+    box.appendChild(h('div', {class:'mphead', text:'Çevrim dışı — ' + off.length}));
+    off.forEach(function(m){ box.appendChild(memRow(s, m, P[m.u], true)); });
+  }
+  box.scrollTop = keep;
+}
+function memberMenuItems(s, m){
+  var meU = me.username, items = [];
+  if(m.u !== meU) items.push({icon:'chat', label:'Mesaj gönder', fn:function(){ ensureChat(m.u, m.name); openChat(m.u); }});
+  var canRole = srvMy(s, 'roles') && m.u !== s.owner && (m.u === meU || srvOutranks(s, meU, m.u));
+  if(canRole) items.push({icon:'users', label:'Rolleri düzenle', fn:function(){ openMemberRoles(s.s, m.u); }});
+  if(m.u !== s.owner && m.u !== meU && srvMy(s, 'kick') && srvOutranks(s, meU, m.u)) items.push({icon:'trash', cls:'danger', label:'Sunucudan çıkar', fn:function(){
+    if(!confirm(shown(m.u, m.name) + ' sunucudan çıkarılsın mı?')) return;
+    srvCall('/api/server/update', {s:s.s, remove:[m.u]});
+  }});
+  return items;
+}
+function openMemberCard(sid, u){
+  var s = SERVERS[sid]; if(!s) return;
+  var m = srvMember(s, u); if(!m) return;
+  var p = (PRES[sid] || {})[u], online = u === me.username || !!(p && p.on);
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Üye'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var col = srvNameColor(s, u);
+    var nm = h('b', {text:u === me.username ? m.name + ' (sen)' : shown(u, m.name)}); if(col) nm.style.color = col;
+    box.appendChild(h('div', {class:'acct'}, avatar(m.name, u, online, p && p.mode), h('div', {class:'grow'}, nm, h('small', null, '@' + u + (online ? ' · çevrimiçi' : ' · çevrimdışı')), (p && p.text) ? h('small', null, p.text) : null)));
+    var rc = h('div', {class:'rchips', style:'margin:2px 4px 6px'});
+    if(u === s.owner) rc.appendChild(ownChip());
+    srvUserRoles(s, u).forEach(function(r){ rc.appendChild(roleChip(r)); });
+    if(rc.childNodes.length) box.appendChild(rc);
+    memberMenuItems(s, m).forEach(function(it){
+      box.appendChild(h('button', {type:'button', class:'rowbtn' + (it.cls ? ' ' + it.cls : ''), onclick:function(){ closeSheet(); it.fn(); }}, ic(it.icon), it.label));
+    });
+  });
+}
+
+/* ---- bildirim ayarları ---- */
+function applyNotif(chat, nl, nlu){
+  var c = chats.get(chat); if(!c) return;
+  c.nl = nl || 'all'; c.nlu = nlu || 0; c.muted = c.nl !== 'all';
+  clearTimeout(nlTimers[chat]);
+  if(c.nlu){ var ms = c.nlu - Date.now(); if(ms > 0 && ms < 2147483000) nlTimers[chat] = setTimeout(function(){ var cc = chats.get(chat); if(cc && cc.nlu === c.nlu){ cc.nl = 'all'; cc.nlu = 0; cc.muted = false; renderList(); if(current === chat) updateHeader(); } }, ms + 500); }
+  renderList(); if(current === chat) updateHeader();
+}
+function setNotif(key, lvl, mins){
+  return api('/api/notif', {body:{chat:key, lvl:lvl, mins:mins || 0}}).then(function(r){
+    applyNotif(key, r.nl, r.nlu);
+    toast(lvl === 'none' ? (mins ? 'Bildirimler ' + mins + ' dakika kapatıldı.' : 'Bildirimler kapatıldı.') : lvl === 'men' ? 'Sadece @bahsetmeler bildirir.' : 'Bütün mesajlar bildirir.');
+  }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
+}
+function hideHPop(){ var e = document.getElementById('hpop'); if(e) e.remove(); document.removeEventListener('mousedown', hpopOut, true); document.removeEventListener('touchstart', hpopOut, true); }
+function hpopOut(e){ var p = document.getElementById('hpop'); if(p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#nBtn'))) hideHPop(); }
+function showHPop(btn, build){
+  hideHPop();
+  var box = h('div', {id:'hpop', class:'hpop'});
+  build(box);
+  document.body.appendChild(box);
+  var r = btn.getBoundingClientRect(), w = box.offsetWidth, hh = box.offsetHeight;
+  box.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
+  box.style.top = Math.min(r.bottom + 6, Math.max(8, window.innerHeight - hh - 8)) + 'px';
+  setTimeout(function(){ document.addEventListener('mousedown', hpopOut, true); document.addEventListener('touchstart', hpopOut, true); }, 0);
+}
+var MUTE_OPTS = [[15, '15 dakika'], [60, '1 saat'], [180, '3 saat'], [480, '8 saat'], [1440, '24 saat'], [0, 'Ben açana kadar']];
+function openNotifMenu(){
+  if(!current) return;
+  var key = current, c = chats.get(key); if(!c) return;
+  var g = isG(key) ? GROUPS[key.slice(2)] : null;
+  var title = g && g.srv ? (g.ctype === 'voice' ? '' : '#') + g.name : shown(c.user, c.name);
+  showHPop($('nBtn'), function(box){
+    var nl = c.nl || 'all', subOpen = false;
+    var subBox = h('div', {class:'hidden'});
+    var head = h('button', {type:'button'}, ic(nl === 'none' ? 'bell' : 'bellOff'), h('span', {class:'gr'}, nl === 'none' ? 'Susturmayı kaldır' : title + ' sohbetini sustur', nl === 'none' && c.nlu ? h('small', null, new Date(c.nlu).toLocaleString('tr-TR', {hour:'2-digit', minute:'2-digit', day:'numeric', month:'short'}) + ' tarihine kadar sessiz') : null), nl === 'none' ? null : ic('down'));
+    head.onclick = function(){
+      if(nl === 'none'){ hideHPop(); setNotif(key, 'all'); return; }
+      subOpen = !subOpen; subBox.classList.toggle('hidden', !subOpen);
+    };
+    box.appendChild(head);
+    MUTE_OPTS.forEach(function(o){ subBox.appendChild(h('button', {type:'button', class:'sub', onclick:function(){ hideHPop(); setNotif(key, 'none', o[0]); }}, h('span', {class:'gr'}, o[1]))); });
+    box.appendChild(subBox);
+    box.appendChild(h('hr'));
+    [['all', 'Bütün mesajlar', 'Varsayılan'], ['men', 'Sadece @bahsetmeler', 'Sadece seni ya da herkesi etiketleyen mesajlar'], ['none', 'Hiçbir şey', 'Etiketlenince de haber verme']].forEach(function(o){
+      var on = nl === o[0] && !(o[0] === 'none' && c.nlu);
+      box.appendChild(h('button', {type:'button', class:on ? 'on' : '', onclick:function(){ hideHPop(); setNotif(key, o[0], 0); }}, h('span', {class:'gr'}, o[1], h('small', null, o[2])), h('span', {class:'rad'})));
+    });
+  });
+}
+$('nBtn').onclick = function(e){ e.stopPropagation(); if(document.getElementById('hpop')) hideHPop(); else openNotifMenu(); };
+
+/* ---- sabitlenmiş mesajlar ---- */
+function openPins(){
+  if(!current) return;
+  var key = current, gk = isG(key);
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Sabitlenmiş mesajlar'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var list = h('div', null, h('p', {class:'note'}, 'Yükleniyor...'));
+    box.appendChild(list);
+    function paint(){
+      clear(list);
+      var arr = pinsOf[key] || [];
+      if(!arr.length){ list.appendChild(h('p', {class:'note'}, 'Henüz sabitlenmiş mesaj yok. Bir mesaja sağ tıkla (telefonda basılı tut) ve Sabitle\'yi seç.')); return; }
+      arr.forEach(function(m){
+        var who = m.from === me.username ? 'Sen' : nameOf(m.from);
+        list.appendChild(h('div', {class:'strow'},
+          h('div', {class:'grow', style:'cursor:pointer', onclick:function(){ closeSheet(); jumpAfterOpen(key, m.id); }},
+            h('small', null, who + ' · ' + dayLabel(m.ts) + ' ' + hm(m.ts)), h('b', {style:'white-space:normal', text:(m.text || rpLabel(replySnap(m).k, '')).slice(0, 220)})),
+          h('button', {type:'button', class:'ibtn sm', title:'Sabitlemeyi kaldır', onclick:function(){ togglePin(m); setTimeout(function(){ refreshPinsThen(key, paint); }, 500); }}, ic('pinOff'))));
+      });
+    }
+    refreshPinsThen(key, paint);
+  });
+}
+function refreshPinsThen(key, cb){
+  var gk = isG(key);
+  api((gk ? '/api/ghistory?g=' + key.slice(2) : '/api/history?with=' + encodeURIComponent(key)) + '&limit=1').then(function(r){
+    pinsOf[key] = (r.pins || []).map(function(x){ return gk ? gm(x) : x; });
+    if(current === key) renderPinBar();
+    cb();
+  }).catch(function(){ cb(); });
+}
+$('pBtn').onclick = openPins;
+// başka kanaldaki mesaja git: kanalı aç, mesajlar yüklenince bul
+function jumpAfterOpen(key, id){
+  if(current !== key) openChat(key);
+  var tries = 0;
+  (function wait(){
+    if(current !== key) return;
+    var arr = msgs.get(key) || [];
+    if(arr.length || tries > 12){ jumpHere(id); return; }
+    tries++; setTimeout(wait, 200);
+  })();
+}
+
+/* ---- sunucuda ara ---- */
+function esc2(t){ return String(t).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+function srvSearchInto(list, sid, q, onPick){
+  clear(list);
+  if(q.length < 2){ list.appendChild(h('p', {class:'note'}, 'Yazdığın kelimeyi içeren mesajlar burada çıkar (en az 2 harf).')); return; }
+  list.appendChild(h('p', {class:'note'}, 'Aranıyor...'));
+  api('/api/server/search?s=' + sid + '&q=' + encodeURIComponent(q)).then(function(r){
+    if(list._q !== q) return;
+    clear(list);
+    if(!r.results.length){ list.appendChild(h('p', {class:'note'}, 'Eşleşen mesaj yok.')); return; }
+    var re = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+    r.results.forEach(function(x){
+      var sp = h('span'); sp.innerHTML = esc2(x.text).replace(re, '<mark>$1</mark>');
+      list.appendChild(h('button', {type:'button', class:'sres', onclick:function(){ onPick(); jumpAfterOpen('g:' + x.g, x.id); }},
+        h('small', null, h('b', null, x.gname), (x.from === me.username ? 'Sen' : x.name) + ' · ' + dayLabel(x.ts) + ' ' + hm(x.ts)), sp));
+    });
+  }).catch(function(e){ clear(list); list.appendChild(h('p', {class:'note'}, e.message || 'Aranamadı.')); });
+  list._q = q;
+}
+function closeSrvSearch(){ var r = $('sRes'); if(r){ r.classList.add('hidden'); clear(r); } var i = $('sSrchIn'); if(i) i.value = ''; }
+(function(){
+  var timer = null, inp = $('sSrchIn');
+  inp.addEventListener('input', function(){
+    clearTimeout(timer);
+    var q = inp.value.trim(), box = $('sRes');
+    if(!q){ closeSrvSearch(); return; }
+    timer = setTimeout(function(){
+      var g = current && isG(current) ? GROUPS[current.slice(2)] : null; if(!g || !g.srv) return;
+      box.classList.remove('hidden');
+      box._q = q; srvSearchInto(box, g.srv, q, closeSrvSearch);
+    }, 250);
+  });
+  inp.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeSrvSearch(); inp.blur(); } });
+  document.addEventListener('mousedown', function(e){ var b = $('sRes'); if(b && !b.classList.contains('hidden') && !b.contains(e.target) && e.target !== inp) closeSrvSearch(); });
+})();
+function openServerSearchSheet(sid){
+  var s = SERVERS[sid]; if(!s) return;
+  openSheet(function(box){
+    box.appendChild(h('div', {class:'sh-head'}, h('b', null, s.name + ' içinde ara'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+    var inp = h('input', {type:'text', class:'linkbox', placeholder:'Tüm kanallarda ara (en az 2 harf)', autocomplete:'off'});
+    var list = h('div'); srvSearchInto(list, sid, '', closeSheet);
+    box.appendChild(inp); box.appendChild(list);
+    var timer = null;
+    inp.addEventListener('input', function(){ clearTimeout(timer); var q = inp.value.trim(); timer = setTimeout(function(){ list._q = q; srvSearchInto(list, sid, q, closeSheet); }, 250); });
+    setTimeout(function(){ inp.focus(); }, 250);
+  });
+}
+
 function jumpToMsg(key, id){
   if(current !== key) openChat(key);
   setTimeout(function(){
@@ -2850,7 +3165,11 @@ function jumpToMsg(key, id){
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }, 350);
 }
-$('gSrchBtn').onclick = function(){ if(current && isG(current)) openGroupSearch(current.slice(2)); };
+$('gSrchBtn').onclick = function(){
+  if(!current || !isG(current)) return;
+  var g = GROUPS[current.slice(2)];
+  if(g && g.srv) openServerSearchSheet(g.srv); else openGroupSearch(current.slice(2));
+};
 function joinFromLink(code){
   api('/api/group/join', {body:{code:code}}).then(function(r){
     applyGroup(r.group); openChat('g:' + r.group.g);
@@ -2966,6 +3285,7 @@ function connect(){
   es.addEventListener('freqout', function(ev){ var p = JSON.parse(ev.data); FREQ_OUT[p.user] = true; renderList(); });
   es.addEventListener('freqdone', function(ev){ var p = JSON.parse(ev.data); dropReq(p.user); renderList(); });
   es.addEventListener('dis', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.chat); if(c) c.dis = p.secs; renderList(); if(current === p.chat) updateHeader(); });
+  es.addEventListener('notif', function(ev){ var p = JSON.parse(ev.data); applyNotif(p.chat, p.nl, p.nlu); });
   es.addEventListener('mute', function(ev){ var p = JSON.parse(ev.data); var c = chats.get(p.chat); if(c) c.muted = !!p.mute; renderList(); if(current === p.chat) updateHeader(); });
   es.addEventListener('chatdel', function(ev){ var p = JSON.parse(ev.data); dropChatLocal(p.user); });
   es.addEventListener('typing', function(ev){ onTyping(JSON.parse(ev.data)); });
@@ -3380,6 +3700,8 @@ function openChat(user){
   resetCompose();
   renderPinBar();
   updateHeader();
+  updateMemPane();
+  closeSrvSearch();
   applyHidden();
   renderMessages(true);
   renderList();
@@ -3403,6 +3725,7 @@ function closeChat(fromPop){
   bubbleCache = new Map();
   clear($('msgs'));
   current = null;
+  updateMemPane(); closeSrvSearch(); hideHPop();
   applyHidden();
   $('app').classList.remove('chat-open');
   showEmpty();
@@ -3472,6 +3795,13 @@ function updateHeader(){
   $('hName').textContent = shown(c.user, c.name) + (c.muted ? ' 🔕' : '');
   var s = $('hStat');
   var isT = typing.has(current), grp = isG(current);
+  var gs0 = grp ? GROUPS[current.slice(2)] : null, onSrv = !!(gs0 && gs0.srv);
+  $('nBtn').classList.remove('hidden'); $('pBtn').classList.remove('hidden');
+  $('mBtn').classList.toggle('hidden', !onSrv); $('sSrch').classList.toggle('hidden', !onSrv);
+  $('vidBtn').classList.toggle('hidden', onSrv); $('audBtn').classList.toggle('hidden', onSrv);
+  $('gSrchBtn').classList.toggle('srvch', onSrv); $('mBtn').classList.toggle('on', onSrv && memWanted());
+  if(onSrv) $('sSrchIn').placeholder = (gs0.sname || 'Sunucu') + ' sunucusunu ara';
+  setIcon('nBtn', c.nl && c.nl !== 'all' ? 'bellOff' : 'bell'); $('nBtn').classList.toggle('on', !!(c.nl && c.nl !== 'all'));
   $('gSrchBtn').classList.toggle('hidden', !grp); $('vidBtn').title = grp ? 'Grup görüntülü arama' : 'Görüntülü ara'; $('audBtn').title = grp ? 'Grup sesli arama' : 'Sesli ara'; gUpdateBanner();
   var hdr = $('hName').parentNode;
   hdr.style.cursor = 'pointer'; $('hAv').style.cursor = 'pointer';
@@ -3931,6 +4261,8 @@ function refreshPins(key){
 function renderPinBar(){
   var bar = $('pinBar'), list = current ? (pinsOf[current] || []) : [];
   clear(bar);
+  var pg0 = current && isG(current) ? GROUPS[current.slice(2)] : null;
+  if(pg0 && pg0.srv){ bar.classList.add('hidden'); return; }   // sunucu kanalında sabitlenenler başlıktaki düğmeden açılır
   if(!list.length){ bar.classList.add('hidden'); return; }
   var i = (pinIdx[current] || 0) % list.length, m = list[i];
   bar.classList.remove('hidden');
@@ -4914,6 +5246,7 @@ function delMyGif(it){
   document.addEventListener('pointercancel', up, opt);
   ov.addEventListener('wheel', act, opt);
   document.addEventListener('keydown', function(){ if(!ov.classList.contains('hidden')) act(); }, opt);
+  $('callUp').addEventListener('click', function(e){ e.stopPropagation(); act(); });
 
   // karşı görüntüyü küçült / benimkini büyüt (ve tersi)
   window.toggleSwap = function(){
@@ -5092,6 +5425,7 @@ function beep(freq, dur, vol){ note(freq, 0, dur, vol || 0.12); }
 function alertNew(chat, m){
   if(me && me.mode === 'dnd') return;
   var ment = isG(chat.user) && mentionsMe(m);
+  if(chat && chat.nl === 'none') return;             // bildirimler tamamen kapalı (etiket dahil)
   if(chat && chat.muted && !ment) return;            // etiketlenince sessize alınmış grup da haber verir
   playMsgTone();
   if('Notification' in window && Notification.permission === 'granted' && document.hidden){
@@ -7837,12 +8171,13 @@ function gTeardown(c){
 function gLeave(skipApi){
   var c = gc; if(!c) return;
   gc = null;
+  gExitFs();
   gTeardown(c);
   if(document.hidden) reportVis();
   setTimeout(function(){ try{ showUpd(); }catch(e){} }, 800);
   playEnded();
   var ov = $('gcall');
-  ov.classList.add('hidden'); ov.classList.remove('mini');
+  ov.classList.add('hidden'); ov.classList.remove('mini', 'fs', 'chrome-off');
   clear($('gcGrid')); clear($('gcMain')); clear($('gcStrip')); clear($('gcBar')); clear($('gcMini'));
   $('gcSet').classList.add('hidden');
   if(!skipApi) api('/api/gcall/leave', {body:{g:c.gid}}).catch(function(){});
@@ -8300,6 +8635,7 @@ function gTileEl(c, t){
     el._nm = h('div', {class:'gt-nm'});
     el.appendChild(el._nm);
     el.addEventListener('click', function(){
+      if(gFs) return;   // tam ekranda dokununca sadece kontroller gelir, sabitleme bozulmaz
       c.pin = (c.pin === t.key || (c.pin === undefined && c.autoPinned === t.key)) ? null : t.key;
       c.autoPinned = null;
       gRender();
@@ -8340,14 +8676,12 @@ function gTileEl(c, t){
   var old2 = el.querySelector('.gt-btns'); if(old2) old2.remove();
   if(t.state !== 'connected') el.appendChild(h('div', {class:'gt-st', text:t.state === 'failed' ? 'Bağlanamadı, yeniden deneniyor...' : 'Bağlanıyor...'}));
   var btns = h('div', {class:'gt-btns'});
-  if(t.video) btns.appendChild(h('button', {type:'button', title:'Tam ekran', onclick:function(e){
+  if(t.video) btns.appendChild(h('button', {type:'button', title:gFs ? 'Tam ekrandan çık' : 'Tam ekran', onclick:function(e){
     e.stopPropagation();
-    var v3 = c.vids[t.key];
-    var target = el;
-    try{ if(document.fullscreenElement) document.exitFullscreen(); else if(target.requestFullscreen) target.requestFullscreen(); else if(v3 && v3.webkitEnterFullscreen) v3.webkitEnterFullscreen(); }catch(err){}
-  }}, ic('expand')));
+    if(gFs) gExitFs(); else gEnterFs(c, t.key);
+  }}, ic(gFs ? 'shrink' : 'expand')));
   if(t.screen && !t.local && !t.unwatch) btns.appendChild(h('button', {type:'button', title:'İzlemeden ayrıl', onclick:function(e){ e.stopPropagation(); gWatchScreen(c, t.user, false); }}, ic('eyeOff')));
-  if(!t.local) btns.appendChild(h('button', {type:'button', title:'Ses ayarı', onclick:function(e){ e.stopPropagation(); openGPeerMenu(t.user); }}, ic('sliders')));
+  if(!t.local) btns.appendChild(h('button', {type:'button', title:'Ses ayarı', onclick:function(e){ e.stopPropagation(); if(gFs) gExitFs(); openGPeerMenu(t.user); }}, ic('sliders')));
   if(btns.firstChild) el.appendChild(btns);
   return el;
 }
@@ -8400,6 +8734,40 @@ function gDraw(c){
   gMiniDraw(c);
   $('gcall').classList.toggle('mini', !!c.mini);
 }
+/* ---- tam ekran: kontroller kendiliğinden gizlenir, yukarı ok ya da dokunma / fare hareketi geri getirir ---- */
+var gFs = false, gChromeTimer = null;
+function gPinnedKey(c){ var k = (c.pin !== undefined && c.pin !== null) ? c.pin : (c.pin === null ? null : c.autoPinned); return k || null; }
+function gcBusy(){ var ov = $('gcall'); return !$('gcSet').classList.contains('hidden') || !!ov.querySelector('#gcBar:hover'); }
+function gChromeArm(){
+  clearTimeout(gChromeTimer);
+  if(!gFs) return;
+  gChromeTimer = setTimeout(function(){ if(!gFs) return; if(gcBusy()){ gChromeArm(); return; } gChromeHide(); }, 3500);
+}
+function gChromeHide(){ if(!gFs) return; clearTimeout(gChromeTimer); $('gcall').classList.add('chrome-off'); }
+function gChromeShow(){ if(!gFs) return; $('gcall').classList.remove('chrome-off'); gChromeArm(); }
+function gEnterFs(c, key){
+  var ov = $('gcall');
+  c.pin = key; c.autoPinned = null; c.mini = false;
+  gFs = true; ov.classList.remove('mini', 'chrome-off'); ov.classList.add('fs');
+  try{ if(ov.requestFullscreen) ov.requestFullscreen(); else if(ov.webkitRequestFullscreen) ov.webkitRequestFullscreen(); }catch(e){}   // desteklemeyen telefonlarda sayfa zaten tüm ekranı kaplar
+  gRender(); gChromeArm();
+}
+function gExitFs(){
+  if(!gFs) return;
+  gFs = false; clearTimeout(gChromeTimer);
+  $('gcall').classList.remove('fs', 'chrome-off');
+  try{ if(document.fullscreenElement) document.exitFullscreen(); else if(document.webkitFullscreenElement) document.webkitExitFullscreen(); }catch(e){}
+  if(gc) gRender();
+}
+(function(){
+  var ov = $('gcall'), opt = {passive:true, capture:true};
+  ['pointermove', 'pointerdown', 'touchstart', 'wheel'].forEach(function(ev){ ov.addEventListener(ev, function(){ if(gFs) gChromeShow(); }, opt); });
+  document.addEventListener('keydown', function(e){ if(gFs){ gChromeShow(); if(e.key === 'Escape') setTimeout(function(){ if(gFs && !document.fullscreenElement && !document.webkitFullscreenElement) gExitFs(); }, 120); } }, opt);
+  $('gcUp').addEventListener('click', function(e){ e.stopPropagation(); gChromeShow(); });
+  function chg(){ if(gFs && !document.fullscreenElement && !document.webkitFullscreenElement && gFsReal) gExitFs(); if(document.fullscreenElement || document.webkitFullscreenElement) gFsReal = true; else gFsReal = false; }
+  var gFsReal = false;
+  document.addEventListener('fullscreenchange', chg); document.addEventListener('webkitfullscreenchange', chg);
+})();
 function gBtn(cls, icon, title, fn){
   return h('button', {type:'button', class:'cb ' + cls, title:title, 'aria-label':title, onclick:fn}, ic(icon));
 }
@@ -8415,12 +8783,20 @@ function gBar(c){
     b.appendChild(gfb);
   }
   b.appendChild(gBtn((c.screenTrack ? 'on' : '') + (canShareScreen() ? '' : ' dis'), 'screen', c.screenTrack ? 'Paylaşımı durdur' : (canShareScreen() ? 'Ekranını paylaş' : 'Ekranını paylaş (bu tarayıcıda desteklenmiyor)'), gToggleScreen));
+  var pk = gPinnedKey(c);
+  if(pk && c.vids[pk]) b.appendChild(gBtn(gFs ? 'on' : '', gFs ? 'shrink' : 'expand', gFs ? 'Tam ekrandan çık' : 'Tam ekran', function(){ if(gFs) gExitFs(); else gEnterFs(c, pk); }));
+  if(pk && /:screen$/.test(pk)){
+    var su = pk.slice(0, -7), sP = c.peers[su];
+    if(sP && !sP.unwatch) b.appendChild(gBtn('', 'eyeOff', 'İzlemeden ayrıl', function(){ gWatchScreen(c, su, false); }));
+  }
   b.appendChild(gBtn('', 'sliders', 'Ayarlar', openGSettings));
-  b.appendChild(gBtn('', 'down', 'Küçült', function(){ gMinimize(true); }));
+  if(gFs) b.appendChild(gBtn('', 'down', 'Kontrolleri gizle', gChromeHide));
+  else b.appendChild(gBtn('', 'down', 'Küçült', function(){ gMinimize(true); }));
   b.appendChild(gBtn('red', 'hangup', 'Aramadan ayrıl', function(){ gLeave(false); }));
 }
 function gMinimize(on){
   var c = gc; if(!c) return;
+  if(on) gExitFs();
   c.mini = on;
   $('gcall').classList.toggle('mini', on);
   if(!on) gRender();
@@ -8743,7 +9119,7 @@ $('sndIcon').addEventListener('click', function(){
 /* ================= başlangıç ================= */
 themeIcon(); $('setBtn').appendChild(ic('gear')); $('logoutBtn').appendChild(ic('logout'));
 function setIcon(id, name){ var e = $(id); if(!e) return; clear(e); e.appendChild(ic(name)); }
-setIcon('grpBtn', 'users'); setIcon('friendsBtn', 'user'); setIcon('bellBtn', 'bell'); setIcon('backBtn', 'back'); setIcon('vidBtn', 'video'); setIcon('audBtn', 'phone'); setIcon('emojiBtn', 'smile'); setIcon('attachBtn', 'clip');
+setIcon('gcUp', 'up'); setIcon('callUp', 'up'); setIcon('nBtn', 'bell'); setIcon('pBtn', 'pin'); setIcon('mBtn', 'users'); setIcon('gSrchBtn', 'search'); setIcon('grpBtn', 'users'); setIcon('friendsBtn', 'user'); setIcon('bellBtn', 'bell'); setIcon('backBtn', 'back'); setIcon('vidBtn', 'video'); setIcon('audBtn', 'phone'); setIcon('emojiBtn', 'smile'); setIcon('attachBtn', 'clip');
 setIcon('recCancel', 'trash'); setIcon('recSend', 'send'); setIcon('lbClose', 'x'); setIcon('lbDl', 'download');
 [['pickMedia', 'image'], ['pickFile', 'file'], ['pickGif', 'smile']].forEach(function(x){ var b = $(x[0]); var i = b && b.querySelector('.ic'); if(i){ clear(i); i.appendChild(ic(x[1])); } });
 (function(){ var big = $('empty').querySelector('.big'); if(big){ clear(big); big.appendChild(ic('chat')); } })();

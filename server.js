@@ -34,7 +34,7 @@ try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 const PERMS = ['admin', 'server', 'roles', 'channels', 'kick', 'invite', 'messages', 'announce'];
 const ROLE_MAX = 25;
 const EVERYONE_DEFAULT = ['invite'];
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, mygifs: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, nlv: {}, mygifs: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -51,6 +51,7 @@ function applyRaw(raw) {
   db.freq = Array.isArray(raw.freq) ? raw.freq : [];
   db.dis = raw.dis || {};
   db.mutes = raw.mutes || {};
+  db.nlv = raw.nlv || {};
   db.mygifs = raw.mygifs || {};
 }
 try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
@@ -285,7 +286,18 @@ const DIS_OPTS = [0, 86400, 604800, 2592000];   // kapalı, 24 saat, 7 gün, 1 a
 const DIS_LABEL = { 86400: '24 saat', 604800: '7 gün', 2592000: '1 ay' };
 const pairKey = (a, b) => [a, b].sort().join('|');
 const disOf1 = (a, b) => db.dis[pairKey(a, b)] || 0;
-const isMuted = (u, chat) => !!(db.mutes[u] && db.mutes[u].includes(chat));
+/* bildirim seviyesi: 'all' bütün mesajlar (varsayılan) | 'men' sadece @bahsetmeler (eski "sessize al") | 'none' hiçbir şey.
+ * db.nlv[kullanıcı][sohbet] = { l, until? }  until geçince kayıt yok sayılır (süreli sessize alma). */
+function nlevel(u, chat) {
+  const e = db.nlv[u] && db.nlv[u][chat];
+  if (e && (!e.until || e.until > Date.now())) return e.l;
+  return db.mutes[u] && db.mutes[u].includes(chat) ? 'men' : 'all';
+}
+function nlUntil(u, chat) {
+  const e = db.nlv[u] && db.nlv[u][chat];
+  return e && e.until && e.until > Date.now() ? e.until : 0;
+}
+const isMuted = (u, chat) => nlevel(u, chat) !== 'all';
 function wipeFile(m) {
   if (m.file && m.file.id && /^[a-f0-9]{24}$/.test(m.file.id)) {
     delete db.files[m.file.id];
@@ -559,7 +571,7 @@ function groupsFor(u) {
     }
     const pg = pubGroup(g);
     out.push({
-      muted: isMuted(u, 'g:' + g.id), user: 'g:' + g.id, group: pg, name: chanLabel(g), av: g.av || 0, online: false, lastSeen: 0,
+      muted: isMuted(u, 'g:' + g.id), nl: nlevel(u, 'g:' + g.id), nlu: nlUntil(u, 'g:' + g.id), user: 'g:' + g.id, group: pg, name: chanLabel(g), av: g.av || 0, online: false, lastSeen: 0,
       last: last ? Object.assign(pubG(last), { fromName: db.users[last.from] ? db.users[last.from].name : last.from }) : { id: 'g0', g: g.id, from: g.owner, text: '', kind: 'sys', ts: g.created },
       unread,
     });
@@ -723,7 +735,7 @@ function chatsFor(u) {
     const p = presence(c.user);
     return {
       friend: fr.has(c.user),
-      muted: isMuted(u, c.user),
+      muted: isMuted(u, c.user), nl: nlevel(u, c.user), nlu: nlUntil(u, c.user),
       dis: disOf1(u, c.user),
       user: c.user,
       name: usr ? usr.name : c.user,
@@ -796,6 +808,7 @@ const pushLast = new Map();
 function pushUser(user, kind, chat, force) {
   const subs = db.push[user];
   if (!subs || !subs.length) return;
+  if (kind === 'msg' && chat && nlevel(user, chat) === 'none') return;   // bildirimler tamamen kapalı (etiket dahil)
   if (kind === 'msg' && chat && !force && isMuted(user, chat)) return;   // sohbet sessize alınmış
   if (kind === 'msg' && db.users[user] && db.users[user].pm === 'dnd') return;   // rahatsız etme
   const k = user + '|' + kind;
@@ -1219,9 +1232,32 @@ async function handleApi(req, res, url) {
     const list = new Set(db.mutes[me] || []);
     if (b.mute) list.add(chat); else list.delete(chat);
     if (list.size) db.mutes[me] = [...list]; else delete db.mutes[me];
+    if (db.nlv[me]) { delete db.nlv[me][chat]; if (!Object.keys(db.nlv[me]).length) delete db.nlv[me]; }
     save();
     pushTo(me, 'mute', { chat, mute: !!b.mute });
+    pushTo(me, 'notif', { chat, nl: b.mute ? 'men' : 'all', nlu: 0 });
     return json(res, 200, { ok: true, mute: !!b.mute });
+  }
+  // bildirim ayarı: lvl = 'def' | 'all' | 'men' | 'none'; mins = süreli sessize alma (dakika, 0 = ben açana kadar)
+  if (route === '/api/notif' && method === 'POST') {
+    const b = await readBody(req);
+    const chat = String(b.chat || '').toLowerCase();
+    const okChat = chat.startsWith('g:') ? inGroup(gOf(chat.slice(2)), me) : (db.users[chat] && chat !== me);
+    if (!okChat) return fail(res, 400, 'Geçersiz sohbet.');
+    const lvl = ['def', 'all', 'men', 'none'].includes(b.lvl) ? b.lvl : 'def';
+    const mins = Math.max(0, Math.min(parseInt(b.mins, 10) || 0, 60 * 24 * 365));
+    const list = new Set(db.mutes[me] || []);
+    list.delete(chat);
+    if (list.size) db.mutes[me] = [...list]; else delete db.mutes[me];
+    db.nlv[me] = db.nlv[me] || {};
+    if (lvl === 'def' || lvl === 'all') delete db.nlv[me][chat];
+    else db.nlv[me][chat] = mins && lvl === 'none' ? { l: lvl, until: Date.now() + mins * 60000 } : { l: lvl };
+    if (!Object.keys(db.nlv[me]).length) delete db.nlv[me];
+    save();
+    const out = { chat, nl: nlevel(me, chat), nlu: nlUntil(me, chat) };
+    pushTo(me, 'notif', out);
+    pushTo(me, 'mute', { chat, mute: out.nl !== 'all' });
+    return json(res, 200, out);
   }
 
   // bu kişiyle olan sohbeti benden sil
@@ -1846,6 +1882,35 @@ async function handleApi(req, res, url) {
     save();
     serverPush(s);
     return json(res, 200, { server: pubServer(s) });
+  }
+  // sunucu üyelerinin çevrimiçi durumu (üye listesi için)
+  if (route === '/api/server/presence' && method === 'GET') {
+    const s = sOf(url.searchParams.get('s'));
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    const out = {};
+    for (const u of s.members) {
+      const p = presence(u);
+      if (p.online || u === me) out[u] = { on: 1, mode: p.mode, text: p.text || '' };
+      else out[u] = { on: 0, mode: 'online', text: '' };
+    }
+    out[me] = { on: 1, mode: presence(me).mode, text: (db.users[me] && db.users[me].stx) || '' };
+    return json(res, 200, { p: out });
+  }
+  // sunucudaki tüm kanallarda mesaj ara
+  if (route === '/api/server/search' && method === 'GET') {
+    if (limited('ssr|' + me, 90, 60 * 1000)) return fail(res, 429, 'Çok sık arıyorsun.');
+    const s = sOf(url.searchParams.get('s'));
+    if (!inServer(s, me)) return fail(res, 404, 'Sunucu bulunamadı.');
+    const q = String(url.searchParams.get('q') || '').trim().toLocaleLowerCase('tr');
+    if (q.length < 2) return json(res, 200, { results: [] });
+    const chans = new Map(chansOf(s).map((g) => [g.id, g]));
+    const out = [];
+    for (let i = db.gmsgs.length - 1; i >= 0 && out.length < 60; i--) {
+      const m = db.gmsgs[i], g = chans.get(m.g);
+      if (!g || m.deleted || m.kind === 'sys' || hiddenFor(m, me) || !m.text) continue;
+      if (m.text.toLocaleLowerCase('tr').includes(q)) out.push({ id: m.id, g: g.id, gname: (g.ctype === 'voice' ? '' : '#') + g.name, from: m.from, name: db.users[m.from] ? db.users[m.from].name : m.from, text: m.text.slice(0, 200), ts: m.ts });
+    }
+    return json(res, 200, { results: out });
   }
   if (route === '/api/server/role' && method === 'POST') {
     if (limited('srole|' + me, 80, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
