@@ -234,6 +234,11 @@ Mesaj metinleri şifrelenmeden Gist'e gider (Gist gizli ama GitHub hesabını se
 - **Tam ekran izleme (grup / sunucu araması):** Ekran paylaşımını tam ekran açınca kontroller birkaç saniye sonra kendiliğinden gizlenir; dokununca / fareyi oynatınca ya da alttaki **yukarı ok** ile geri gelir. Alt çubukta **Tam ekran / Tam ekrandan çık** ve **İzlemeden ayrıl** düğmeleri vardır; çubuktaki aşağı ok tam ekranda kontrolleri gizler. 1:1 aramada da gizlenen kontroller için yukarı ok eklendi.
 - **Teknik not:** Yeni uç noktalar `/api/notif`, `/api/server/presence`, `/api/server/search`; kayıtta `nlv` (kullanıcı → sohbet → bildirim seviyesi) alanı eklendi, Gist yedeğine otomatik girer. Eski "sessize al" ayarları "Sadece @bahsetmeler" olarak çalışmaya devam eder.
 
+## Yeni: Sesteyken kullanıcı paneli
+- Bir sesli kanala ya da grup aramasına girince sol altta panel çıkar: **Ses bağlantısı kuruldu** (kanal / sunucu, kişi sayısı, süre), **aramayı aç**, **aramadan ayrıl**; altında profilin ve adın, **mikrofon** (aç/kapat) ile yanındaki ok (mikrofon seçimi, Arama ayarları), **kulaklık** (sağırlaştır) ile oku (hoparlör seçimi) ve **ayarlar** düğmesi.
+- Konuştuğunda profil fotoğrafının çevresi **yeşil yanar** (mikrofon kapalıyken yanmaz).
+- Bilgisayarda panel, ekranın köşesindeki küçük arama penceresinin yerine geçer; telefonda eski küçük pencere kullanılır.
+
 ## Durum
 Ayarlar > Durumum: Çevrimiçi / Rahatsız etme / Çevrimdışı görün + serbest metin (örn. "zirve"). Karşı taraf sohbet başlığında ve avatar noktasında görür (rahatsız etme = kırmızı nokta). Rahatsız etmede mesaj sesi ve push bildirimi susar. Sunucu tarafı: `POST /api/status`.
 

@@ -379,7 +379,7 @@
   #sRes{position:absolute;right:12px;top:62px;width:min(400px,92%);max-height:62vh;overflow:auto;z-index:35;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 16px 44px rgba(0,0,0,.4)}
   #sRes .sres small b{margin-right:6px}
   #mBtn.on,#nBtn.on{color:var(--acc)}
-  .hpop{position:fixed;z-index:120;min-width:250px;max-width:92vw;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.45)}
+  .hpop{position:fixed;z-index:120;min-width:250px;max-width:92vw;background:var(--panel);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 16px 44px rgba(0,0,0,.45)}
   .hpop button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;text-align:left;font-size:14.5px;color:var(--text)}
   .hpop button:hover{background:var(--sel)}
   .hpop button small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
@@ -774,6 +774,28 @@
   #gcall.fs.chrome-off .gt-nm{opacity:0}
   #gcall.fs.chrome-off #gcUp{display:flex}
   .gt-nm{transition:opacity .25s}
+  /* sesteyken sol altta kullanıcı paneli: mikrofon, kulaklık, ayar; konuşunca profil yeşil yanar */
+  #vpanel{flex:none;margin:6px 8px calc(8px + env(safe-area-inset-bottom));padding:8px;border-radius:16px;background:var(--panel2);border:1px solid var(--line)}
+  #vpanel .vp-st{display:flex;align-items:center;gap:8px;padding:2px 2px 8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  #vpanel .vp-st .t{flex:1;min-width:0}
+  #vpanel .vp-st b{display:block;color:#22c55e;font-size:13.5px}
+  #vpanel .vp-st small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #vpanel .vp-me{display:flex;align-items:center;gap:2px}
+  #vpanel .vp-card{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:3px 6px;border-radius:10px;cursor:pointer}
+  #vpanel .vp-card:hover{background:var(--sel)}
+  #vpanel .vp-card .avatar{width:36px;height:36px;font-size:15px;flex:none;transition:box-shadow .12s}
+  #vpanel .vp-card .avatar.sp{box-shadow:0 0 0 3px #22c55e,0 0 14px rgba(34,197,94,.6)}
+  #vpanel .vp-nm{min-width:0}
+  #vpanel .vp-nm b,#vpanel .vp-nm small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #vpanel .vp-nm b{font-size:14px}#vpanel .vp-nm small{font-size:11.5px;color:var(--muted)}
+  #vpanel .vp-g{display:flex;align-items:center}
+  .vb{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--text);flex:none}
+  .vb:hover{background:var(--sel)}.vb.off{color:#ef4444}.vb.red{background:#ef4444;color:#fff}.vb.red:hover{background:#dc2626}
+  .vb svg{width:20px;height:20px}.vb.chev{width:20px}.vb.chev svg{width:14px;height:14px}
+  .hpop .devpick{padding:6px 8px}
+  .hpop .devrow{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+  @media (min-width:821px){.vp-on #gcall.mini{display:none}}
+  @media (max-width:820px){#vpanel{display:none !important}}
   #gcMini{display:none}
   #gcall.mini{inset:auto;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(340px,calc(100vw - 24px));padding:10px 12px;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
   #gcall.mini .gc-top,#gcall.mini #gcBody,#gcall.mini #gcBar{display:none}
@@ -1280,6 +1302,7 @@
     <div id="srvRail"></div>
     <div class="searchwrap"><input id="search" type="text" placeholder="Sohbetlerde ara ya da yeni kişi bul (kullanıcı adı)" autocomplete="off" autocapitalize="off"></div>
     <div id="list"></div>
+    <div id="vpanel" class="hidden"></div>
   </aside>
 
   <section id="main">
@@ -2644,6 +2667,7 @@ function openChanEditor(sid, gid, presetCat){
 // Her güncellemede bu listeyi yeni eklenenlerle değiştir: liste değişince yenilikler herkese bir kez gösterilir.
 var RELEASE = {
   items:[
+    'Sesteyken sol altta kullanıcı paneli: mikrofon, kulaklık, ayar ve ok simgeleriyle cihaz seçimi; konuşunca profil halkan yeşil yanar, bağlantıdan ayrıl ve aramayı aç düğmeleri de burada',
     'Sunucu kanalında sağda üye listesi: roller ve çevrim içi / dışı gruplar, rol rengi ve rozeti; başlıktaki simgeyle göster / gizle',
     'Başlıkta yeni düğmeler: bildirim ayarları (sustur, bütün mesajlar, sadece @bahsetmeler, hiçbir şey), sabitlenmiş mesajlar ve sunucuda ara',
     'Grup / sunucu aramasında ekran paylaşımını tam ekran izlerken kontroller kendiliğinden gizlenir, yukarı okla geri gelir; çubukta Tam ekran ve İzlemeden ayrıl düğmeleri var',
@@ -3027,15 +3051,17 @@ function setNotif(key, lvl, mins){
   }).catch(function(e){ toast(e.message || 'Yapılamadı.'); });
 }
 function hideHPop(){ var e = document.getElementById('hpop'); if(e) e.remove(); document.removeEventListener('mousedown', hpopOut, true); document.removeEventListener('touchstart', hpopOut, true); }
-function hpopOut(e){ var p = document.getElementById('hpop'); if(p && !p.contains(e.target) && !(e.target.closest && e.target.closest('#nBtn'))) hideHPop(); }
+function hpopOut(e){ var p = document.getElementById('hpop'); if(p && !p.contains(e.target) && !(p._owner && p._owner.contains(e.target))) hideHPop(); }
 function showHPop(btn, build){
   hideHPop();
   var box = h('div', {id:'hpop', class:'hpop'});
+  box._owner = btn;
   build(box);
   document.body.appendChild(box);
   var r = btn.getBoundingClientRect(), w = box.offsetWidth, hh = box.offsetHeight;
   box.style.left = Math.max(8, Math.min(r.right - w, window.innerWidth - w - 8)) + 'px';
-  box.style.top = Math.min(r.bottom + 6, Math.max(8, window.innerHeight - hh - 8)) + 'px';
+  var below = r.bottom + 6, top = below + hh > window.innerHeight - 8 ? r.top - hh - 6 : below;   // altta yer yoksa (sol alt panel) yukarı açılır
+  box.style.top = Math.max(8, top) + 'px';
   setTimeout(function(){ document.addEventListener('mousedown', hpopOut, true); document.addEventListener('touchstart', hpopOut, true); }, 0);
 }
 var MUTE_OPTS = [[15, '15 dakika'], [60, '1 saat'], [180, '3 saat'], [480, '8 saat'], [1440, '24 saat'], [0, 'Ben açana kadar']];
@@ -6700,8 +6726,9 @@ function fillPicker(box){
     sel.onchange = function(){ devPrefs[key] = sel.value; saveDev(); after(); };
     box.appendChild(h('label', {class:'devrow'}, h('span', null, label), sel));
   }
-  select('Mikrofon', 'audioinput', 'mic', switchMic);
-  if(canPickSpeaker()){
+  if(!box._only || box._only === 'mic') select('Mikrofon', 'audioinput', 'mic', switchMic);
+  if(box._only === 'mic'){ /* hoparlör bu menüde yok */ }
+  else if(canPickSpeaker()){
     select('Hoparlör', 'audiooutput', 'spk', applyAllSinks);
     box.appendChild(h('button', {type:'button', class:'rowbtn', onclick:testSpeaker}, ic('volume'), 'Hoparlörü dene'));
   } else {
@@ -8179,6 +8206,7 @@ function gLeave(skipApi){
   var ov = $('gcall');
   ov.classList.add('hidden'); ov.classList.remove('mini', 'fs', 'chrome-off');
   clear($('gcGrid')); clear($('gcMain')); clear($('gcStrip')); clear($('gcBar')); clear($('gcMini'));
+  renderVPanel();
   $('gcSet').classList.add('hidden');
   if(!skipApi) api('/api/gcall/leave', {body:{g:c.gid}}).catch(function(){});
   gUpdateBanner(); renderList();
@@ -8611,6 +8639,7 @@ function gStat(){
   var s = fmtDur(Math.max(0, Math.round((Date.now() - c.startedAt) / 1000)));
   $('gcStat').textContent = n + ' kişi · ' + s;
   var ms = $('gcMiniStat'); if(ms) ms.textContent = n + ' kişi · ' + s;
+  var vs = $('vpStat'); if(vs) vs.textContent = n + ' kişi · ' + s;
 }
 function gRender(){
   var c = gc; if(!c || c.rq) return;
@@ -8732,6 +8761,7 @@ function gDraw(c){
   gStat();
   gBar(c);
   gMiniDraw(c);
+  renderVPanel();
   $('gcall').classList.toggle('mini', !!c.mini);
 }
 /* ---- tam ekran: kontroller kendiliğinden gizlenir, yukarı ok ya da dokunma / fare hareketi geri getirir ---- */
@@ -8814,8 +8844,46 @@ function gMiniDraw(c){
   m.appendChild(gBtn('red sm', 'hangup', 'Ayrıl', function(){ gLeave(false); }));
   gStat();
 }
+
+/* ---- sesteyken sol altta kullanıcı paneli ---- */
+function vpBtn(cls, icon, title, fn){ return h('button', {type:'button', class:'vb ' + cls, title:title, 'aria-label':title, onclick:fn}, ic(icon)); }
+function vpMenu(btn, kind){
+  var cur = document.getElementById('hpop');
+  if(cur && cur._owner === btn){ hideHPop(); return; }
+  showHPop(btn, function(box){
+    var dp = h('div', {class:'devpick'}); dp._only = kind;
+    fillPicker(dp); loadDevices().then(function(){ if(dp.isConnected) fillPicker(dp); });
+    box.appendChild(dp);
+    box.appendChild(h('hr'));
+    box.appendChild(h('button', {type:'button', onclick:function(){ hideHPop(); openGSettings(); }}, ic('sliders'), h('span', {class:'gr'}, 'Arama ayarları')));
+  });
+}
+function renderVPanel(){
+  var box = $('vpanel'), c = gc;
+  document.body.classList.toggle('vp-on', !!c);
+  if(!c){ box.classList.add('hidden'); clear(box); hideHPop(); return; }
+  box.classList.remove('hidden'); clear(box);
+  var g = GROUPS[c.gid];
+  var where = g ? (g.srv ? (g.sname ? g.name + ' / ' + g.sname : g.name) : g.name) : 'Grup araması';
+  box.appendChild(h('div', {class:'vp-st'},
+    h('div', {class:'t'}, h('b', null, 'Ses bağlantısı kuruldu'), h('small', {id:'vpStat'}, where)),
+    vpBtn('', 'expand', 'Aramayı aç', function(){ gShow(); }),
+    vpBtn('red', 'hangup', 'Aramadan ayrıl', function(){ gLeave(false); })));
+  var effMuted = c.muted || c.deaf || !c.audioTrack;
+  var micChev = vpBtn('chev', 'down', 'Mikrofon ayarları', function(e){ e.stopPropagation(); vpMenu(micChev, 'mic'); });
+  var spkChev = vpBtn('chev', 'down', 'Ses çıkışı ayarları', function(e){ e.stopPropagation(); vpMenu(spkChev, 'spk'); });
+  box.appendChild(h('div', {class:'vp-me'},
+    h('div', {class:'vp-card', title:'Aramayı aç', onclick:function(){ gShow(); }}, avatar(me.name || me.username, me.username, false),
+      h('div', {class:'vp-nm'}, h('b', {text:me.name || me.username}), h('small', {text:'@' + me.username}))),
+    h('div', {class:'vp-g'}, vpBtn(effMuted ? 'off' : '', effMuted ? 'micOff' : 'mic', effMuted ? 'Mikrofonu aç' : 'Sustur', gToggleMute), micChev),
+    h('div', {class:'vp-g'}, vpBtn(c.deaf ? 'off' : '', 'headphones', c.deaf ? 'Sesi aç' : 'Sağırlaştır', gToggleDeaf), spkChev),
+    vpBtn('', 'gear', 'Ayarlar', function(){ $('setBtn').click(); })));
+  gMiniSpeak(); gStat();
+}
 function gMiniSpeak(){
-  var c = gc; if(!c || !c.mini) return;
+  var c = gc; if(!c) return;
+  var pa = document.querySelector('#vpanel .vp-card .avatar'); if(pa) pa.classList.toggle('sp', gSpeaking(c, me.username));   // sol alttaki profilim konuşunca yeşil yanar
+  if(!c.mini) return;
   var els = $('gcMini').querySelectorAll('.gm-av');
   for(var i = 0; i < els.length; i++) els[i].classList.toggle('sp', gSpeaking(c, els[i].getAttribute('data-u')));
 }
