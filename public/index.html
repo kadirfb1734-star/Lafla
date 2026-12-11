@@ -153,7 +153,8 @@
   .chrow .lk{display:flex;font-size:14px;opacity:.7}
   .chrow .ibtn{width:28px;height:28px;font-size:15px}
   .vmem{display:flex;align-items:center;gap:8px;margin:0 8px 0 36px;padding:3px 10px;font-size:13.5px;color:var(--muted)}
-  .vmem .avatar{width:22px;height:22px;font-size:11px}
+  .vmem .avatar{width:22px;height:22px;font-size:11px;transition:box-shadow .12s}
+  .vmem .avatar.sp{box-shadow:0 0 0 2px #22c55e,0 0 9px rgba(34,197,94,.65)}
   .vmem span.nmv{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #roBar{padding:14px 16px;text-align:center;color:var(--muted);font-size:14px;background:var(--panel2)}
   .stc{display:flex;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
@@ -2230,7 +2231,8 @@ function chanRow(s, ch){
   var frag = document.createDocumentFragment();
   frag.appendChild(row);
   if(live) live.users.forEach(function(u){
-    frag.appendChild(h('div', {class:'vmem'}, avatar(NAMES[u] || u, u, false), h('span', {class:'nmv', text:u === me.username ? (NAMES[u] || u) + ' (sen)' : shown(u, NAMES[u] || u)})));
+    var vav = avatar(NAMES[u] || u, u, false); if(gc && gSpeaking(gc, u)) vav.classList.add('sp');   // liste yenilense de konuşan yeşil kalır
+    frag.appendChild(h('div', {class:'vmem', 'data-u':u}, vav, h('span', {class:'nmv', text:u === me.username ? (NAMES[u] || u) + ' (sen)' : shown(u, NAMES[u] || u)})));
   });
   return frag;
 }
@@ -7674,8 +7676,8 @@ function dropEchoAudio(stream){
   var el = /Electron\/(\d+)\.(\d+)/.exec(navigator.userAgent);
   var oldExe = el && (+el[1] < 43 || (+el[1] === 43 && +el[2] < 4));              // eski Electron ayıklamayı yok sayıyor
   var clean = a.getSettings && a.getSettings().restrictOwnAudio === true;
-  if(!oldExe && (tab || clean)) return stream;
-  a.stop(); stream.removeTrack(a);
+  if(!oldExe && (tab || clean || !!el)) return stream;   // Electron (yeni sürüm): sesi düşürme
+  a.stop(); stream.removeTrack(a); stream._dropped = true;
   setTimeout(function(){ toast(oldExe ? 'Yankı olmasın diye ekran sesi kapatıldı. Ses için yeni sürüm exe kur.' : 'Yankı olmasın diye ekran sesi kapatıldı. Sesli paylaşım için bir sekme paylaş.'); }, 600);
   return stream;
 }
@@ -7823,7 +7825,7 @@ function toggleScreen(){
           c.screenAudioSender.setParameters(ap).catch(function(){});
         }catch(e){}
       }
-    } else if(sharePrefs.audio){
+    } else if(sharePrefs.audio && !s._dropped){
       toast(noShareAudioMsg());
     }
     pushOutTrack(c);
@@ -8557,7 +8559,7 @@ function gToggleScreen(){
       try{ a.contentHint = 'music'; }catch(e){}
       c.screenAudioTrack = a;
       a.onended = function(){ if(gc === c && c.screenAudioTrack === a){ c.screenAudioTrack = null; gPushAll(c); gBroadcastMedia(); gRender(); } };
-    } else if(sharePrefs.audio){
+    } else if(sharePrefs.audio && !s._dropped){
       toast(noShareAudioMsg());
     }
     gPushAll(c); gBroadcastMedia(); gRender();
@@ -8861,7 +8863,7 @@ function vpMenu(btn, kind){
 function renderVPanel(){
   var box = $('vpanel'), c = gc;
   document.body.classList.toggle('vp-on', !!c);
-  if(!c){ box.classList.add('hidden'); clear(box); hideHPop(); return; }
+  if(!c){ box.classList.add('hidden'); clear(box); hideHPop(); Array.prototype.forEach.call(document.querySelectorAll('.vmem .avatar.sp'), function(a){ a.classList.remove('sp'); }); return; }
   box.classList.remove('hidden'); clear(box);
   var g = GROUPS[c.gid];
   var where = g ? (g.srv ? (g.sname ? g.name + ' / ' + g.sname : g.name) : g.name) : 'Grup araması';
@@ -8882,7 +8884,9 @@ function renderVPanel(){
 }
 function gMiniSpeak(){
   var c = gc; if(!c) return;
-  var pa = document.querySelector('#vpanel .vp-card .avatar'); if(pa) pa.classList.toggle('sp', gSpeaking(c, me.username));   // sol alttaki profilim konuşunca yeşil yanar
+  var pa = document.querySelector('#vpanel .vp-card .avatar'); if(pa) pa.classList.toggle('sp', gSpeaking(c, me.username));
+  var vm = document.querySelectorAll('.vmem[data-u]');   // kanal listesindeki sesli kanal katılımcıları da konuşunca yeşil yanar
+  for(var vi = 0; vi < vm.length; vi++){ var va = vm[vi].querySelector('.avatar'); if(va) va.classList.toggle('sp', gSpeaking(c, vm[vi].getAttribute('data-u'))); }   // sol alttaki profilim konuşunca yeşil yanar
   if(!c.mini) return;
   var els = $('gcMini').querySelectorAll('.gm-av');
   for(var i = 0; i < els.length; i++) els[i].classList.toggle('sp', gSpeaking(c, els[i].getAttribute('data-u')));
