@@ -1442,14 +1442,14 @@
   .vmem.nxp{border-radius:8px}
   #msgs .b.nxg.in{margin-left:44px}
   #msgs .b.nxg.out{margin-right:44px}
-  #msgs .b.nxg.nxm{margin-top:8px}
-  .b>.nxav{position:absolute;top:0;right:calc(100% + 9px);line-height:1;font-style:normal;text-align:center}
+  #msgs .b.nxg.nxm{margin-top:46px}
+  .b>.nxav{position:absolute;top:-40px;right:calc(100% + 9px);line-height:1;font-style:normal;text-align:center}
   .b.out>.nxav{right:auto;left:calc(100% + 9px)}
   .b>.nxav .avatar{width:34px;height:34px;font-size:14px}
   .b>.nxav .avatar[data-fr]::after{inset:-4px;padding:2.5px}
-  /* isim başlığı balonun içinde: koyu zemin her temada ve her arka planda okunur */
-  .b>.nxhd{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;min-width:140px;white-space:nowrap;margin:-4px -7px 6px -8px;padding:5px 10px;border-radius:14px;background:#171826;color:#fff;font-size:13px;font-weight:700;line-height:1.35}
-  .b.hasmedia>.nxhd{margin:0 0 4px}
+  /* isim başlığı balonun dışında, profil resmiyle aynı hizada; balon altında başlar */
+  .b>.nxhd{position:absolute;top:-37px;left:0;height:28px;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;width:max-content;min-width:130px;max-width:68vw;white-space:nowrap;padding:0 12px;border-radius:999px;background:#171826;color:#fff;font-size:13px;font-weight:700;line-height:1.35}
+  .b.out>.nxhd{left:auto;right:0}
   .nxhd>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.7;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.12) 20%,#000 85%);mask-image:linear-gradient(90deg,rgba(0,0,0,.12) 20%,#000 85%)}
   .nxhd .nxnm{text-shadow:none}
   .nxhd [class*="nxn-"]{filter:brightness(1.15)}
