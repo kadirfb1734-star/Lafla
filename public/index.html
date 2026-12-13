@@ -1442,17 +1442,19 @@
   .vmem.nxp{border-radius:8px}
   #msgs .b.nxg.in{margin-left:44px}
   #msgs .b.nxg.out{margin-right:44px}
-  #msgs .b.nxg.nxm{margin-top:36px}
+  #msgs .b.nxg.nxm{margin-top:8px}
   .b>.nxav{position:absolute;top:0;right:calc(100% + 9px);line-height:1;font-style:normal;text-align:center}
   .b.out>.nxav{right:auto;left:calc(100% + 9px)}
   .b>.nxav .avatar{width:34px;height:34px;font-size:14px}
   .b>.nxav .avatar[data-fr]::after{inset:-4px;padding:2.5px}
-  .b>.nxhd{position:absolute;isolation:isolate;bottom:calc(100% + 5px);left:0;display:flex;align-items:center;gap:6px;width:max-content;min-width:130px;max-width:68vw;white-space:nowrap;padding:5px 12px;border-radius:999px;background:var(--panel2);box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:13px;font-weight:700;line-height:1.3}
-  .b.out>.nxhd{left:auto;right:0;justify-content:flex-end}
-  .nxhd>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.6}
-  .nxhd .adm{font-weight:500;font-size:10.5px;opacity:.85;padding:1px 6px;border-radius:8px;background:rgba(127,127,127,.22)}
-  .nxhd .nx-badge{margin-left:4px}
-  .nxhd .nxnm{background:var(--in);border-radius:999px;padding:1px 9px}
+  /* isim başlığı balonun içinde: koyu zemin her temada ve her arka planda okunur */
+  .b>.nxhd{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:6px;min-width:140px;white-space:nowrap;margin:-4px -7px 6px -8px;padding:5px 10px;border-radius:14px;background:#171826;color:#fff;font-size:13px;font-weight:700;line-height:1.35}
+  .b.hasmedia>.nxhd{margin:0 0 4px}
+  .nxhd>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.7;-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.12) 20%,#000 85%);mask-image:linear-gradient(90deg,rgba(0,0,0,.12) 20%,#000 85%)}
+  .nxhd .nxnm{text-shadow:none}
+  .nxhd [class*="nxn-"]{filter:brightness(1.15)}
+  .nxhd .adm{font-weight:500;font-size:10.5px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.18)}
+  .nxhd .nx-badge{margin-left:6px}
   .gt-av>.nx-ban{position:absolute;inset:0;height:auto;margin:0;opacity:.55;pointer-events:none}
   .gt-av>.avatar{z-index:1}
   /* eski mesajlardaki arka plan ve isim animasyonları durur (performans) */
@@ -4877,7 +4879,7 @@ function bubble(m, first){
   var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')}); b.setAttribute('data-mid', m.id);
   var nxm = nxHas(m.from);
   if(nxm) b.className += first ? ' nxg nxm' : ' nxg';
-  if((isG(m.to) && !out) || (nxm && first)){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sS = gg0 && gg0.srv ? SERVERS[gg0.srv] : null, rcol = sS ? srvNameColor(sS, m.from) : '', sn = h('span', {class:'snd', style:'color:' + (rcol || (isG(m.to) && !out ? 'hsl(' + hs + ',70%,62%)' : 'var(--text)'))});
+  if((isG(m.to) && !out) || (nxm && first)){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sS = gg0 && gg0.srv ? SERVERS[gg0.srv] : null, rcol = sS ? srvNameColor(sS, m.from) : '', sn = h('span', {class:'snd', style:'color:' + (rcol || (isG(m.to) && !out ? 'hsl(' + hs + ',70%,62%)' : (nxm ? '#fff' : 'var(--text)')))});
     var who = out ? me.name : nameOf(m.from);
     sn.appendChild(nxm ? h('span', {class:'nxnm'}, nxName(who, m.from)) : nxLabel(m.from, who));
     if(sS){ var bg = srvBadge(sS, m.from); if(bg){ var ba = h('span', {class:'adm', text:bg.text}); if(bg.color) ba.style.cssText = 'color:' + bg.color + ';background:' + bg.color + '26'; sn.appendChild(ba); } }
