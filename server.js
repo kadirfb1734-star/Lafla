@@ -579,9 +579,26 @@ function groupsFor(u) {
   return out;
 }
 // kişinin adı/fotoğrafı değişince ilgili herkese bildir
+/* Lafla Nitro (ücretsiz): avatar çerçevesi f, profil arka planı b (+ özel renkler g1/g2), isim stili c, profil efekti e, rozet x */
+function cleanNx(b) {
+  const id = (v) => (typeof v === 'string' && /^[a-z0-9_]{1,16}$/.test(v) ? v : '');
+  const hex = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '');
+  b = b && typeof b === 'object' ? b : {};
+  const o = {};
+  const f = id(b.f), bg = id(b.b), c = id(b.c), e = id(b.e);
+  if (f) o.f = f; if (bg) o.b = bg; if (c) o.c = c; if (e) o.e = e;
+  if (bg === 'custom') { const g1 = hex(b.g1), g2 = hex(b.g2); if (g1 && g2) { o.g1 = g1; o.g2 = g2; } else delete o.b; }
+  if (b.x) o.x = 1;
+  return Object.keys(o).length ? o : null;
+}
+function nxAll() {
+  const out = {};
+  for (const u of Object.keys(db.users)) if (db.users[u].nx) out[u] = db.users[u].nx;
+  return out;
+}
 function announceProfile(u) {
   const usr = db.users[u];
-  const data = { user: u, name: usr.name, av: usr.av || 0 };
+  const data = { user: u, name: usr.name, av: usr.av || 0, nx: usr.nx || null };
   const targets = new Set([u]);
   (contactIdx.get(u) || new Set()).forEach((x) => targets.add(x));
   for (const g of Object.values(db.groups)) if (inGroup(g, u)) g.members.forEach((x) => targets.add(x));
@@ -1173,7 +1190,7 @@ async function handleApi(req, res, url) {
 
   if (route === '/api/me' && method === 'GET') {
     const u = db.users[me];
-    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, chats: chatsFor(me), servers: serversFor(me), nicks: db.nicks[me] || {}, freqIn: db.freq.filter((r) => r.to === me && db.users[r.from]).map((r) => ({ user: r.from, name: db.users[r.from].name, av: db.users[r.from].av || 0, ts: r.ts })), freqOut: db.freq.filter((r) => r.from === me).map((r) => r.to) });
+    return json(res, 200, { user: { username: me, name: u.name, av: u.av || 0, mode: u.pm || 'online', text: u.stx || '' }, nx: nxAll(), chats: chatsFor(me), servers: serversFor(me), nicks: db.nicks[me] || {}, freqIn: db.freq.filter((r) => r.to === me && db.users[r.from]).map((r) => ({ user: r.from, name: db.users[r.from].name, av: db.users[r.from].av || 0, ts: r.ts })), freqOut: db.freq.filter((r) => r.from === me).map((r) => r.to) });
   }
 
   if (route === '/api/nick' && method === 'POST') {
@@ -1631,6 +1648,15 @@ async function handleApi(req, res, url) {
     save();
     announceProfile(me);
     return json(res, 200, { ok: true, name: n });
+  }
+  if (route === '/api/nx' && method === 'POST') {
+    if (limited('nx|' + me, 60, 600 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const nx = cleanNx(b.nx);
+    if (nx) db.users[me].nx = nx; else delete db.users[me].nx;
+    save();
+    announceProfile(me);
+    return json(res, 200, { ok: true, nx: nx });
   }
   if (route === '/api/avatar' && (method === 'POST' || method === 'DELETE')) {
     if (limited('av|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
