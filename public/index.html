@@ -4726,11 +4726,25 @@ $('text').addEventListener('input', function(){
     ta.setRangeText(txt.slice(0, room), s, e, 'end');
     afterEdit();
   }
+  // Tarayıcı panoyu okutmuyorsa (izin yok / http): kutuya sağ tık > Yapıştır ile fareyle yapıştırılır, "Ekle" ile mesaja geçer
+  function pasteSheet(s, e){
+    openSheet(function(box){
+      box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Yapıştır'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
+      var pt = h('textarea', {rows:'4', placeholder:'Buraya sağ tıkla > Yapıştır (telefonda: basılı tut > Yapıştır)', style:'width:100%;padding:12px 14px;border-radius:14px;background:var(--panel2);color:var(--text);border:1px solid var(--line);font-size:16px;resize:vertical'});
+      box.appendChild(pt);
+      box.appendChild(h('small', {style:'display:block;margin:8px 2px 12px;opacity:.7'}, 'Tarayıcı panoyu doğrudan okumaya izin vermedi. Buraya yapıştırıp "Ekle"ye bas.'));
+      var go = h('button', {type:'button', class:'pbtn'}, ic('paste'), 'Ekle');
+      go.onclick = function(){ var t = pt.value; closeSheet(); put(t, s, e); };
+      box.appendChild(go);
+      setTimeout(function(){ try{ pt.focus(); }catch(x){} }, 250);
+    });
+  }
   function pasteAt(s, e){
     function legacy(){
       ta.focus();
-      try{ ta.setSelectionRange(s, e); if(document.execCommand('paste')) return; }catch(x){}
-      toast('Yapıştırmak için Ctrl+V kullan.');
+      var before = ta.value;
+      try{ ta.setSelectionRange(s, e); if(document.execCommand('paste') && ta.value !== before){ afterEdit(); return; } }catch(x){}
+      pasteSheet(s, e);   // pano doğrudan okunamadı: fare ile yapıştırılabilen küçük pencere
     }
     if(navigator.clipboard && navigator.clipboard.readText){
       navigator.clipboard.readText().then(function(t){ put(t, s, e); }, legacy);
