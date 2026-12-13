@@ -588,23 +588,33 @@ function cleanNx(b) {
   const f = id(b.f), bg = id(b.b), c = id(b.c), e = id(b.e);
   if (f) o.f = f; if (bg) o.b = bg; if (c) o.c = c; if (e) o.e = e;
   if (bg === 'custom') { const g1 = hex(b.g1), g2 = hex(b.g2); if (g1 && g2) { o.g1 = g1; o.g2 = g2; } else delete o.b; }
+  const fn = id(b.fn); if (fn) o.fn = fn;
+  if (c === 'ozel') { const nc = hex(b.nc); if (nc) o.nc = nc; else delete o.c; }
   if (b.x) o.x = 1;
   return Object.keys(o).length ? o : null;
 }
+/* herkese gösterilen Nitro verisi: ayarlar + (varsa) yüklenen arka plan resminin sürümü */
+function nxOf(u) {
+  const usr = db.users[u];
+  if (!usr || (!usr.nx && !usr.bn)) return null;
+  const o = Object.assign({}, usr.nx || {});
+  if (usr.bn) o.bn = usr.bn;
+  return o;
+}
 function nxAll() {
   const out = {};
-  for (const u of Object.keys(db.users)) if (db.users[u].nx) out[u] = db.users[u].nx;
+  for (const u of Object.keys(db.users)) { const o = nxOf(u); if (o) out[u] = o; }
   return out;
 }
 function announceProfile(u) {
   const usr = db.users[u];
-  const data = { user: u, name: usr.name, av: usr.av || 0, nx: usr.nx || null };
+  const data = { user: u, name: usr.name, av: usr.av || 0, nx: nxOf(u) };
   const targets = new Set([u]);
   (contactIdx.get(u) || new Set()).forEach((x) => targets.add(x));
   for (const g of Object.values(db.groups)) if (inGroup(g, u)) g.members.forEach((x) => targets.add(x));
   targets.forEach((x) => pushTo(x, 'profile', data));
 }
-const AV_MAGIC = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP');
+const AV_MAGIC = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || b.slice(0, 4).toString() === 'GIF8' || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP');
 function readRaw(req, max) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
@@ -1168,7 +1178,19 @@ async function handleApi(req, res, url) {
     if (!ok) { res.writeHead(404); return res.end(); }
     fs.readFile(avPath(key), (err, buf) => {
       if (err) { res.writeHead(404); return res.end(); }
-      const t = buf[0] === 0x89 ? 'image/png' : (buf[0] === 0xff ? 'image/jpeg' : 'image/webp');
+      const t = buf[0] === 0x89 ? 'image/png' : (buf[0] === 0xff ? 'image/jpeg' : (buf[0] === 0x47 ? 'image/gif' : 'image/webp'));
+      res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Length': buf.length, 'X-Content-Type-Options': 'nosniff' });
+      res.end(method === 'HEAD' ? undefined : buf);
+    });
+    return;
+  }
+  // ---- profil arka plan resmi / GIF'i (Nitro, herkese açık)
+  if (route.startsWith('/api/banner/') && (method === 'GET' || method === 'HEAD')) {
+    const key = route.slice('/api/banner/'.length);
+    if (!/^[a-z0-9_]{3,20}$/.test(key) || !db.users[key] || !db.users[key].bn) { res.writeHead(404); return res.end(); }
+    fs.readFile(avPath('bn-' + key), (err, buf) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      const t = buf[0] === 0x89 ? 'image/png' : (buf[0] === 0xff ? 'image/jpeg' : (buf[0] === 0x47 ? 'image/gif' : 'image/webp'));
       res.writeHead(200, { 'Content-Type': t, 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Length': buf.length, 'X-Content-Type-Options': 'nosniff' });
       res.end(method === 'HEAD' ? undefined : buf);
     });
@@ -1656,7 +1678,21 @@ async function handleApi(req, res, url) {
     if (nx) db.users[me].nx = nx; else delete db.users[me].nx;
     save();
     announceProfile(me);
-    return json(res, 200, { ok: true, nx: nx });
+    return json(res, 200, { ok: true, nx: nxOf(me) });
+  }
+  if (route === '/api/banner' && (method === 'POST' || method === 'DELETE')) {
+    if (limited('bn|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const usr = db.users[me];
+    if (method === 'DELETE') { usr.bn = 0; fs.unlink(avPath('bn-' + me), () => {}); }
+    else {
+      let buf;
+      try { buf = await readRaw(req, 900 * 1024); } catch (e) { return fail(res, 413, 'Resim çok büyük (en fazla 900 KB).'); }
+      if (buf.length < 100 || !AV_MAGIC(buf)) return fail(res, 400, 'Geçersiz resim.');
+      try { fs.mkdirSync(UP_DIR, { recursive: true }); fs.writeFileSync(avPath('bn-' + me), buf); } catch (e) { return fail(res, 500, 'Kaydedilemedi.'); }
+      usr.bn = Date.now();
+    }
+    save(); announceProfile(me);
+    return json(res, 200, { ok: true, bn: usr.bn || 0 });
   }
   if (route === '/api/avatar' && (method === 'POST' || method === 'DELETE')) {
     if (limited('av|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
@@ -2401,11 +2437,12 @@ function scheduleBackup() {
   bkTimer = setTimeout(() => { bkTimer = null; runBackup(); }, 30000); // en sık 30 sn'de bir
 }
 // profil / grup fotoğrafları da yedeğe girer (disk silinince kaybolmasın)
-const AV_KEY_RE = /^(g_[a-f0-9]{10}|[a-z0-9_]{3,20})$/;
+const AV_KEY_RE = /^(g_[a-f0-9]{10}|bn-[a-z0-9_]{3,20}|[a-z0-9_]{3,20})$/;
 function avatarBundle() {
   const out = {};
   const add = (key) => { try { out[key] = fs.readFileSync(avPath(key)).toString('base64'); } catch (e) { /* dosya yok */ } };
   for (const u of Object.keys(db.users)) if (db.users[u].av) add(u);
+  for (const u of Object.keys(db.users)) if (db.users[u].bn) add('bn-' + u);
   for (const g of Object.values(db.groups)) if (g.av) add('g_' + g.id);
   return JSON.stringify(out);
 }
@@ -2458,7 +2495,7 @@ async function restoreBackup() {
         for (const key of Object.keys(bundle)) {
           if (!AV_KEY_RE.test(key)) continue;
           const buf = Buffer.from(String(bundle[key]), 'base64');
-          if (buf.length < 100 || buf.length > 400 * 1024 || !AV_MAGIC(buf)) continue;
+          if (buf.length < 100 || buf.length > (key.startsWith('bn-') ? 900 : 400) * 1024 || !AV_MAGIC(buf)) continue;
           if (!fs.existsSync(avPath(key))) { fs.writeFileSync(avPath(key), buf); n++; }
         }
         console.log('Yedekten ' + n + ' profil fotoğrafı geri yüklendi.');

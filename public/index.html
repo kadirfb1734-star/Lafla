@@ -1295,6 +1295,49 @@
   .nx-opt .sw{width:100%;height:38px;border-radius:10px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-weight:700;background:#14141c}
   .nx-prev{margin:6px 0 4px}
   @media (prefers-reduced-motion:reduce){.nx-ban,.nx-ban::after,.avatar[data-fr]::after,.nxn-gokkusagi,.nxn-ates{animation:none!important}}
+
+  /* --- Nitro 2: yazı tipleri, hareketli isimler, hareketli arka plan sahneleri --- */
+  .nxf-pacifico{font-family:'Pacifico',cursive}
+  .nxf-caveat{font-family:'Caveat',cursive;font-size:1.15em}
+  .nxf-bangers{font-family:'Bangers',cursive;letter-spacing:.04em}
+  .nxf-cinzel{font-family:'Cinzel',serif;font-weight:700}
+  .nxf-righteous{font-family:'Righteous',sans-serif}
+  .nxf-pixel{font-family:'Press Start 2P',monospace;font-size:.72em}
+  .nxf-orbitron{font-family:'Orbitron',sans-serif;font-weight:700}
+  .nxf-marker{font-family:'Permanent Marker',cursive}
+  .nxf-lobster{font-family:'Lobster',cursive}
+  .nxf-dancing{font-family:'Dancing Script',cursive;font-weight:700;font-size:1.1em}
+  .nxn-glitch{display:inline-block;animation:nxglitch .9s steps(2,end) infinite}
+  @keyframes nxglitch{0%,100%{text-shadow:2px 0 #ff2bd6,-2px 0 #00e5ff}50%{text-shadow:-2px 0 #ff2bd6,2px 0 #00e5ff;transform:translateX(1px)}}
+  .nxn-nabiz{display:inline-block;color:#ff5a7a;animation:nxpulsetxt 1.4s ease-in-out infinite}
+  @keyframes nxpulsetxt{50%{transform:scale(1.08);text-shadow:0 0 12px #ff5a7a}}
+  .nxn-toon{color:#fff;-webkit-text-stroke:1.5px #1b1b2f;paint-order:stroke fill;text-shadow:2px 2px 0 #1b1b2f}
+  .nxn-pop{color:#ffd93d;text-shadow:2px 2px 0 #ff5f6d,4px 4px 0 #6a4cff}
+  .nx-wv{display:inline-block;animation:nxwv 1.1s ease-in-out infinite}
+  @keyframes nxwv{0%,100%{transform:translateY(0);color:#4aa8ff}50%{transform:translateY(-4px);color:#b388ff}}
+  @keyframes nxhue{to{filter:hue-rotate(360deg)}}
+  @keyframes nxwave{to{background-position:50px 0,-80px 10px,110px 20px}}
+  @keyframes nxblob{0%,100%{background-position:0 0,100% 100%,50% 0}50%{background-position:100% 50%,0 0,0 100%}}
+  @keyframes nxshoot{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+  @keyframes nxpulse{0%,100%{transform:scale(.6);opacity:.5}50%{transform:scale(1.35);opacity:1}}
+  @keyframes nxgrid{to{background-position:0 0,0 14px,0 0}}
+  .nx-ban[class*="nxa-"]::before{content:'';position:absolute;inset:0;pointer-events:none}
+  .nxa-plazma{background:linear-gradient(120deg,#ff0080,#7928ca,#2afadf,#ff0080)!important;background-size:300% 100%!important;animation:nxbg 6s linear infinite,nxhue 8s linear infinite!important}
+  .nxa-dalga{background:linear-gradient(#27a0ff,#06335c)!important}
+  .nxa-dalga::before{top:35%!important;background:radial-gradient(circle at 25px 0,transparent 20px,rgba(255,255,255,.45) 21px 24px,transparent 25px) 0 0/50px 26px repeat-x,radial-gradient(circle at 25px 0,transparent 20px,rgba(255,255,255,.3) 21px 24px,transparent 25px) 20px 10px/50px 26px repeat-x,radial-gradient(circle at 25px 0,transparent 20px,rgba(255,255,255,.2) 21px 24px,transparent 25px) 10px 20px/50px 26px repeat-x;animation:nxwave 5s linear infinite}
+  .nxa-yildizgece{background:linear-gradient(#030515,#1b1670)!important}
+  .nxa-yildizgece::before{background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle,#cfe0ff 0 1px,transparent 2px),radial-gradient(circle,#ffe9a8 0 1px,transparent 2px);background-size:31px 27px,47px 39px,67px 53px;background-position:3px 4px,17px 12px,29px 21px;animation:nxtw 2.4s ease-in-out infinite}
+  .nxa-lav{background:linear-gradient(#2a0845,#6441a5)!important}
+  .nxa-lav::before{background:radial-gradient(circle at 30% 40%,#ff7a18 0 14%,transparent 15%),radial-gradient(circle at 70% 60%,#ff3d81 0 18%,transparent 19%),radial-gradient(circle at 50% 80%,#ffd166 0 12%,transparent 13%);background-size:160% 160%;background-repeat:no-repeat;filter:blur(7px);animation:nxblob 7s ease-in-out infinite}
+  .nxa-matrix{background:#001a08!important}
+  .nxa-matrix::before{background-image:linear-gradient(#00ff66 30%,transparent 30%),linear-gradient(#00d95a 30%,transparent 30%),linear-gradient(#00ff66 30%,transparent 30%),linear-gradient(#00b84c 30%,transparent 30%);background-size:3px 18px,3px 26px,3px 22px,3px 30px;background-position:10% 0,35% 0,60% 0,85% 0;background-repeat:repeat-y;animation:nxfall .9s linear infinite}
+  .nxa-kayan{background:radial-gradient(circle at 15% 25%,#fff 0 1px,transparent 2px),radial-gradient(circle at 60% 15%,#fff 0 1px,transparent 2px),radial-gradient(circle at 85% 55%,#fff 0 1.5px,transparent 2.5px),linear-gradient(#0b1026,#2a1f5c)!important}
+  .nxa-kayan::before{background:linear-gradient(110deg,transparent 46%,rgba(255,255,255,.95) 50%,transparent 54%);animation:nxshoot 2.8s linear infinite}
+  .nxa-nabiz{background:radial-gradient(circle,#4a0014,#12000a)!important}
+  .nxa-nabiz::before{background:radial-gradient(circle,rgba(255,45,85,.85),transparent 60%);animation:nxpulse 1.6s ease-in-out infinite}
+  .nxa-izgara{background:linear-gradient(#1a0536,#ff2a88 85%,#ffb347)!important}
+  .nxa-izgara::before{top:50%!important;background:repeating-linear-gradient(90deg,rgba(255,255,255,.4) 0 1px,transparent 1px 22px),repeating-linear-gradient(0deg,rgba(255,255,255,.4) 0 1px,transparent 1px 14px),#1a0536;animation:nxgrid 1s linear infinite}
+  @media (prefers-reduced-motion:reduce){.nx-ban::before,.nx-wv,.nxn-glitch,.nxn-nabiz{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1582,27 +1625,50 @@ var NX_BANNERS = [
   ['siber', 'Siber', 'repeating-linear-gradient(0deg,rgba(0,255,255,.14) 0 1px,transparent 1px 14px),repeating-linear-gradient(90deg,rgba(255,0,255,.12) 0 1px,transparent 1px 14px),linear-gradient(135deg,#0b0b2b,#1b1464)'],
   ['galaksi', 'Galaksi', 'radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 60%,#fff 0 1px,transparent 2px),radial-gradient(circle at 50% 20%,#c9b6ff 0 1px,transparent 2px),radial-gradient(ellipse at 30% 40%,#5b2a86,transparent 60%),#0a0a23'],
   ['aurora', 'Aurora ✦', 'linear-gradient(120deg,#00c9ff,#92fe9d,#c471f5,#00c9ff)', true],
-  ['gokkusagi', 'Gökkuşağı ✦', 'linear-gradient(120deg,#ff5f6d,#ffc371,#47e891,#36c6ff,#a06bff,#ff5f6d)', true]
+  ['gokkusagi', 'Gökkuşağı ✦', 'linear-gradient(120deg,#ff5f6d,#ffc371,#47e891,#36c6ff,#a06bff,#ff5f6d)', true],
+  ['plazma', 'Plazma ✦', '', false, 'nxa-plazma'],
+  ['dalga', 'Dalgalar ✦', '', false, 'nxa-dalga'],
+  ['yildizgece', 'Yıldızlı gece ✦', '', false, 'nxa-yildizgece'],
+  ['lav', 'Lav lambası ✦', '', false, 'nxa-lav'],
+  ['matrix', 'Matrix ✦', '', false, 'nxa-matrix'],
+  ['kayan', 'Kayan yıldız ✦', '', false, 'nxa-kayan'],
+  ['nabiz', 'Kalp atışı ✦', '', false, 'nxa-nabiz'],
+  ['izgara', 'Synthwave ✦', '', false, 'nxa-izgara']
 ];
-var NX_NAMES = [['', 'Normal'], ['kirmizi', 'Kırmızı'], ['mavi', 'Mavi'], ['yesil', 'Yeşil'], ['mor', 'Mor'], ['pembe', 'Pembe'], ['turuncu', 'Turuncu'], ['altin', 'Altın'], ['buz', 'Buz'], ['neon', 'Neon'], ['gokkusagi', 'Gökkuşağı ✦'], ['ates', 'Ateş ✦']];
+var NX_FONTS = [['', 'Normal'], ['pacifico', 'Pacifico'], ['caveat', 'Caveat'], ['bangers', 'Bangers'], ['cinzel', 'Cinzel'], ['righteous', 'Righteous'], ['pixel', 'Piksel'], ['orbitron', 'Orbitron'], ['marker', 'Marker'], ['lobster', 'Lobster'], ['dancing', 'Dancing']];
+var nxFontsOn = false;
+function nxFonts(){
+  if(nxFontsOn) return; nxFontsOn = true;
+  var l = document.createElement('link'); l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Pacifico&family=Caveat:wght@700&family=Bangers&family=Cinzel:wght@700&family=Righteous&family=Press+Start+2P&family=Orbitron:wght@700&family=Permanent+Marker&family=Lobster&family=Dancing+Script:wght@700&display=swap';
+  document.head.appendChild(l);
+}
+var NX_NAMES = [['', 'Normal'], ['kirmizi', 'Kırmızı'], ['mavi', 'Mavi'], ['yesil', 'Yeşil'], ['mor', 'Mor'], ['pembe', 'Pembe'], ['turuncu', 'Turuncu'], ['ozel', 'Özel renk'], ['altin', 'Altın'], ['buz', 'Buz'], ['neon', 'Neon'], ['toon', 'Çizgi film'], ['pop', 'Pop'], ['gokkusagi', 'Gökkuşağı ✦'], ['ates', 'Ateş ✦'], ['dalga', 'Dalga ✦'], ['glitch', 'Glitch ✦'], ['nabiz', 'Nabız ✦']];
 var NX_FX = [['', 'Yok'], ['kar', 'Kar'], ['yildiz', 'Yıldız'], ['yagmur', 'Yağmur'], ['konfeti', 'Konfeti'], ['kivilcim', 'Kıvılcım']];
 function nxBannerCss(nx){
   if(!nx) return null;
-  if(nx.b === 'custom' && nx.g1 && nx.g2) return {css:'linear-gradient(135deg,' + nx.g1 + ',' + nx.g2 + ')', anim:false};
-  for(var i = 0; i < NX_BANNERS.length; i++) if(NX_BANNERS[i][0] === nx.b) return {css:NX_BANNERS[i][2], anim:!!NX_BANNERS[i][3]};
+  if(nx.b === 'custom' && nx.g1 && nx.g2) return {css:'linear-gradient(135deg,' + nx.g1 + ',' + nx.g2 + ')', anim:false, scene:''};
+  for(var i = 0; i < NX_BANNERS.length; i++) if(NX_BANNERS[i][0] === nx.b) return {css:NX_BANNERS[i][2], anim:!!NX_BANNERS[i][3], scene:NX_BANNERS[i][4] || ''};
   return null;
 }
-/* profil arka planı + efekt şeridi; ikisi de yoksa null */
+/* profil arka planı (yüklenen resim/GIF > hareketli sahne > gradyan) + efekt şeridi; hiçbiri yoksa null */
 function nxBanner(user, force){
-  var nx = NX[user], b = nxBannerCss(nx), fx = nx && nx.e;
-  if(!b && !fx && !force) return null;
-  var el = h('div', {class:'nx-ban' + (b && b.anim ? ' anim' : '') + (fx ? ' nxe-' + fx : '')});
-  if(b) el.style.background = b.css;
+  var nx = NX[user], img = nx && nx.bn, b = img ? null : nxBannerCss(nx), fx = nx && nx.e;
+  if(!img && !b && !fx && !force) return null;
+  var el = h('div', {class:'nx-ban' + (b && b.anim ? ' anim' : '') + (b && b.scene ? ' ' + b.scene : '') + (fx ? ' nxe-' + fx : '')});
+  if(img) el.style.background = 'url(/api/banner/' + user + '?v=' + nx.bn + ') center/cover no-repeat';
+  else if(b && b.css) el.style.background = b.css;
   return el;
 }
 function nxName(text, user){
-  var nx = NX[user], sp = h('span', {class:(nx && nx.c ? 'nxn-' + nx.c : '')}, text);
-  if(nx && nx.x){ var w = h('span', null, sp, h('span', {class:'nx-badge'}, '✦ Nitro')); return w; }
+  var nx = NX[user], cls = [], sp = h('span', null);
+  if(nx){ if(nx.fn){ nxFonts(); cls.push('nxf-' + nx.fn); } if(nx.c) cls.push('nxn-' + nx.c); }
+  sp.className = cls.join(' ');
+  if(nx && nx.c === 'ozel' && nx.nc) sp.style.color = nx.nc;
+  if(nx && nx.c === 'dalga'){
+    String(text).split('').forEach(function(ch, i){ sp.appendChild(h('span', {class:'nx-wv', style:'animation-delay:' + (i * 0.09) + 's'}, ch === ' ' ? '\u00a0' : ch)); });
+  } else sp.textContent = text;
+  if(nx && nx.x) return h('span', null, sp, h('span', {class:'nx-badge'}, '✦ Nitro'));
   return sp;
 }
 function avatar(name, user, online, mode){
@@ -1964,8 +2030,32 @@ function spBuild(tab){
   main.scrollTop = same ? keep : 0;
   Array.prototype.forEach.call($('spNav').children, function(b){ b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', b.dataset.tab === tab ? 'true' : 'false'); });
 }
+function nxDelBanner(){ try{ fetch('/api/banner', {method:'DELETE', headers:{'Authorization':'Bearer ' + token}}); }catch(e){} }
+/* profil arka planı olarak resim/GIF yükle: GIF olduğu gibi (<=900 KB), diğer resimler 960x320'ye kırpılıp küçültülür */
+function nxUploadBanner(cur){
+  pickPhoto(function(f){
+    function send(blob){
+      fetch('/api/banner', {method:'POST', headers:{'Authorization':'Bearer ' + token, 'Content-Type':blob.type || 'image/jpeg'}, body:blob})
+        .then(function(r){ return r.json().catch(function(){ return null; }).then(function(d){ if(!r.ok) throw new Error((d && d.error) || 'Yüklenemedi.'); return d; }); })
+        .then(function(d){ cur.bn = d.bn; toast('Profil arka planı güncellendi.'); renderList(); if(spOpen) spBuild('nitro'); })
+        .catch(function(e){ toast(e.message); });
+    }
+    if(f.type === 'image/gif'){ if(f.size > 900 * 1024){ toast('GIF en fazla 900 KB olmalı.'); return; } send(f); return; }
+    var url = URL.createObjectURL(f), img = new Image();
+    img.onload = function(){
+      var W = 960, H = 320, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      var sc = Math.max(W / img.width, H / img.height), w = img.width * sc, hh = img.height * sc;
+      cv.getContext('2d').drawImage(img, (W - w) / 2, (H - hh) / 2, w, hh);
+      URL.revokeObjectURL(url);
+      cv.toBlob(function(b){ if(!b){ toast('Resim hazırlanamadı.'); return; } send(b); }, 'image/jpeg', 0.85);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); toast('Bu dosya resim olarak açılamadı.'); };
+    img.src = url;
+  });
+}
 /* Lafla Nitro sekmesi: hepsi ücretsiz, seçince otomatik kaydedilir */
 function nitroSection(box){
+  nxFonts();
   var u = me.username, cur = NX[u] || (NX[u] = {}), timer = 0;
   var prev = h('div', {class:'nx-prev'}), note = h('p', {class:'note'}, 'Seçtiklerin otomatik kaydedilir ve diğer kişilerde de görünür.');
   function renderPrev(){
@@ -1983,6 +2073,7 @@ function nitroSection(box){
     }, 500);
   }
   function pick(key, val){
+    if(key === 'b' && cur.bn){ delete cur.bn; nxDelBanner(); }   // gradyan/sahne seçince yüklenen resim kaldırılır
     if(val) cur[key] = val; else delete cur[key];
     if(key === 'b'){ if(val === 'custom'){ cur.g1 = cur.g1 || '#ff512f'; cur.g2 = cur.g2 || '#7b2ff7'; } else { delete cur.g1; delete cur.g2; } }
     save(); spBuild('nitro');
@@ -1999,14 +2090,18 @@ function nitroSection(box){
   box.appendChild(grid('Avatar çerçevesi', NX_FRAMES, 'f', function(it){
     var a = avatar0(me.name, u, false); if(it[0]) a.setAttribute('data-fr', it[0]); a.style.margin = '4px 0'; return a;
   }));
+  box.appendChild(h('p', {class:'note', style:'margin:-10px 0 18px'}, 'İpucu: Profil sekmesinden GIF yüklersen profil resmin hareketli olur (en fazla 400 KB).'));
   var bans = NX_BANNERS.concat([['custom', 'Özel renk', '']]);
   box.appendChild(grid('Profil arka planı', [['', 'Yok', '']].concat(bans), 'b', function(it){
-    var sw = h('div', {class:'sw'}, it[0] ? '' : '—');
+    var sw = h('div', {class:'sw nx-ban' + (it[3] ? ' anim' : '') + (it[4] ? ' ' + it[4] : ''), style:'height:38px;margin:0'}, it[0] ? '' : '—');
     if(it[0] === 'custom') sw.style.background = 'linear-gradient(135deg,' + (cur.g1 || '#ff512f') + ',' + (cur.g2 || '#7b2ff7') + ')';
     else if(it[2]) sw.style.background = it[2];
-    if(it[3]){ sw.style.backgroundSize = '300% 100%'; sw.style.animation = 'nxbg 9s linear infinite'; }
     return sw;
   }));
+  box.appendChild(h('div', {class:'vrow', style:'gap:10px;margin:-8px 0 18px;flex-wrap:wrap'},
+    h('button', {type:'button', class:'rowbtn', style:'flex:1;justify-content:center', onclick:function(){ nxUploadBanner(cur); }}, ic('image'), cur.bn ? 'Resmi / GIF\'i değiştir' : 'Kendi resmini / GIF\'ini yükle'),
+    cur.bn ? h('button', {type:'button', class:'rowbtn danger', style:'flex:1;justify-content:center', onclick:function(){ delete cur.bn; nxDelBanner(); save(); spBuild('nitro'); }}, ic('trash'), 'Resmi kaldır') : null));
+  if(cur.bn) box.appendChild(h('p', {class:'note', style:'margin:-10px 0 18px'}, 'Yüklediğin resim/GIF aktif; hazır bir arka plan seçersen kaldırılır. (GIF en fazla 900 KB)'));
   if(cur.b === 'custom'){
     var c1 = h('input', {type:'color', value:cur.g1 || '#ff512f'}), c2 = h('input', {type:'color', value:cur.g2 || '#7b2ff7'});
     function upd(){ cur.g1 = c1.value; cur.g2 = c2.value; renderPrev(); }
@@ -2014,7 +2109,19 @@ function nitroSection(box){
     box.appendChild(h('div', {class:'vrow', style:'gap:12px;margin:-8px 0 18px'}, h('small', null, 'İki renk seç:'), c1, c2));
   }
   box.appendChild(grid('İsim stili', NX_NAMES, 'c', function(it){
-    return h('div', {class:'sw'}, h('span', {class:it[0] ? 'nxn-' + it[0] : ''}, 'Ad'));
+    var sw = h('div', {class:'sw'}, h('span', {class:it[0] ? 'nxn-' + it[0] : ''}, 'Ad'));
+    if(it[0] === 'ozel') sw.firstChild.style.color = cur.nc || '#ff7eb6';
+    return sw;
+  }));
+  if(cur.c === 'ozel'){
+    var nc = h('input', {type:'color', value:cur.nc || '#ff7eb6'});
+    nc.addEventListener('input', function(){ cur.nc = nc.value; renderPrev(); });
+    nc.addEventListener('change', function(){ cur.nc = nc.value; renderPrev(); save(); });
+    if(!cur.nc){ cur.nc = nc.value; save(); }
+    box.appendChild(h('div', {class:'vrow', style:'gap:12px;margin:-8px 0 18px'}, h('small', null, 'İsim rengi:'), nc));
+  }
+  box.appendChild(grid('Yazı tipi', NX_FONTS, 'fn', function(it){
+    return h('div', {class:'sw'}, h('span', {class:it[0] ? 'nxf-' + it[0] : ''}, 'Ağş'));
   }));
   box.appendChild(grid('Profil efekti', NX_FX, 'e', function(it){
     return h('div', {class:'sw nx-ban nxe-' + it[0], style:'height:38px;margin:0'}, it[0] ? '' : '—');
@@ -2153,10 +2260,15 @@ function photoSection(key, name, editable, afterPhoto, saveName){
   var big = h('div', {class:'pbig'}, avatar(name, key, false));
   big.appendChild(h('button', {type:'button', class:'pcam', title:'Fotoğrafı değiştir', onclick:function(){
     pickPhoto(function(f){
-      openCropper(f, gid ? 'Grup fotoğrafı' : 'Profil fotoğrafı', function(blob){
-        sendAvatar(blob, gid).then(function(r){ AV[key] = r.av; toast('Fotoğraf güncellendi.'); renderList(); if(current) updateHeader(); if(!gid) renderMe(); afterPhoto(); })
+      function up(blob){
+        return sendAvatar(blob, gid).then(function(r){ AV[key] = r.av; toast('Fotoğraf güncellendi.'); renderList(); if(current) updateHeader(); if(!gid) renderMe(); afterPhoto(); })
           .catch(function(e){ toast(e.message); afterPhoto(); });
-      }, afterPhoto);
+      }
+      if(f.type === 'image/gif'){   // hareketli profil resmi: kırpmadan olduğu gibi yüklenir
+        if(f.size > 400 * 1024){ toast('GIF en fazla 400 KB olmalı.'); return; }
+        up(f); return;
+      }
+      openCropper(f, gid ? 'Grup fotoğrafı' : 'Profil fotoğrafı', up, afterPhoto);
     });
   }}, ic('camera')));
   wrap.appendChild(big);
