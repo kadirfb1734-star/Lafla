@@ -1706,7 +1706,7 @@ async function handleApi(req, res, url) {
       holder.av = 0; fs.unlink(avPath(key), () => {});
     } else {
       let buf;
-      try { buf = await readRaw(req, 400 * 1024); } catch (e) { return fail(res, 413, 'Fotoğraf çok büyük.'); }
+      try { buf = await readRaw(req, 5 * 1024 * 1024); } catch (e) { return fail(res, 413, 'Fotoğraf çok büyük.'); }
       if (buf.length < 100 || !AV_MAGIC(buf)) return fail(res, 400, 'Geçersiz fotoğraf.');
       try { fs.mkdirSync(UP_DIR, { recursive: true }); fs.writeFileSync(avPath(key), buf); } catch (e) { return fail(res, 500, 'Kaydedilemedi.'); }
       holder.av = Date.now();
