@@ -740,7 +740,8 @@
   .gt-media video.mir{transform:scaleX(-1)}
   .gt-av .avatar{width:clamp(52px,16vmin,112px);height:clamp(52px,16vmin,112px);font-size:clamp(22px,7vmin,46px)}
   .gt-av .avatar .dot{display:none}
-  .gt-nm{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.55);font-size:13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .gt-av .avatar{cursor:pointer}
+  .gt-nm{cursor:pointer;position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:12px;background:rgba(0,0,0,.55);font-size:13px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .gt-nm .nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .gt-nm .bad{color:#ff6b7a;display:flex}
   .gt-st{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);font-size:13px;pointer-events:none;text-align:center;padding:6px}
@@ -1563,6 +1564,9 @@ Object.assign(ICONS, {
   back:'<path d="M15 6l-6 6 6 6"/>',
   trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+  paste:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/>',
+  cut:'<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M7.5 16 18 4M16.5 16 6 4"/>',
+  selall:'<path d="M5 8V6a1 1 0 0 1 1-1h2M16 5h2a1 1 0 0 1 1 1v2M19 16v2a1 1 0 0 1-1 1h-2M8 19H6a1 1 0 0 1-1-1v-2M9 12h6"/>',
   ban:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   forward:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>',
   reply:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',
@@ -4710,6 +4714,39 @@ $('text').addEventListener('input', function(){
     api(isG(current) ? '/api/gtyping' : '/api/typing', {body:isG(current) ? {g:current.slice(2)} : {to:current}}).catch(function(){});
   }
 });
+/* mesaj kutusunda sağ tık (bilgisayar) / basılı tutma (telefon): kes, kopyala, yapıştır, tümünü seç */
+(function(){
+  var ta = $('text');
+  function afterEdit(){ ta.dispatchEvent(new Event('input', {bubbles:true})); autoGrow(); updateSendIcon(); }
+  function put(txt, s, e){
+    if(!txt) return;
+    var room = 4000 - (ta.value.length - (e - s));
+    if(room <= 0){ toast('Mesaj en fazla 4000 karakter olabilir.'); return; }
+    ta.focus();
+    ta.setRangeText(txt.slice(0, room), s, e, 'end');
+    afterEdit();
+  }
+  function pasteAt(s, e){
+    function legacy(){
+      ta.focus();
+      try{ ta.setSelectionRange(s, e); if(document.execCommand('paste')) return; }catch(x){}
+      toast('Yapıştırmak için Ctrl+V kullan.');
+    }
+    if(navigator.clipboard && navigator.clipboard.readText){
+      navigator.clipboard.readText().then(function(t){ put(t, s, e); }, legacy);
+    } else legacy();
+  }
+  attachCtx(ta, function(){
+    var s = ta.selectionStart, e = ta.selectionEnd, sel = ta.value.slice(s, e), items = [];
+    if(sel){
+      items.push({icon:'cut', label:'Kes', fn:function(){ copyText(sel); ta.focus(); ta.setRangeText('', s, e, 'end'); afterEdit(); }});
+      items.push({icon:'copy', label:'Kopyala', fn:function(){ copyText(sel); ta.focus(); try{ ta.setSelectionRange(s, e); }catch(x){} }});
+    }
+    items.push({icon:'paste', label:'Yapıştır', fn:function(){ pasteAt(s, e); }});
+    if(ta.value) items.push({icon:'selall', label:'Tümünü seç', fn:function(){ ta.focus(); ta.select(); }});
+    return items;
+  });
+})();
 $('text').addEventListener('keydown', function(e){
   if(MP.el && MP.items.length){
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); MP.sel = (MP.sel + (e.key === 'ArrowDown' ? 1 : MP.items.length - 1)) % MP.items.length; mentionRender(); return; }
@@ -7681,8 +7718,80 @@ function dropEchoAudio(stream){
   setTimeout(function(){ toast(oldExe ? 'Yankı olmasın diye ekran sesi kapatıldı. Ses için yeni sürüm exe kur.' : 'Yankı olmasın diye ekran sesi kapatıldı. Sesli paylaşım için bir sekme paylaş.'); }, 600);
   return stream;
 }
+/* Aramadaki kişilerin sesleri (yankı referansı): şu an bu cihazda çalınan uzak ses izleri ve çalma seviyeleri */
+function echoRefs(){
+  var list = [];
+  function add(t, g){ if(t && t.readyState === 'live') list.push({track:t, gain:g}); }
+  try{
+    var c = call;
+    if(c && c.remoteStream){
+      var g1 = c.deaf ? 0 : outPrefs.vol;
+      c.remoteStream.getAudioTracks().forEach(function(t){ add(t, g1); });
+      var sa = $('screenAudio');
+      if(sa && sa.srcObject) sa.srcObject.getAudioTracks().forEach(function(t){ add(t, sa.muted ? 0 : sa.volume); });
+    }
+    var g = gc;
+    if(g && g.peers) Object.keys(g.peers).forEach(function(u){
+      var P = g.peers[u];
+      [P.audioEl, P.saEl].forEach(function(a){
+        if(a && a.srcObject) a.srcObject.getAudioTracks().forEach(function(t){ add(t, (g.deaf || a.muted) ? 0 : a.volume); });
+      });
+    });
+  }catch(e){}
+  return list;
+}
+/* Ekran sesi: ham gelir (yankı engelleme / gürültü bastırma YOK, müzik ve oyun sesi bozulmaz). Sadece aramadaki kişilerin
+   sesiyle ilişkili bileşen çıkarılır; böylece izleyen kişi kendi sesini duymaz. Yankı yoksa ses aynen geçer. */
+function cleanShareAudio(stream){
+  var a = stream.getAudioTracks()[0];
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if(!a || !AC || !window.AudioWorkletNode) return Promise.reject(new Error('unsupported'));
+  var ctx, timer = 0, refs = {}, closed = false;
+  try{ ctx = new AC({sampleRate:48000, latencyHint:'interactive'}); }catch(e){ return Promise.reject(e); }
+  function teardown(){
+    if(closed) return; closed = true;
+    clearInterval(timer);
+    try{ a.stop(); }catch(e){}
+    try{ ctx.close(); }catch(e){}
+  }
+  return ctx.audioWorklet.addModule('/vendor/echo-cancel-worklet.js').then(function(){
+    var node = new AudioWorkletNode(ctx, 'echo-cancel', {numberOfInputs:2, numberOfOutputs:1, outputChannelCount:[2], channelCount:2, channelCountMode:'explicit'});
+    var src = ctx.createMediaStreamSource(new MediaStream([a]));
+    var mix = ctx.createGain();
+    var dest = ctx.createMediaStreamDestination();
+    dest.channelCount = 2;
+    src.connect(node, 0, 0); mix.connect(node, 0, 1); node.connect(dest);
+    function sync(){
+      var seen = {};
+      echoRefs().forEach(function(r){
+        var id = r.track.id; seen[id] = 1;
+        var e = refs[id];
+        if(!e){
+          try{ var s = ctx.createMediaStreamSource(new MediaStream([r.track])), g = ctx.createGain(); s.connect(g); g.connect(mix); e = refs[id] = {s:s, g:g}; }catch(x){ return; }
+        }
+        e.g.gain.value = r.gain;
+      });
+      Object.keys(refs).forEach(function(id){ if(!seen[id]){ try{ refs[id].s.disconnect(); refs[id].g.disconnect(); }catch(x){} delete refs[id]; } });
+    }
+    sync(); timer = setInterval(sync, 500);
+    ctx.resume().catch(function(){});
+    var out = dest.stream.getAudioTracks()[0];
+    var outStop = out.stop.bind(out);
+    out.stop = function(){ teardown(); outStop(); };
+    a.addEventListener('ended', function(){ if(closed) return; teardown(); try{ out.dispatchEvent(new Event('ended')); }catch(e){} });
+    stream.removeTrack(a); stream.addTrack(out);
+    return stream;
+  }).catch(function(err){ teardown(); throw err; });
+}
 function getDisplay(){
-  return getDisplayRaw().then(dropEchoAudio);
+  return getDisplayRaw().then(function(s){
+    var a = s.getAudioTracks()[0]; if(!a) return s;
+    var v = s.getVideoTracks()[0];
+    var tab = v && v.getSettings && v.getSettings().displaySurface === 'browser';   // başka sekmenin sesinde bizim sesimiz yok
+    var clean = a.getSettings && a.getSettings().restrictOwnAudio === true;
+    if(tab || clean) return s;
+    return cleanShareAudio(s).then(function(){ return s; }, function(){ return dropEchoAudio(s); });   // olmazsa eski davranış
+  });
 }
 function getDisplayRaw(){
   var gdm = function(o){ return navigator.mediaDevices.getDisplayMedia(o); };
@@ -8612,6 +8721,11 @@ function openGSettings(){
     }
   });
 }
+function openCallProfile(user, name){
+  if(!user || user === me.username) return;
+  ensureChat(user, name);
+  openContactInfo(user);
+}
 function openGPeerMenu(user){
   var c = gc; var P = c && c.peers[user]; if(!P) return;
   openSheet(function(box){
@@ -8665,6 +8779,13 @@ function gTileEl(c, t){
     el.appendChild(h('div', {class:'gt-media'}));
     el._nm = h('div', {class:'gt-nm'});
     el.appendChild(el._nm);
+    // ismin ya da profil resminin üstüne tıklayınca profil açılır; kutunun başka yerine tıklamak eskisi gibi sabitler
+    el.addEventListener('click', function(e){
+      var u = el.getAttribute('data-u');
+      if(!u || u === me.username || gFs) return;
+      var tg = e.target;
+      if(tg && tg.closest && (tg.closest('.gt-nm') || tg.closest('.gt-av'))){ e.stopImmediatePropagation(); openCallProfile(u, nameOf(u)); }
+    }, true);
     el.addEventListener('click', function(){
       if(gFs) return;   // tam ekranda dokununca sadece kontroller gelir, sabitleme bozulmaz
       c.pin = (c.pin === t.key || (c.pin === undefined && c.autoPinned === t.key)) ? null : t.key;
@@ -8712,6 +8833,7 @@ function gTileEl(c, t){
     if(gFs) gExitFs(); else gEnterFs(c, t.key);
   }}, ic(gFs ? 'shrink' : 'expand')));
   if(t.screen && !t.local && !t.unwatch) btns.appendChild(h('button', {type:'button', title:'İzlemeden ayrıl', onclick:function(e){ e.stopPropagation(); gWatchScreen(c, t.user, false); }}, ic('eyeOff')));
+  if(!t.local) btns.appendChild(h('button', {type:'button', title:'Profil', onclick:function(e){ e.stopPropagation(); if(gFs) gExitFs(); openCallProfile(t.user, t.label); }}, ic('user')));
   if(!t.local) btns.appendChild(h('button', {type:'button', title:'Ses ayarı', onclick:function(e){ e.stopPropagation(); if(gFs) gExitFs(); openGPeerMenu(t.user); }}, ic('sliders')));
   if(btns.firstChild) el.appendChild(btns);
   return el;
