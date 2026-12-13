@@ -1337,7 +1337,7 @@
   .nxa-izgara{background:linear-gradient(#1a0536,#ff2a88 85%,#ffb347)!important}
   .nxa-izgara::before{top:50%!important;background:repeating-linear-gradient(90deg,rgba(255,255,255,.4) 0 1px,transparent 1px 22px),repeating-linear-gradient(0deg,rgba(255,255,255,.4) 0 1px,transparent 1px 14px),#1a0536;animation:nxgrid 1s linear infinite}
 
-  /* --- Nitro 3: animasyonlar steps() ile ~12 kare/sn (ekran kartı yorulmasın), filtre animasyonu yok --- */
+  /* --- Nitro 3: animasyonlar steps() ile ~8 kare/sn (ekran kartı yorulmasın), filtre animasyonu yok --- */
   .avatar[data-fr] .avimg~.dot,.avatar[data-fr] .dot{z-index:3}
   .avatar[data-fr="neon"]{--fr:conic-gradient(#36c6ff,#7b6bff,#e0f7ff,#36c6ff)}
   .avatar[data-fr="altin"]{--fr:conic-gradient(#a8730d,#f0b429,#fff8d0,#f0b429,#a8730d)}
@@ -1352,71 +1352,71 @@
   .avatar[data-fr="kalp"]{--fr:linear-gradient(135deg,#ff9ec0,#ff2d6f)}
   .avatar[data-fr="melek"]{--fr:linear-gradient(135deg,#fff,#ffe58a)}
   .avatar[data-fr="kar"]{--fr:linear-gradient(135deg,#fff,#7cc4ff)}
-  html[data-nx] .avatar[data-fr]::after{animation:nxspin 3.5s steps(42) infinite !important}
-  html[data-nx] .avatar[data-fr="simsek"]::after{animation:nxspin .9s steps(11) infinite !important}
-  html[data-nx] .avatar[data-fr="radar"]::after{animation:nxspin 2s steps(24) infinite !important}
+  html[data-nx] .avatar[data-fr]::after{animation:nxspin 3.5s steps(28) infinite !important}
+  html[data-nx] .avatar[data-fr="simsek"]::after{animation:nxspin .9s steps(7) infinite !important}
+  html[data-nx] .avatar[data-fr="radar"]::after{animation:nxspin 2s steps(16) infinite !important}
   .avatar[data-fr="neon"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 .7em #36c6ff}
-  html[data-nx] .avatar[data-fr="neon"]::before{animation:nxtw 1.8s steps(11) infinite !important}
+  html[data-nx] .avatar[data-fr="neon"]::before{animation:nxtw 1.8s steps(7) infinite !important}
   .avatar[data-fr="ates"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 .7em #ff6d00}
-  html[data-nx] .avatar[data-fr="ates"]::before{animation:nxtw 1.8s steps(11) infinite !important}
+  html[data-nx] .avatar[data-fr="ates"]::before{animation:nxtw 1.8s steps(7) infinite !important}
   .avatar[data-fr="galaksi"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 .7em #f107a3}
-  html[data-nx] .avatar[data-fr="galaksi"]::before{animation:nxtw 1.8s steps(11) infinite !important}
+  html[data-nx] .avatar[data-fr="galaksi"]::before{animation:nxtw 1.8s steps(7) infinite !important}
   .avatar[data-fr="buz"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 .7em #9edcff}
-  html[data-nx] .avatar[data-fr="buz"]::before{animation:nxtw 1.8s steps(11) infinite !important}
+  html[data-nx] .avatar[data-fr="buz"]::before{animation:nxtw 1.8s steps(7) infinite !important}
   .avatar[data-fr="altin"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 .7em #f0b429}
-  html[data-nx] .avatar[data-fr="altin"]::before{animation:nxtw 1.8s steps(11) infinite !important}
+  html[data-nx] .avatar[data-fr="altin"]::before{animation:nxtw 1.8s steps(7) infinite !important}
   .avatar[data-fr="simsek"]::before{content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;box-shadow:0 0 .7em #6be3ff}
-  html[data-nx] .avatar[data-fr="simsek"]::before{animation:nxtw .5s steps(3) infinite !important}
+  html[data-nx] .avatar[data-fr="simsek"]::before{animation:nxtw .5s steps(2) infinite !important}
   .avatar[data-fr="yorunge"]::before{content:"";position:absolute;inset:-8px;border-radius:50%;pointer-events:none;z-index:2;background:radial-gradient(circle at 50% 8%,#fff 0 .14em,#36c6ff .22em,transparent .3em),radial-gradient(circle at 50% 92%,#fff 0 .09em,#ff7eb6 .15em,transparent .22em)}
-  html[data-nx] .avatar[data-fr="yorunge"]::before{animation:nxspin 2.2s steps(26) infinite !important}
+  html[data-nx] .avatar[data-fr="yorunge"]::before{animation:nxspin 2.2s steps(17) infinite !important}
   .avatar[data-fr="tac"]::before{content:"👑";position:absolute;top:-.75em;left:calc(50% - .6em);font-size:.9em;z-index:2;line-height:1;pointer-events:none;text-shadow:none}
-  html[data-nx] .avatar[data-fr="tac"]::before{animation:nxbob 1.8s steps(11) infinite !important}
+  html[data-nx] .avatar[data-fr="tac"]::before{animation:nxbob 1.8s steps(7) infinite !important}
   .avatar[data-fr="kalp"]::before{content:"💖";position:absolute;right:-.3em;top:-.3em;font-size:.8em;z-index:2;line-height:1;pointer-events:none;text-shadow:none}
-  html[data-nx] .avatar[data-fr="kalp"]::before{animation:nxbeat 1.1s steps(7) infinite !important}
+  html[data-nx] .avatar[data-fr="kalp"]::before{animation:nxbeat 1.1s steps(5) infinite !important}
   .avatar[data-fr="yildiz"]::before{content:"✨";position:absolute;right:-.4em;top:-.4em;font-size:.9em;z-index:2;line-height:1;pointer-events:none;text-shadow:none}
-  html[data-nx] .avatar[data-fr="yildiz"]::before{animation:nxbeat 1.6s steps(10) infinite !important}
+  html[data-nx] .avatar[data-fr="yildiz"]::before{animation:nxbeat 1.6s steps(7) infinite !important}
   .avatar[data-fr="kar"]::before{content:"❄️";position:absolute;left:-.35em;top:-.3em;font-size:.75em;z-index:2;line-height:1;pointer-events:none;text-shadow:none}
-  html[data-nx] .avatar[data-fr="kar"]::before{animation:nxspin 4s steps(48) infinite !important}
+  html[data-nx] .avatar[data-fr="kar"]::before{animation:nxspin 4s steps(32) infinite !important}
   .avatar[data-fr="melek"]::before{content:"";position:absolute;left:18%;right:18%;top:-.55em;height:.4em;border:.12em solid #ffe58a;border-radius:50%;box-shadow:0 0 .5em #ffd84d;z-index:2;pointer-events:none}
-  html[data-nx] .avatar[data-fr="melek"]::before{animation:nxbob 2.2s steps(13) infinite !important}
+  html[data-nx] .avatar[data-fr="melek"]::before{animation:nxbob 2.2s steps(9) infinite !important}
   .nxn-parilti,.nxn-okyanus,.nxn-galaksi{-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;background-size:300% 100%}
   .nxn-parilti{background-image:linear-gradient(100deg,#b9a15a 35%,#fff 50%,#b9a15a 65%)}.nxn-okyanus{background-image:linear-gradient(90deg,#00c6ff,#0072ff,#00ffd5,#00c6ff)}.nxn-galaksi{background-image:linear-gradient(90deg,#b388ff,#f107a3,#36c6ff,#b388ff)}
   .nxn-titrek{color:#ff6bf0;text-shadow:0 0 6px #ff2bd6,0 0 14px #ff2bd688}.nx-zp{display:inline-block}
-  html[data-nx] .nxn-gokkusagi,html[data-nx] .nxn-okyanus,html[data-nx] .nxn-galaksi{animation:nxbg 6s steps(72) infinite !important}
-  html[data-nx] .nxn-ates{animation:nxbg 4s steps(48) infinite !important}
-  html[data-nx] .nxn-parilti{animation:nxbg 2.5s steps(30) infinite !important}
+  html[data-nx] .nxn-gokkusagi,html[data-nx] .nxn-okyanus,html[data-nx] .nxn-galaksi{animation:nxbg 6s steps(48) infinite !important}
+  html[data-nx] .nxn-ates{animation:nxbg 4s steps(32) infinite !important}
+  html[data-nx] .nxn-parilti{animation:nxbg 2.5s steps(20) infinite !important}
   html[data-nx] .nxn-titrek{animation:nxflick 2.4s steps(2) infinite !important}
   html[data-nx] .nxn-glitch{animation:nxglitch .9s steps(2) infinite !important}
-  html[data-nx] .nxn-nabiz{animation:nxpulsetxt 1.4s steps(8) infinite !important}
-  html[data-nx] .nx-wv{animation:nxwv 1.1s steps(7) var(--d,0s) infinite !important}
-  html[data-nx] .nx-zp{animation:nxbob 1s steps(6) var(--d,0s) infinite !important}
-  html[data-nx] .nx-badge{animation:nxtw 2.2s steps(13) infinite !important}
-  html[data-nx] .nx-ban.anim{animation:nxbg 9s steps(108) infinite !important}
-  html[data-nx] .nx-ban.nxa-plazma{animation:nxbg 6s steps(72) infinite !important}
-  html[data-nx] .nx-ban.nxa-dalga::before{animation:nxwave 5s steps(60) infinite !important}
-  html[data-nx] .nx-ban.nxa-yildizgece::before{animation:nxtw 2.4s steps(14) infinite !important}
-  html[data-nx] .nx-ban.nxa-lav::before{animation:nxblob 7s steps(42) infinite !important}
-  html[data-nx] .nx-ban.nxa-kayan::before{animation:nxshoot 2.8s steps(34) infinite !important}
-  html[data-nx] .nx-ban.nxa-nabiz::before{animation:nxpulse 1.6s steps(10) infinite !important}
-  html[data-nx] .nx-ban.nxa-izgara::before{animation:nxgrid 1s steps(12) infinite !important}
-  html[data-nx] .nx-ban.nxa-matrix::before{animation:nxdown .9s steps(11) infinite !important}
+  html[data-nx] .nxn-nabiz{animation:nxpulsetxt 1.4s steps(5) infinite !important}
+  html[data-nx] .nx-wv{animation:nxwv 1.1s steps(5) var(--d,0s) infinite !important}
+  html[data-nx] .nx-zp{animation:nxbob 1s steps(4) var(--d,0s) infinite !important}
+  html[data-nx] .nx-badge{animation:nxtw 2.2s steps(9) infinite !important}
+  html[data-nx] .nx-ban.anim{animation:nxbg 9s steps(72) infinite !important}
+  html[data-nx] .nx-ban.nxa-plazma{animation:nxbg 6s steps(48) infinite !important}
+  html[data-nx] .nx-ban.nxa-dalga::before{animation:nxwave 5s steps(40) infinite !important}
+  html[data-nx] .nx-ban.nxa-yildizgece::before{animation:nxtw 2.4s steps(9) infinite !important}
+  html[data-nx] .nx-ban.nxa-lav::before{animation:nxblob 7s steps(28) infinite !important}
+  html[data-nx] .nx-ban.nxa-kayan::before{animation:nxshoot 2.8s steps(23) infinite !important}
+  html[data-nx] .nx-ban.nxa-nabiz::before{animation:nxpulse 1.6s steps(7) infinite !important}
+  html[data-nx] .nx-ban.nxa-izgara::before{animation:nxgrid 1s steps(8) infinite !important}
+  html[data-nx] .nx-ban.nxa-matrix::before{animation:nxdown .9s steps(7) infinite !important}
   .nx-ban.nxe-kar::after{background-image:radial-gradient(circle,#fff 0 2px,transparent 3px),radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle,#fff 0 1px,transparent 2px),radial-gradient(circle,#fff 0 2.5px,transparent 3.5px);background-size:47px 60px,61px 40px,37px 120px,83px 30px;background-position:0 0,10px 20px,20px 40px,30px 10px;inset:-120px 0 0 0}
-  html[data-nx] .nx-ban.nxe-kar::after{animation:nxdown 6s steps(72) infinite !important}
+  html[data-nx] .nx-ban.nxe-kar::after{animation:nxdown 6s steps(48) infinite !important}
   .nx-ban.nxe-konfeti::after{background-image:radial-gradient(circle,#ff5f6d 0 2.5px,transparent 3.5px),radial-gradient(circle,#ffd93d 0 2.5px,transparent 3.5px),radial-gradient(circle,#47e891 0 2.5px,transparent 3.5px),radial-gradient(circle,#36c6ff 0 2.5px,transparent 3.5px);background-size:47px 60px,61px 40px,37px 120px,83px 30px;background-position:0 0,10px 20px,20px 40px,30px 10px;inset:-120px 0 0 0}
-  html[data-nx] .nx-ban.nxe-konfeti::after{animation:nxdown 5s steps(60) infinite !important}
+  html[data-nx] .nx-ban.nxe-konfeti::after{animation:nxdown 5s steps(40) infinite !important}
   .nx-ban.nxe-kivilcim::after{background-image:radial-gradient(circle,#ffb347 0 2px,transparent 3px),radial-gradient(circle,#ff6a3d 0 1.5px,transparent 2.5px),radial-gradient(circle,#ffe29a 0 1px,transparent 2px),radial-gradient(circle,#ff8c42 0 2.5px,transparent 3.5px);background-size:47px 60px,61px 40px,37px 120px,83px 30px;background-position:0 0,10px 20px,20px 40px,30px 10px;inset:0 0 -120px 0}
-  html[data-nx] .nx-ban.nxe-kivilcim::after{animation:nxup 4.5s steps(54) infinite !important}
+  html[data-nx] .nx-ban.nxe-kivilcim::after{animation:nxup 4.5s steps(36) infinite !important}
   .nx-ban.nxe-baloncuk::after{background-image:radial-gradient(circle,rgba(255,255,255,.7) 0 3px,transparent 4px),radial-gradient(circle,rgba(190,235,255,.8) 0 2px,transparent 3px),radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle,rgba(255,255,255,.45) 0 4px,transparent 5px);background-size:47px 60px,61px 40px,37px 120px,83px 30px;background-position:0 0,10px 20px,20px 40px,30px 10px;inset:0 0 -120px 0}
-  html[data-nx] .nx-ban.nxe-baloncuk::after{animation:nxup 5s steps(60) infinite !important}
+  html[data-nx] .nx-ban.nxe-baloncuk::after{animation:nxup 5s steps(40) infinite !important}
   .nx-ban.nxe-yaprak::after{background-image:radial-gradient(circle,#ffb3c6 0 3px,transparent 4px),radial-gradient(circle,#ff8fab 0 2.5px,transparent 3.5px),radial-gradient(circle,#ffd1dc 0 2px,transparent 3px),radial-gradient(circle,#ff9ebb 0 3.5px,transparent 4.5px);background-size:47px 60px,61px 40px,37px 120px,83px 30px;background-position:0 0,10px 20px,20px 40px,30px 10px;inset:-120px 0 0 0}
-  html[data-nx] .nx-ban.nxe-yaprak::after{animation:nxdown 7s steps(84) infinite !important}
+  html[data-nx] .nx-ban.nxe-yaprak::after{animation:nxdown 7s steps(56) infinite !important}
   .nx-ban.nxe-atesbocegi::after{background-image:radial-gradient(circle,#eaff6b 0 2px,transparent 3px),radial-gradient(circle,#c8ff3d 0 1.5px,transparent 2.5px),radial-gradient(circle,#fff7a0 0 1px,transparent 2px),radial-gradient(circle,#d8ff55 0 2.5px,transparent 3.5px);background-size:47px 60px,61px 40px,37px 120px,83px 30px;background-position:0 0,10px 20px,20px 40px,30px 10px;inset:0 0 -120px 0}
-  html[data-nx] .nx-ban.nxe-atesbocegi::after{animation:nxup 9s steps(108) infinite !important}
+  html[data-nx] .nx-ban.nxe-atesbocegi::after{animation:nxup 9s steps(72) infinite !important}
   .nx-ban.nxe-kalpler::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ctext x='5' y='20' font-size='15' fill='%23ff4f83'%3E%E2%9D%A4%3C/text%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ctext x='35' y='48' font-size='10' fill='%23ff4f83'%3E%E2%9D%A4%3C/text%3E%3C/svg%3E");background-size:60px 60px,60px 40px;background-position:0 0,23px 10px;inset:0 0 -120px 0}
-  html[data-nx] .nx-ban.nxe-kalpler::after{animation:nxup 5s steps(60) infinite !important}
+  html[data-nx] .nx-ban.nxe-kalpler::after{animation:nxup 5s steps(40) infinite !important}
   .nx-ban.nxe-yagmur::after{background-image:linear-gradient(rgba(200,225,255,.85) 40%,transparent 40%),linear-gradient(rgba(200,225,255,.7) 40%,transparent 40%),linear-gradient(rgba(200,225,255,.85) 40%,transparent 40%),linear-gradient(rgba(200,225,255,.6) 40%,transparent 40%);background-size:2px 20px,2px 30px,2px 24px,2px 40px;background-position:12% 0,38% 0,63% 0,88% 0;background-repeat:repeat-y;inset:-120px 0 0 0}
-  html[data-nx] .nx-ban.nxe-yagmur::after{animation:nxdown .7s steps(8) infinite !important}
-  html[data-nx] .nx-ban.nxe-yildiz::after{animation:nxtw 2s steps(12) infinite !important}
+  html[data-nx] .nx-ban.nxe-yagmur::after{animation:nxdown .7s steps(5) infinite !important}
+  html[data-nx] .nx-ban.nxe-yildiz::after{animation:nxtw 2s steps(8) infinite !important}
   .nx-ban.nxa-matrix::before{inset:-120px 0 0 0;background-size:3px 20px,3px 30px,3px 24px,3px 40px}
   @keyframes nxdown{to{transform:translateY(120px)}}
   @keyframes nxup{to{transform:translateY(-120px)}}
@@ -1431,6 +1431,32 @@
   /* sohbet listesi: satır arka planı. content-visibility: ekran dışındaki satırlar çizilmez/oynamaz */
   .item.nxp{position:relative;isolation:isolate}
   .item>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.5;content-visibility:auto;-webkit-mask-image:linear-gradient(90deg,transparent 10%,#000 85%);mask-image:linear-gradient(90deg,transparent 10%,#000 85%)}
+  .topbar.nxp{position:relative;isolation:isolate}
+  .topbar>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.4;-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent 95%);mask-image:linear-gradient(90deg,#000 40%,transparent 95%)}
+  /* sohbette yalnızca son 8 satırın çerçevesi oynar; ayar ızgarasında yalnızca seçili ve üzerine gelinen */
+  #msgs>:not(:nth-last-child(-n+8)) .avatar[data-fr]::before,#msgs>:not(:nth-last-child(-n+8)) .avatar[data-fr]::after{animation-play-state:paused !important}
+  @media (hover:hover){.nx-grid .nx-opt:not(.on):not(:hover) *,.nx-grid .nx-opt:not(.on):not(:hover) *::before,.nx-grid .nx-opt:not(.on):not(:hover) *::after{animation-play-state:paused !important}}
+  /* Nitro: sunucu, grup ve sesli kanallarda */
+  .mrow.nxp,.acct.nxp,.vmem.nxp,.b .snd.nxp{position:relative;isolation:isolate}
+  .mrow>.nx-ban,.acct>.nx-ban,.vmem>.nx-ban,.snd>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.45;content-visibility:auto;-webkit-mask-image:linear-gradient(90deg,transparent 5%,#000 80%);mask-image:linear-gradient(90deg,transparent 5%,#000 80%)}
+  .vmem.nxp{border-radius:8px}
+  #msgs .b.nxg.in{margin-left:44px}
+  #msgs .b.nxg.out{margin-right:44px}
+  #msgs .b.nxg.nxm{margin-top:36px}
+  .b>.nxav{position:absolute;top:0;right:calc(100% + 9px);line-height:1;font-style:normal;text-align:center}
+  .b.out>.nxav{right:auto;left:calc(100% + 9px)}
+  .b>.nxav .avatar{width:34px;height:34px;font-size:14px}
+  .b>.nxav .avatar[data-fr]::after{inset:-4px;padding:2.5px}
+  .b>.nxhd{position:absolute;isolation:isolate;bottom:calc(100% + 5px);left:0;display:flex;align-items:center;gap:6px;width:max-content;min-width:130px;max-width:68vw;white-space:nowrap;padding:5px 12px;border-radius:999px;background:var(--panel2);box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:13px;font-weight:700;line-height:1.3}
+  .b.out>.nxhd{left:auto;right:0;justify-content:flex-end}
+  .nxhd>.nx-ban{position:absolute;inset:0;height:auto;margin:0;border-radius:inherit;z-index:-1;pointer-events:none;opacity:.6}
+  .nxhd .adm{font-weight:500;font-size:10.5px;opacity:.85;padding:1px 6px;border-radius:8px;background:rgba(127,127,127,.22)}
+  .nxhd .nx-badge{margin-left:4px}
+  .nxhd .nxnm{background:var(--in);border-radius:999px;padding:1px 9px}
+  .gt-av>.nx-ban{position:absolute;inset:0;height:auto;margin:0;opacity:.55;pointer-events:none}
+  .gt-av>.avatar{z-index:1}
+  /* eski mesajlardaki arka plan ve isim animasyonları durur (performans) */
+  html[data-nx] #msgs>:not(:nth-last-child(-n+8)) .nxhd *,html[data-nx] #msgs>:not(:nth-last-child(-n+8)) .nxhd *::before,html[data-nx] #msgs>:not(:nth-last-child(-n+8)) .nxhd *::after{animation-play-state:paused !important}
 </style>
 </head>
 <body>
@@ -2176,7 +2202,7 @@ function nitroSection(box){
     timer = setTimeout(function(){
       api('/api/nx', {body:{nx:cur}}).then(function(r){
         if(r.nx) NX[u] = cur; else { for(var k in cur) delete cur[k]; }
-        note.textContent = 'Kaydedildi ✓'; renderList();
+        note.textContent = 'Kaydedildi ✓'; renderMe(); renderList(); if(current) updateHeader();
       }).catch(function(e){ note.textContent = 'Kaydedilemedi: ' + e.message; });
     }, 500);
   }
@@ -2613,7 +2639,8 @@ function chanRow(s, ch){
   frag.appendChild(row);
   if(live) live.users.forEach(function(u){
     var vav = avatar(NAMES[u] || u, u, false); if(gc && gSpeaking(gc, u)) vav.classList.add('sp');   // liste yenilense de konuşan yeşil kalır
-    frag.appendChild(h('div', {class:'vmem', 'data-u':u}, vav, h('span', {class:'nmv', text:u === me.username ? (NAMES[u] || u) + ' (sen)' : shown(u, NAMES[u] || u)})));
+    var vrow = h('div', {class:'vmem', 'data-u':u}, vav, h('span', {class:'nmv'}, nxLabel(u, u === me.username ? (NAMES[u] || u) + ' (sen)' : shown(u, NAMES[u] || u))));
+    nxPlate(vrow, u); frag.appendChild(vrow);
   });
   return frag;
 }
@@ -2751,11 +2778,12 @@ function openServerInfo(sid){
       if(groups.length > 1) sec.appendChild(h('div', {class:'grphead', text:gr.title + ' — ' + gr.list.length}));
       gr.list.forEach(function(m){
         var col = srvNameColor(s, m.u);
-        var nm = h('b', {text:m.u === meU ? m.name + ' (sen)' : shown(m.u, m.name)}); if(col) nm.style.color = col;
+        var nm = h('b', null, nxLabel(m.u, m.u === meU ? m.name + ' (sen)' : shown(m.u, m.name))); if(col) nm.style.color = col;
         var rch = h('div', {class:'rchips'});
         if(m.u === s.owner) rch.appendChild(ownChip());
         srvUserRoles(s, m.u).forEach(function(r){ rch.appendChild(roleChip(r)); });
         var row = h('div', {class:'acct'}, avatar(m.name, m.u, false), h('div', {class:'grow'}, nm, h('small', null, '@' + m.u), rch));
+          nxPlate(row, m.u);
         var canRole = srvMy(s, 'roles') && m.u !== s.owner && (m.u === meU || srvOutranks(s, meU, m.u)) && (founder || (s.roles || []).some(function(r, i){ return i > srvRank(s, meU); }));
         if(canRole) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Rolleri', onclick:function(){ openMemberRoles(sid, m.u); }}, ic('users')));
         else if(founder && m.u !== meU) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Kurucu işlemleri', onclick:function(){ openMemberRoles(sid, m.u); }}, ic('users')));
@@ -3237,7 +3265,8 @@ function openGroupInfo(gid){
     var sec = h('section', null, h('h4', null, 'Üyeler · ' + g.members.length));
     g.members.forEach(function(m){
       var row = h('div', {class:'acct'}, avatar(m.name, m.u, false),
-        h('div', {class:'grow'}, h('b', null, m.u === me.username ? m.name + ' (sen)' : shown(m.u, m.name)), h('small', null, '@' + m.u)));
+        h('div', {class:'grow'}, h('b', null, nxLabel(m.u, m.u === me.username ? m.name + ' (sen)' : shown(m.u, m.name))), h('small', null, '@' + m.u)));
+        nxPlate(row, m.u);
       if(m.u === g.owner) row.appendChild(h('span', {class:'tag'}, 'Yönetici'));
       else if(owner) row.appendChild(h('button', {type:'button', class:'ibtn sm', title:'Gruptan çıkar', onclick:function(){ upd({remove:[m.u]}).then(again); }}, ic('trash')));
       sec.appendChild(row);
@@ -3345,13 +3374,14 @@ $('mBtn').onclick = function(){
 };
 function memRow(s, m, p, off){
   var col = srvNameColor(s, m.u), bg = srvBadge(s, m.u);
-  var nm = h('span', {class:'t', text:m.u === me.username ? m.name + ' (sen)' : shown(m.u, m.name)});
+  var nm = h('span', {class:'t'}, nxLabel(m.u, m.u === me.username ? m.name + ' (sen)' : shown(m.u, m.name)));
   if(col) nm.style.color = col;
   var top = h('div', {class:'mn'}, nm);
   if(bg){ var tg = h('span', {class:'mt', text:bg.text}); if(bg.color) tg.style.cssText = 'color:' + bg.color + ';background:' + bg.color + '26'; top.appendChild(tg); }
   var info = h('div', {class:'mi'}, top);
   if(!off && p && p.text) info.appendChild(h('div', {class:'ms', text:p.text}));
   var row = h('div', {class:'mrow' + (off ? ' off' : '')}, avatar(m.name, m.u, !off, p && p.mode), info);
+  nxPlate(row, m.u);
   row.onclick = function(){ openMemberCard(s.s, m.u); };
   attachCtx(row, function(){ return memberMenuItems(s, m); });
   return row;
@@ -3407,8 +3437,9 @@ function openMemberCard(sid, u){
   openSheet(function(box){
     box.appendChild(h('div', {class:'sh-head'}, h('b', null, 'Üye'), h('button', {type:'button', class:'ibtn', onclick:closeSheet}, ic('x'))));
     var col = srvNameColor(s, u);
-    var nm = h('b', {text:u === me.username ? m.name + ' (sen)' : shown(u, m.name)}); if(col) nm.style.color = col;
-    box.appendChild(h('div', {class:'acct'}, avatar(m.name, u, online, p && p.mode), h('div', {class:'grow'}, nm, h('small', null, '@' + u + (online ? ' · çevrimiçi' : ' · çevrimdışı')), (p && p.text) ? h('small', null, p.text) : null)));
+    var nm = h('b', null, nxName(u === me.username ? m.name + ' (sen)' : shown(u, m.name), u)); if(col) nm.style.color = col;
+    var card = h('div', {class:'acct'}, avatar(m.name, u, online, p && p.mode), h('div', {class:'grow'}, nm, h('small', null, '@' + u + (online ? ' · çevrimiçi' : ' · çevrimdışı')), (p && p.text) ? h('small', null, p.text) : null));
+    nxPlate(card, u); box.appendChild(card);
     var rc = h('div', {class:'rchips', style:'margin:2px 4px 6px'});
     if(u === s.owner) rc.appendChild(ownChip());
     srvUserRoles(s, u).forEach(function(r){ rc.appendChild(roleChip(r)); });
@@ -3739,7 +3770,11 @@ function refreshAll(){
 window.__app = {av:function(){ return AV; }, groups:function(){ return GROUPS; }, names:function(){ return NAMES; }, msgs:function(){ return msgs; }, cur:function(){ return current; }};
 function renderMe(){
   clear($('meAv')); $('meAv').appendChild(avatar(me.name, me.username, (LIVE && me.mode !== 'off') || me.mode === 'dnd', me.mode));
-  $('meName').textContent = me.name;
+  clear($('meName')); $('meName').appendChild(nxLabel(me.username, me.name));
+  // kendi profil kartım: seçtiğim arka plan + efekt
+  var bar = $('meAv').parentNode, old = bar.querySelector(':scope > .nx-ban');
+  if(old) old.remove();
+  bar.classList.remove('nxp'); nxPlate(bar, me.username); nxSync(bar);
   $('meUser').textContent = '@' + me.username + (me.text ? ' · ' + me.text : '');
 }
 $('meAv').style.cursor = 'pointer';
@@ -3835,7 +3870,7 @@ function onProfile(p){
   if(call && call.peer === p.user){ call._avFor = null; renderCall(call); }
   for(var gid in GROUPS){ GROUPS[gid].members.forEach(function(m){ if(m.u === p.user){ m.name = p.name; m.av = p.av; } }); }
   renderList();
-  if(current){ updateHeader(); renderMessages(); }
+  if(current){ updateHeader(); renderMessages(); if(memWanted()) renderMemPane(); }
 }
 
 function upsert(arr, m){
@@ -4298,7 +4333,7 @@ function loadWave(src){
   return WAVES[src];
 }
 function voiceNode(src, f){
-  var au = h('audio', {src:src, preload:'metadata'}), dur = f.dur || 0, bars = [];
+  var au = h('audio', {preload:'none'}), fixed = false, dur = f.dur || 0, bars = [];
   var play = h('button', {type:'button', class:'vplay'}), wave = h('div', {class:'vwave'});
   var time = h('span', {class:'vtime'}), rate = h('button', {type:'button', class:'vrate', title:'Hız'}, VRATE + 'X');
   var mute = h('button', {type:'button', class:'vmute', title:'Sesi kapat/aç'}, ic('volume'));
@@ -4316,12 +4351,28 @@ function voiceNode(src, f){
   play.onclick = function(){
     if(!au.paused){ au.pause(); return; }
     Array.prototype.forEach.call(document.querySelectorAll('.vp audio'), function(o){ if(o !== au) o.pause(); });
+    if(!au.getAttribute('src')) au.src = src;
     au.playbackRate = VRATE; rate.textContent = VRATE + 'X';
-    au.play().catch(function(){ toast('Ses oynatılamadı.'); });
+    au.play().catch(function(err){ if(err && err.name === 'AbortError') return; retry(); });
   };
+  /* doğrudan oynatılamazsa: dosyayı indir, türünü içeriğinden bul, öyle çal; olmuyorsa nedenini söyle */
+  function retry(){
+    if(fixed){ toast('Bu cihaz bu ses biçimini oynatamıyor.'); return; }
+    fixed = true;
+    fetch(src).then(function(r){
+      if(!r.ok) throw new Error(r.status === 404 ? 'Ses dosyası sunucuda yok (silinmiş ya da sunucu sıfırlanmış).' : 'Ses indirilemedi (' + r.status + ').');
+      return r.arrayBuffer();
+    }).then(function(buf){
+      var b = new Uint8Array(buf, 0, Math.min(12, buf.byteLength)), head = String.fromCharCode.apply(null, b);
+      var type = head.slice(4, 8) === 'ftyp' ? 'audio/mp4' : head.slice(0, 4) === 'OggS' ? 'audio/ogg' : head.slice(0, 4) === 'RIFF' ? 'audio/wav' : b[0] === 0x1a && b[1] === 0x45 ? 'audio/webm' : 'audio/mpeg';
+      au.src = URL.createObjectURL(new Blob([buf], {type:type}));
+      au.playbackRate = VRATE;
+      return au.play().catch(function(){ throw new Error('Bu cihaz bu ses biçimini oynatamıyor.'); });
+    }).catch(function(e){ fixed = false; au.removeAttribute('src'); toast(e.message); });
+  }
   rate.onclick = function(){ VRATE = VRATE === 1 ? 1.5 : VRATE === 1.5 ? 2 : 1; au.playbackRate = VRATE; rate.textContent = VRATE + 'X'; };
   mute.onclick = function(){ au.muted = !au.muted; mute.classList.toggle('off', au.muted); };
-  wave.onclick = function(e){ var r = wave.getBoundingClientRect(), t = total(); if(t){ au.currentTime = t * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); paint(); } };
+  wave.onclick = function(e){ var r = wave.getBoundingClientRect(), t = total(); if(t){ if(!au.getAttribute('src')) au.src = src; au.currentTime = t * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); paint(); } };
   ['play', 'pause'].forEach(function(ev){ au.addEventListener(ev, icon); });
   ['timeupdate', 'loadedmetadata'].forEach(function(ev){ au.addEventListener(ev, paint); });
   au.addEventListener('ended', function(){ au.currentTime = 0; icon(); paint(); });
@@ -4808,7 +4859,9 @@ function onDeleted(p){
   renderList(); if(current === other){ renderMessages(); renderPinBar(); } updateTitle();
 }
 
-function bubble(m){
+/* Nitro'su olan kişinin mesajı: balonun yanında çerçeveli avatar, üstünde isim stili + arka plan + efekt + rozet */
+function nxHas(u){ var n = NX[u]; return !!n && Object.keys(n).length > 0; }
+function bubble(m, first){
   if(m.kind === 'sys') return h('div', {class:'sysmsg', text:m.text});
   if(m.kind === 'call'){
     var cm = h('div', {class:'callmsg'}, '📞 ' + m.text + ' · ' + hm(m.ts));
@@ -4822,10 +4875,20 @@ function bubble(m){
     return db2;
   }
   var b = h('div', {class:'b ' + (out ? 'out' : 'in') + (m.file ? ' hasmedia' : '')}); b.setAttribute('data-mid', m.id);
-  if(isG(m.to) && !out){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sS = gg0 && gg0.srv ? SERVERS[gg0.srv] : null, rcol = sS ? srvNameColor(sS, m.from) : '', sn = h('span', {class:'snd', style:'color:' + (rcol || 'hsl(' + hs + ',70%,62%)'), text:nameOf(m.from)});
+  var nxm = nxHas(m.from);
+  if(nxm) b.className += first ? ' nxg nxm' : ' nxg';
+  if((isG(m.to) && !out) || (nxm && first)){ var hs = hue(m.from); var gg0 = GROUPS[m.to.slice(2)], sS = gg0 && gg0.srv ? SERVERS[gg0.srv] : null, rcol = sS ? srvNameColor(sS, m.from) : '', sn = h('span', {class:'snd', style:'color:' + (rcol || (isG(m.to) && !out ? 'hsl(' + hs + ',70%,62%)' : 'var(--text)'))});
+    var who = out ? me.name : nameOf(m.from);
+    sn.appendChild(nxm ? h('span', {class:'nxnm'}, nxName(who, m.from)) : nxLabel(m.from, who));
     if(sS){ var bg = srvBadge(sS, m.from); if(bg){ var ba = h('span', {class:'adm', text:bg.text}); if(bg.color) ba.style.cssText = 'color:' + bg.color + ';background:' + bg.color + '26'; sn.appendChild(ba); } }
     else if(gg0 && gg0.owner === m.from) sn.appendChild(h('span', {class:'adm', text:'yönetici'}));
-    b.appendChild(sn); }
+    if(!nxm) b.appendChild(sn);
+    else if(first){
+      sn.className = 'nxhd';
+      nxPlate(sn, m.from);
+      b.appendChild(sn);
+      b.appendChild(h('div', {class:'nxav'}, avatar(who, m.from, false)));
+    } }
   if(m.fwd) b.appendChild(h('span', {class:'fwd'}, ic('forward'), 'İletildi'));
   if(m.rp){
     b.appendChild(h('div', {class:'quote', onclick:function(e){ e.stopPropagation(); jumpHere(m.rp.id); }},
@@ -4872,15 +4935,17 @@ function renderMessages(forceBottom){
     want.push(h('button', {type:'button', class:'olderBtn', onclick:showOlder}, 'Daha eski mesajlar'));
   }
   var lastDay = '', lastOutEl = null, lastOutM = null;
-  arr.forEach(function(m){
+  arr.forEach(function(m, i){
+    // aynı kişinin art arda mesajlarında (5 dk içinde) başlık ve avatar yalnızca ilkinde
+    var pm = arr[i - 1], first = !pm || pm.from !== m.from || pm.kind === 'sys' || pm.kind === 'call' || pm.kind === 'deleted' || dayKey(pm.ts) !== dayKey(m.ts) || m.ts - pm.ts > 300000;
     var d = dayKey(m.ts);
     if(d !== lastDay){ want.push(h('div', {class:'day', text:dayLabel(m.ts)})); lastDay = d; }
     // değişmeyen balonu yeniden kurma: fotoğraf/video tekrar çözülmesin, bellek ve işlemci boşa gitmesin
-    var sig = JSON.stringify(m) + '|' + (m.kind !== 'call' && m.kind !== 'sys' ? nameOf(m.from) : '') + (m.rp ? '|' + nameOf(m.rp.from) : '');
+    var sig = JSON.stringify(m) + '|' + (m.kind !== 'call' && m.kind !== 'sys' ? nameOf(m.from) : '') + (m.rp ? '|' + nameOf(m.rp.from) : '') + '|' + JSON.stringify(NX[m.from] || 0) + (first ? '|1' : '') + (m.from === me.username ? '|' + me.name : '');
     var hit = bubbleCache.get(m.id);
     var el;
     if(hit && hit.sig === sig){ el = hit.el; }
-    else { el = bubble(m); }
+    else { el = bubble(m, first); }
     nc.set(m.id, {sig:sig, el:el});
     want.push(el);
     if(m.from === me.username && m.kind !== 'call' && m.kind !== 'deleted' && m.kind !== 'sys'){ lastOutEl = el; lastOutM = m; }
@@ -5986,7 +6051,7 @@ function unsubscribePush(){
 /* ================= YILBAŞI TEMASI =================
    Kar yağışı, birikme (fare/parmak gezince erir), ışıklı süsler ve Türkiye saatine göre geri sayım.
    Hepsi tek bir #xmas katmanında; tıklamaları engellemez. Ayarlar > Görünüm > Yılbaşı'ndan yönetilir. */
-var XM = {mode:'auto', fps:'balanced', snow:true, lights:true, bar:true, ready:false, on:false, busy:false, W:0, H:0, dpr:1,
+var XM = {mode:'auto', fps:'saver', snow:true, lights:true, bar:true, ready:false, on:false, busy:false, W:0, H:0, dpr:1,
   root:null, cv:null, cx:null, pv:null, px:null, lightsEl:null, barEl:null, barCells:null,
   flakes:[], drips:[], fw:[], rk:[], hs:new Map(), hw:new WeakMap(), surfReq:false, chat:false, lastW:0, surf:[], spr:[], sprDark:null, running:false, raf:0, last:0, lastPile:0, lastSurf:0, t:0, wind:0,
   pcur:null, pprev:null, dirty:true, fwUntil:0, fwNext:0, lastK:null, tickT:0, busyT:0, resizeT:0, reduce:false};
@@ -6298,7 +6363,7 @@ function xmasFrame(ts){
   // Hafif modda en fazla Dengeli, pencere odakta değilse yarı hız. Hareket zamana bağlı: hız aynı kalır, sadece daha seyrek çizilir.
   var base = XM.fps === 'smooth' ? 29 : XM.fps === 'saver' ? 80 : 45;
   var minDt = (perfOn() ? Math.max(base, 45) : base) * (document.hasFocus() ? 1 : 2);
-  if(ecoOn()){ if(!document.hasFocus()) return; minDt = Math.max(minDt, 64); }
+  if(ecoOn()){ if(!document.hasFocus()) return; minDt = Math.max(minDt, 100); }
   if(ts - XM.last < minDt) return;
   var dt = XM.last ? Math.min(.12, (ts - XM.last) / 1000) : .016; XM.last = ts; XM.t += dt;
   var W = XM.W, H = XM.H, cx = XM.cx, i;
@@ -9208,7 +9273,9 @@ function gTileEl(c, t){
         h('button', {type:'button', onclick:function(e){ e.stopPropagation(); gWatchScreen(c, t.user, true); }}, ic('eye'), 'İzle')));
     } else {
       var av = avatar(t.label, t.user, false);
-      media.appendChild(h('div', {class:'gt-av'}, av));
+      var tile = h('div', {class:'gt-av'}, av), tb = nxBanner(t.user);
+      if(tb) tile.insertBefore(tb, av);
+      media.appendChild(tile);
     }
     el._mode = mode; el._stream = t.stream;
   } else if(mode === 'v'){
@@ -9216,7 +9283,8 @@ function gTileEl(c, t){
   }
   var nm = el._nm; clear(nm);
   if(t.screen) nm.appendChild(ic('screen'));
-  nm.appendChild(h('span', {class:'nt', text:t.label}));
+  nm.appendChild(h('span', {class:'nt'}, t.screen ? t.label : nxLabel(t.user, t.label)));
+  nxSync(nm);
   if(!t.screen && t.deaf) nm.appendChild(h('span', {class:'bad', title:'Sesi kapalı'}, ic('headphones')));
   else if(!t.screen && t.muted) nm.appendChild(h('span', {class:'bad', title:'Mikrofon kapalı'}, ic('micOff')));
   var old = el.querySelector('.gt-st'); if(old) old.remove();

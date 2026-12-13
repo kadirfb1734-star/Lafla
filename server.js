@@ -34,7 +34,7 @@ try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 const PERMS = ['admin', 'server', 'roles', 'channels', 'kick', 'invite', 'messages', 'announce'];
 const ROLE_MAX = 25;
 const EVERYONE_DEFAULT = ['invite'];
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, nlv: {}, mygifs: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, nlv: {}, mygifs: {}, vbk: '', vbkIds: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -53,6 +53,8 @@ function applyRaw(raw) {
   db.mutes = raw.mutes || {};
   db.nlv = raw.nlv || {};
   db.mygifs = raw.mygifs || {};
+  db.vbk = raw.vbk || '';
+  db.vbkIds = raw.vbkIds || {};
 }
 try { applyRaw(JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { /* ilk çalıştırma */ }
 
@@ -612,6 +614,7 @@ function announceProfile(u) {
   const targets = new Set([u]);
   (contactIdx.get(u) || new Set()).forEach((x) => targets.add(x));
   for (const g of Object.values(db.groups)) if (inGroup(g, u)) g.members.forEach((x) => targets.add(x));
+  for (const s of Object.values(db.servers)) if (inServer(s, u)) s.members.forEach((x) => targets.add(x));
   targets.forEach((x) => pushTo(x, 'profile', data));
 }
 const AV_MAGIC = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || b.slice(0, 4).toString() === 'GIF8' || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP');
@@ -1120,6 +1123,12 @@ function sweepExpired() {
 }
 setInterval(sweepExpired, 15 * 1000);
 setTimeout(sweepExpired, 2000);
+// açılışta tanı: dosyası diskte olmayan sesli mesaj var mı?
+setTimeout(() => {
+  const voice = db.messages.concat(db.gmsgs).filter((m) => m.kind === 'audio' && m.file && m.file.id);
+  const lost = voice.filter((m) => !db.files[m.file.id] || (!db.vbkIds[m.file.id] && !fs.existsSync(path.join(UP_DIR, m.file.id)))).length;
+  if (lost) console.log('UYARI: ' + voice.length + ' sesli mesajdan ' + lost + ' tanesinin dosyası yok. Klasör: ' + UP_DIR);
+}, 3000);
 
 /* ------------------------------------------------------ API işleyici */
 async function handleApi(req, res, url) {
@@ -1467,6 +1476,7 @@ async function handleApi(req, res, url) {
     const rec = /^[a-f0-9]{24}$/.test(id) ? db.files[id] : null;
     const gOk = rec && typeof rec.to === 'string' && rec.to.startsWith('g:') && inGroup(gOf(rec.to.slice(2)), me);
     if (!rec || (rec.from !== me && rec.to !== me && !gOk)) return fail(res, 404, 'Dosya bulunamadı.');
+    if (BK_ON && db.vbk && db.vbkIds[id] && !fs.existsSync(path.join(UP_DIR, id))) await restoreVoice(id);
     return serveUploaded(req, res, rec, id);
   }
 
@@ -2434,7 +2444,7 @@ function scheduleBackup() {
   if (!BK_ON) return;
   bkDirty = true;
   if (bkTimer) return;
-  bkTimer = setTimeout(() => { bkTimer = null; runBackup(); }, 30000); // en sık 30 sn'de bir
+  bkTimer = setTimeout(() => { bkTimer = null; runBackup().then(voiceBackup); }, 30000); // en sık 30 sn'de bir
 }
 // profil / grup fotoğrafları da yedeğe girer (disk silinince kaybolmasın)
 const AV_KEY_RE = /^(g_[a-f0-9]{10}|bn-[a-z0-9_]{3,20}|[a-z0-9_]{3,20})$/;
@@ -2509,6 +2519,86 @@ async function restoreBackup() {
   } catch (e) { console.error('Geri yükleme hatası:', e.message); return false; }
 }
 
+/* ------------------------------------------- sesli mesaj yedeği
+ * Sesli mesajlar ayrı bir gizli Gist'e yedeklenir (her biri bir dosya). Sunucu diski silinirse
+ * dinlenmek istendiğinde oradan geri indirilir. Süreli mesajlar yedeklenmez, silinen mesaj Gist'ten de kaldırılır. */
+const VB_MAX = 250;                 // en yeni bu kadar sesli mesaj (bir Gist en çok 300 dosya listeler)
+const VB_SIZE = 1500 * 1024;        // bundan büyük kayıt yedeğe girmez
+const VB_BATCH = 8;                 // tek seferde yüklenen kayıt
+const vbName = (id) => 'ses-' + id + '.txt';
+let vbBusy = false, vbUrls = null;
+async function voiceBackup() {
+  if (!BK_ON || vbBusy) return;
+  vbBusy = true;
+  try {
+    const want = db.messages.concat(db.gmsgs)
+      .filter((m) => m.kind === 'audio' && !m.exp && m.file && db.files[m.file.id])
+      .sort((a, b) => b.ts - a.ts).slice(0, VB_MAX).map((m) => m.file.id);
+    const keep = new Set(want);
+    const files = {}, added = [], removed = [];
+    for (const id of Object.keys(db.vbkIds)) if (!keep.has(id)) { files[vbName(id)] = null; removed.push(id); }
+    let more = false;
+    for (const id of want) {
+      if (db.vbkIds[id]) continue;
+      let buf;
+      try {
+        if (fs.statSync(path.join(UP_DIR, id)).size > VB_SIZE) continue;
+        buf = fs.readFileSync(path.join(UP_DIR, id));
+      } catch (e) { continue; }   // dosya zaten kaybolmuş
+      if (!buf.length) continue;
+      if (added.length >= VB_BATCH) { more = true; break; }
+      files[vbName(id)] = { content: buf.toString('base64') };
+      added.push(id);
+    }
+    if (!added.length && !removed.length) return;
+    if (!db.vbk && !added.length) return;
+    let res;
+    if (db.vbk) res = await fetch(BK_API + '/gists/' + db.vbk, { method: 'PATCH', headers: BK_HEAD, body: JSON.stringify({ files }) });
+    else {
+      files['oku.txt'] = { content: 'sohbet sesli mesaj yedeği' };
+      res = await fetch(BK_API + '/gists', { method: 'POST', headers: BK_HEAD, body: JSON.stringify({ description: 'sohbet ses yedeği', public: false, files }) });
+    }
+    if (res.status === 404 && db.vbk) { db.vbk = ''; db.vbkIds = {}; save(); return; }   // Gist elle silinmiş: baştan
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!db.vbk) db.vbk = (await res.json()).id;
+    for (const id of removed) delete db.vbkIds[id];
+    for (const id of added) db.vbkIds[id] = 1;
+    vbUrls = null;
+    save();                                  // kimlik listesi ana yedeğe de girsin
+    if (more) scheduleBackup();
+  } catch (e) { console.error('Ses yedeği hatası:', e.message); }
+  finally { vbBusy = false; }
+}
+/* diskte olmayan sesli mesajı yedekten geri getirir; aynı anda gelen istekler tek indirmeyi bekler */
+const vbLoading = new Map();
+function restoreVoice(id) {
+  if (vbLoading.has(id)) return vbLoading.get(id);
+  const job = (async () => {
+    const head = { Authorization: 'Bearer ' + BK_TOKEN };
+    if (!vbUrls) {
+      vbUrls = fetch(BK_API + '/gists/' + db.vbk, { headers: BK_HEAD }).then(async (r) => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const out = {};
+        for (const [name, f] of Object.entries((await r.json()).files || {})) out[name] = f.raw_url;
+        return out;
+      });
+      vbUrls.catch(() => { vbUrls = null; });
+    }
+    const url = (await vbUrls)[vbName(id)];
+    if (!url) return;
+    const r = await fetch(url, { headers: head });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const buf = Buffer.from(await r.text(), 'base64');
+    if (!buf.length) return;
+    fs.mkdirSync(UP_DIR, { recursive: true });
+    const fp = path.join(UP_DIR, id);
+    fs.writeFileSync(fp + '.tmp', buf);
+    fs.renameSync(fp + '.tmp', fp);
+  })().catch((e) => console.error('Ses geri yükleme hatası:', e.message)).finally(() => vbLoading.delete(id));
+  vbLoading.set(id, job);
+  return job;
+}
+
 /* ------------------------------------------- arka plan "uyanık tut" botu */
 /* Sunucu kendi dış adresine düzenli istek atar; böylece boşta kalıp uyumaz.
  * Adres: KEEPALIVE_URL, yoksa Render'ın verdiği RENDER_EXTERNAL_URL, yoksa PUBLIC_URL. */
@@ -2539,7 +2629,7 @@ server.keepAliveTimeout = 65000;
 if (require.main === module) {
   (async () => {
     if (BK_ON && BK_ID && Object.keys(db.users).length === 0) await restoreBackup();
-    else if (BK_ON) { bkDirty = true; runBackup(); }
+    else if (BK_ON) { bkDirty = true; runBackup().then(voiceBackup); }
   })().then(() => { server.requestTimeout = 0; /* büyük dosya yüklemesi 5 dk'da kesilmesin */ return server.listen(PORT, () => {
     startKeepAlive();
     console.log('Sohbet çalışıyor: http://localhost:' + PORT);
