@@ -34,7 +34,7 @@ try { fs.mkdirSync(UP_DIR, { recursive: true }); } catch (e) { /* */ }
 const PERMS = ['admin', 'server', 'roles', 'channels', 'kick', 'invite', 'messages', 'announce'];
 const ROLE_MAX = 25;
 const EVERYONE_DEFAULT = ['invite'];
-const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, nlv: {}, mygifs: {}, vbk: '', vbkIds: {} };
+const db = { users: {}, sessions: {}, messages: [], files: {}, push: {}, vapid: null, groups: {}, servers: {}, gmsgs: [], nicks: {}, friends: {}, freq: [], dis: {}, mutes: {}, nlv: {}, mygifs: {}, sounds: {}, sndTrash: [], vbk: '', vbkIds: {} };
 function applyRaw(raw) {
   db.users = raw.users || {};
   db.sessions = raw.sessions || {};
@@ -53,6 +53,8 @@ function applyRaw(raw) {
   db.mutes = raw.mutes || {};
   db.nlv = raw.nlv || {};
   db.mygifs = raw.mygifs || {};
+  db.sounds = raw.sounds || {};
+  db.sndTrash = Array.isArray(raw.sndTrash) ? raw.sndTrash : [];
   db.vbk = raw.vbk || '';
   db.vbkIds = raw.vbkIds || {};
 }
@@ -514,6 +516,7 @@ function buildServer(s, template) {
   newChan(s, { name: 'Müzik', icon: '🎵', type: 'voice', cat: c3.id });
 }
 function wipeGroup(g) {
+  wipeSounds(g.id);
   gcalls.delete(g.id);
   db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; });
   delete db.groups[g.id];
@@ -522,6 +525,7 @@ function serverWipe(s) {
   const members = s.members.slice();
   for (const g of chansOf(s)) { wipeGroup(g); members.forEach((u) => pushTo(u, 'group', { removed: g.id })); }
   delete db.servers[s.id];
+  wipeSounds(s.id);
   members.forEach((u) => pushTo(u, 'server', { removed: s.id }));
   save();
 }
@@ -581,7 +585,7 @@ function groupsFor(u) {
   return out;
 }
 // kişinin adı/fotoğrafı değişince ilgili herkese bildir
-/* Lafla Nitro (ücretsiz): avatar çerçevesi f, profil arka planı b (+ özel renkler g1/g2), isim stili c, profil efekti e, rozet x */
+/* Lafla Nitro (ücretsiz): avatar çerçevesi f, profil arka planı b (+ özel renkler g1/g2), isim stili c, profil efekti e, rozet x, Nitro Plus p (+ imza sesi s) */
 function cleanNx(b) {
   const id = (v) => (typeof v === 'string' && /^[a-z0-9_]{1,16}$/.test(v) ? v : '');
   const hex = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '');
@@ -593,6 +597,7 @@ function cleanNx(b) {
   const fn = id(b.fn); if (fn) o.fn = fn;
   if (c === 'ozel') { const nc = hex(b.nc); if (nc) o.nc = nc; else delete o.c; }
   if (b.x) o.x = 1;
+  if (b.p) { o.p = 1; const snd = id(b.s); if (snd) o.s = snd; }   // Nitro Plus: imza sesi
   return Object.keys(o).length ? o : null;
 }
 /* herkese gösterilen Nitro verisi: ayarlar + (varsa) yüklenen arka plan resminin sürümü */
@@ -731,6 +736,43 @@ function pinsOfG(me, gid) {
   return out.sort((a, b) => b.pin - a.pin);
 }
 const avPath = (key) => path.join(UP_DIR, 'av_' + key);
+const MAX_BANNER = 2 * 1024 * 1024;       // profil arka planı resmi / GIF'i
+/* ------------------------------------------------ ses paneli (grup ve sunucu aramaları) */
+const MAX_SOUND = 7 * 1024 * 1024;        // tek ses en fazla 7 MB
+const MAX_SOUND_COUNT = 30;               // grup / sunucu başına
+const LAFLA_SOUNDS = { quack: 'quack', airhorn: 'airhorn', cricket: 'cricket', clap: 'golf clap', sadhorn: 'sad horn', badum: 'ba dum tss' };
+const PLUS_SOUNDS = { ejder: 'Ejderha kükremesi', kral: 'Kral fanfarı', gok: 'Gök gürültüsü', warp: 'Işık hızı', koro: 'Göksel koro', efsane: 'Efsane vuruşu', anka: 'Anka çığlığı', seviye: 'Seviye atlama' };
+const soundKey = (g) => g.server || g.id;  // sunucunun tüm sesli kanalları aynı sesleri görür
+function soundMime(b) {
+  if (b.length < 12) return '';
+  const a4 = b.slice(0, 4).toString('latin1');
+  if (a4.startsWith('ID3') || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0 && b[1] !== 0xfe)) return (b[1] & 0xf6) === 0xf0 ? 'audio/aac' : 'audio/mpeg';
+  if (a4 === 'OggS') return 'audio/ogg';
+  if (a4 === 'fLaC') return 'audio/flac';
+  if (a4 === 'RIFF' && b.slice(8, 12).toString() === 'WAVE') return 'audio/wav';
+  if (b.slice(4, 8).toString() === 'ftyp') return 'audio/mp4';
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'audio/webm';
+  return '';
+}
+function dropSound(x) {
+  fs.unlink(path.join(UP_DIR, 'snd_' + x.id), () => {});
+  if (x.bk) db.sndTrash.push(x.bk);        // yedeği de silinsin
+}
+function wipeSounds(key) {
+  for (const x of db.sounds[key] || []) dropSound(x);
+  delete db.sounds[key];
+  setImmediate(() => soundBackup());
+}
+/* id'den sesi ve ait olduğu grup/sunucuyu bul; yalnızca üyeye döner */
+function findSound(id, me) {
+  for (const [key, list] of Object.entries(db.sounds)) {
+    const x = list.find((y) => y.id === id);
+    if (!x) continue;
+    const owner = db.servers[key] || db.groups[key];
+    return owner && owner.members.includes(me) ? { key, x, list, owner } : null;
+  }
+  return null;
+}
 
 function previewOf(m) {
   if (m.kind === 'call') return '📞 ' + m.text;
@@ -1696,7 +1738,7 @@ async function handleApi(req, res, url) {
     if (method === 'DELETE') { usr.bn = 0; fs.unlink(avPath('bn-' + me), () => {}); }
     else {
       let buf;
-      try { buf = await readRaw(req, 900 * 1024); } catch (e) { return fail(res, 413, 'Resim çok büyük (en fazla 900 KB).'); }
+      try { buf = await readRaw(req, MAX_BANNER); } catch (e) { return fail(res, 413, 'Resim çok büyük (en fazla 2 MB).'); }
       if (buf.length < 100 || !AV_MAGIC(buf)) return fail(res, 400, 'Geçersiz resim.');
       try { fs.mkdirSync(UP_DIR, { recursive: true }); fs.writeFileSync(avPath('bn-' + me), buf); } catch (e) { return fail(res, 500, 'Kaydedilemedi.'); }
       usr.bn = Date.now();
@@ -1754,7 +1796,7 @@ async function handleApi(req, res, url) {
       gcallLeave(g, me);
       g.members = g.members.filter((u) => u !== me);
       pushTo(me, 'group', { removed: g.id });
-      if (!g.members.length) { delete db.groups[g.id]; db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; }); fs.unlink(avPath('g_' + g.id), () => {}); save(); return json(res, 200, { ok: true }); }
+      if (!g.members.length) { wipeSounds(g.id); delete db.groups[g.id]; db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; }); fs.unlink(avPath('g_' + g.id), () => {}); save(); return json(res, 200, { ok: true }); }
       if (g.owner === me) g.owner = g.members[0];
       save();
       toGroup(g, 'group', { group: pubGroup(g) });
@@ -1783,6 +1825,73 @@ async function handleApi(req, res, url) {
     if (removed.length) sysMsg(g, me, myName + ' çıkardı: ' + removed.map((u) => (db.users[u] ? db.users[u].name : u)).join(', '));
     return json(res, 200, { group: pubGroup(g) });
   }
+  // ---- ses paneli
+  if (route === '/api/sounds' && method === 'GET') {
+    const g = gOf(url.searchParams.get('g'));
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const own = g.server ? db.servers[g.server] : g;
+    const list = (db.sounds[soundKey(g)] || []).filter((x) => (BK_ON && x.bk) || fs.existsSync(path.join(UP_DIR, 'snd_' + x.id)));
+    return json(res, 200, { sounds: list.map((x) => ({ id: x.id, name: x.name, emoji: x.emoji, by: x.by, canDel: x.by === me || own.owner === me })) });
+  }
+  if (route === '/api/sound' && method === 'POST') {
+    if (limited('snd|' + me, 20, 600 * 1000)) return fail(res, 429, 'Çok sık ses ekliyorsun.');
+    const g = gOf(url.searchParams.get('g'));
+    if (!inGroup(g, me)) return fail(res, 404, 'Grup bulunamadı.');
+    const full = () => (db.sounds[soundKey(g)] || []).length >= MAX_SOUND_COUNT;
+    if (full()) return fail(res, 400, 'En fazla ' + MAX_SOUND_COUNT + ' ses eklenebilir. Birkaçını sil.');
+    let buf;
+    try { buf = await readRaw(req, MAX_SOUND); } catch (e) { return fail(res, 413, 'Ses çok büyük (en fazla 7 MB).'); }
+    const mime = soundMime(buf);
+    if (!mime) return fail(res, 400, 'Sadece ses dosyası eklenebilir (MP3, WAV, OGG, M4A, AAC, FLAC, WebM).');
+    if (full()) return fail(res, 400, 'Ses listesi doldu.');
+    const id = crypto.randomBytes(12).toString('hex');
+    try { fs.mkdirSync(UP_DIR, { recursive: true }); fs.writeFileSync(path.join(UP_DIR, 'snd_' + id), buf); } catch (e) { return fail(res, 500, 'Kaydedilemedi.'); }
+    const key = soundKey(g);
+    (db.sounds[key] || (db.sounds[key] = [])).push({ id, mime, by: me, name: cleanText(url.searchParams.get('name'), 30) || 'ses', emoji: cleanText(url.searchParams.get('emoji'), 8) || '🎵', ts: Date.now() });
+    save();
+    await soundBackup();   // yanıt dönmeden yedeklensin
+    const added = allSounds().find((y) => y.id === id);
+    return json(res, 200, { ok: true, id, kalici: !!(added && added.bk) });
+  }
+  if (route.startsWith('/api/sound/') && method === 'GET') {
+    const f = findSound(route.slice('/api/sound/'.length), me);
+    if (!f) return fail(res, 404, 'Ses bulunamadı.');
+    const fp = path.join(UP_DIR, 'snd_' + f.x.id);
+    if (!fs.existsSync(fp)) await restoreSound(f.x);
+    return fs.stat(fp, (err, st) => {
+      if (err || !st.isFile()) return fail(res, 404, 'Ses bulunamadı.');
+      res.writeHead(200, { 'Content-Type': f.x.mime, 'Content-Length': st.size, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      fs.createReadStream(fp).on('error', () => res.destroy()).pipe(res);
+    });
+  }
+  if (route === '/api/sound/delete' && method === 'POST') {
+    const b = await readBody(req);
+    const f = findSound(String(b.id || ''), me);
+    if (!f) return fail(res, 404, 'Ses bulunamadı.');
+    if (f.x.by !== me && f.owner.owner !== me) return fail(res, 403, 'Bu sesi sadece ekleyen ya da yönetici silebilir.');
+    f.list.splice(f.list.indexOf(f.x), 1);
+    dropSound(f.x);
+    if (!f.list.length) delete db.sounds[f.key];
+    save();
+    soundBackup();
+    return json(res, 200, { ok: true });
+  }
+  if (route === '/api/gcall/sound' && method === 'POST') {
+    if (limited('gsnd|' + me, 8, 10 * 1000)) return fail(res, 429, 'Biraz yavaş, çok sık ses çalıyorsun.');
+    const b = await readBody(req);
+    const g = gOf(b.g);
+    const c = g && inGroup(g, me) ? gcalls.get(g.id) : null;
+    if (!c || !c.parts.has(me)) return fail(res, 400, 'Ses paneli için aramada olmalısın.');
+    const sound = String(b.sound || ''), kind = sound.slice(0, 2), sid = sound.slice(2);
+    let name = '';
+    if (kind === 'l:' && Object.prototype.hasOwnProperty.call(LAFLA_SOUNDS, sid)) name = LAFLA_SOUNDS[sid];
+    else if (kind === 'p:' && Object.prototype.hasOwnProperty.call(PLUS_SOUNDS, sid) && db.users[me].nx && db.users[me].nx.p) name = PLUS_SOUNDS[sid];
+    else if (kind === 'c:') { const x = (db.sounds[soundKey(g)] || []).find((y) => y.id === sid); if (x) name = x.emoji + ' ' + x.name; }
+    if (!name) return fail(res, 404, 'Ses bulunamadı.');
+    for (const u of c.parts.keys()) if (u !== me) pushTo(u, 'gsound', { g: g.id, from: me, sound, name });
+    return json(res, 200, { ok: true });
+  }
+
   // ---- grup araması (sesli / görüntülü / ekran paylaşma)
   if (route === '/api/gcall/join' && method === 'POST') {
     if (limited('gcj|' + me, 40, 60 * 1000)) return fail(res, 429, 'Çok fazla deneme.');
@@ -2111,6 +2220,7 @@ async function handleApi(req, res, url) {
     if (g.owner !== me) return fail(res, 403, 'Grubu sadece kuran kişi silebilir.');
     const members = g.members.slice();
     gcalls.delete(g.id);
+    wipeSounds(g.id);
     delete db.groups[g.id];
     db.gmsgs = db.gmsgs.filter((m) => { if (m.g === g.id) { wipeFile(m); return false; } return true; });
     fs.unlink(avPath('g_' + g.id), () => {});
@@ -2452,8 +2562,14 @@ function avatarBundle() {
   const out = {};
   const add = (key) => { try { out[key] = fs.readFileSync(avPath(key)).toString('base64'); } catch (e) { /* dosya yok */ } };
   for (const u of Object.keys(db.users)) if (db.users[u].av) add(u);
-  for (const u of Object.keys(db.users)) if (db.users[u].bn) add('bn-' + u);
   for (const g of Object.values(db.groups)) if (g.av) add('g_' + g.id);
+  let size = JSON.stringify(out).length;   // arka planlar en son ve 9 MB sınırına sığdığı kadar
+  for (const u of Object.keys(db.users)) {
+    if (!db.users[u].bn) continue;
+    add('bn-' + u);
+    const k = 'bn-' + u, n = out[k] ? out[k].length : 0;
+    if (size + n > 9 * 1024 * 1024) delete out[k]; else size += n;
+  }
   return JSON.stringify(out);
 }
 let bkAvHash = '';
@@ -2505,7 +2621,7 @@ async function restoreBackup() {
         for (const key of Object.keys(bundle)) {
           if (!AV_KEY_RE.test(key)) continue;
           const buf = Buffer.from(String(bundle[key]), 'base64');
-          if (buf.length < 100 || buf.length > (key.startsWith('bn-') ? 900 : 400) * 1024 || !AV_MAGIC(buf)) continue;
+          if (buf.length < 100 || buf.length > (key.startsWith('bn-') ? MAX_BANNER : 400 * 1024) || !AV_MAGIC(buf)) continue;
           if (!fs.existsSync(avPath(key))) { fs.writeFileSync(avPath(key), buf); n++; }
         }
         console.log('Yedekten ' + n + ' profil fotoğrafı geri yüklendi.');
@@ -2517,6 +2633,62 @@ async function restoreBackup() {
     console.log('Yedekten geri yüklendi: ' + Object.keys(db.users).length + ' kullanıcı, ' + db.messages.length + ' mesaj.');
     return true;
   } catch (e) { console.error('Geri yükleme hatası:', e.message); return false; }
+}
+
+/* ------------------------------------------- ses paneli yedeği
+ * Her ses kendi gizli Gist'ine yedeklenir (7 MB'lık dosya base64 ile Gist'in 10 MB sınırına sığar).
+ * Gist kimliği sesin kaydında (ana yedekte) durur. Disk silinirse ses ilk çalındığında geri indirilir. */
+let sbkChain = Promise.resolve();
+const sbkRestores = new Map();
+const soundPath = (id) => path.join(UP_DIR, 'snd_' + id);
+const allSounds = () => [].concat(...Object.values(db.sounds));
+async function soundBackupNow() {
+  for (const x of allSounds()) {
+    if (x.bk || !fs.existsSync(soundPath(x.id))) continue;
+    try {
+      const content = fs.readFileSync(soundPath(x.id)).toString('base64');
+      const r = await fetch(BK_API + '/gists', { method: 'POST', headers: BK_HEAD, body: JSON.stringify({ description: 'lafla ses ' + x.id, public: false, files: { 'ses.txt': { content } } }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const gist = (await r.json()).id;
+      if (allSounds().includes(x)) x.bk = gist; else db.sndTrash.push(gist);   // yüklenirken silinmiş olabilir
+      save();
+    } catch (e) { console.error('Ses yedeği hatası:', e.message); }
+  }
+  for (const gist of db.sndTrash.slice()) {
+    try {
+      const r = await fetch(BK_API + '/gists/' + gist, { method: 'DELETE', headers: BK_HEAD });
+      if (!r.ok && r.status !== 404) throw new Error('HTTP ' + r.status);
+      db.sndTrash.splice(db.sndTrash.indexOf(gist), 1);
+      save();
+    } catch (e) { console.error('Ses yedeği silinemedi:', e.message); }
+  }
+}
+// işler sırayla yürür: aynı ses iki kez yüklenmez
+function soundBackup() {
+  if (!BK_ON) return Promise.resolve();
+  sbkChain = sbkChain.then(soundBackupNow).catch((e) => console.error('Ses yedeği hatası:', e.message));
+  return sbkChain;
+}
+function restoreSound(x) {
+  if (!BK_ON || !x.bk) return Promise.resolve();
+  if (sbkRestores.has(x.id)) return sbkRestores.get(x.id);
+  const job = (async () => {
+    const r = await fetch(BK_API + '/gists/' + x.bk, { headers: BK_HEAD });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const f = (await r.json()).files['ses.txt'];
+    let text = f.content;
+    if (f.truncated || !text) {
+      const raw = await fetch(f.raw_url, { headers: { Authorization: 'Bearer ' + BK_TOKEN } });
+      if (!raw.ok) throw new Error('HTTP ' + raw.status);
+      text = await raw.text();
+    }
+    const buf = Buffer.from(text, 'base64');
+    if (buf.length > MAX_SOUND || !soundMime(buf)) throw new Error('bozuk yedek');
+    fs.mkdirSync(UP_DIR, { recursive: true });
+    fs.writeFileSync(soundPath(x.id), buf);
+  })().catch((e) => console.error('Ses geri yüklenemedi:', e.message)).finally(() => sbkRestores.delete(x.id));
+  sbkRestores.set(x.id, job);
+  return job;
 }
 
 /* ------------------------------------------- sesli mesaj yedeği
@@ -2630,6 +2802,7 @@ if (require.main === module) {
   (async () => {
     if (BK_ON && BK_ID && Object.keys(db.users).length === 0) await restoreBackup();
     else if (BK_ON) { bkDirty = true; runBackup().then(voiceBackup); }
+    if (BK_ON) { soundBackup(); setInterval(soundBackup, 5 * 60 * 1000).unref(); }   // yarım kalanları tekrar dene
   })().then(() => { server.requestTimeout = 0; /* büyük dosya yüklemesi 5 dk'da kesilmesin */ return server.listen(PORT, () => {
     startKeepAlive();
     console.log('Sohbet çalışıyor: http://localhost:' + PORT);
