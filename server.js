@@ -232,7 +232,7 @@ function syncActive(u) {
     hideTimers.set(u, setTimeout(() => {
       hideTimers.delete(u);
       if (isOnline(u) && !isActive(u) && announced.has(u)) {
-        announced.delete(u);
+        announced.delete(u); acts.delete(u);
         if (db.users[u]) db.users[u].lastSeen = Date.now();
         save();
         broadcastPresence(u);
@@ -240,6 +240,7 @@ function syncActive(u) {
     }, HIDE_GRACE_MS));
   }
 }
+const acts = new Map();   // kullanıcı -> { n: oyun adı, t: başlangıç zamanı (0 = süreyi gizle) }; kalıcı değil
 function isOnline(u) { const s = conns.get(u); return !!s && s.size > 0; }
 function hasVisible(u) {
   const s = conns.get(u);
@@ -257,6 +258,7 @@ function presence(u) {
     lastSeen: hide ? 0 : (usr ? usr.lastSeen || 0 : 0),
     mode: pm === 'dnd' ? 'dnd' : 'online',   // 'off' başkalarına hiç söylenmez
     text: (usr && usr.stx) || '',
+    act: (!hide && announced.has(u) && acts.get(u)) || null,
   };
 }
 function writeTo(conn, event, data) {
@@ -271,7 +273,7 @@ function broadcastPresence(u) {
   const p = presence(u);
   const set = contactIdx.get(u);
   if (!set) return;
-  for (const other of set) pushTo(other, 'presence', { user: u, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text });
+  for (const other of set) pushTo(other, 'presence', { user: u, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text, act: p.act });
 }
 
 function pub(m) {
@@ -597,7 +599,7 @@ function cleanNx(b) {
   const fn = id(b.fn); if (fn) o.fn = fn;
   if (c === 'ozel') { const nc = hex(b.nc); if (nc) o.nc = nc; else delete o.c; }
   if (b.x) o.x = 1;
-  if (b.p) { o.p = 1; const snd = id(b.s); if (snd) o.s = snd; }   // Nitro Plus: imza sesi
+  if (b.p) { o.p = 1; const snd = id(b.s); if (snd) o.s = snd; const be = id(b.be); if (be) o.be = be; }   // Nitro Plus: imza sesi
   return Object.keys(o).length ? o : null;
 }
 /* herkese gösterilen Nitro verisi: ayarlar + (varsa) yüklenen arka plan resminin sürümü */
@@ -741,7 +743,7 @@ const MAX_BANNER = 2 * 1024 * 1024;       // profil arka planı resmi / GIF'i
 const MAX_SOUND = 7 * 1024 * 1024;        // tek ses en fazla 7 MB
 const MAX_SOUND_COUNT = 30;               // grup / sunucu başına
 const LAFLA_SOUNDS = { quack: 'quack', airhorn: 'airhorn', cricket: 'cricket', clap: 'golf clap', sadhorn: 'sad horn', badum: 'ba dum tss' };
-const PLUS_SOUNDS = { ejder: 'Ejderha kükremesi', kral: 'Kral fanfarı', gok: 'Gök gürültüsü', warp: 'Işık hızı', koro: 'Göksel koro', efsane: 'Efsane vuruşu', anka: 'Anka çığlığı', seviye: 'Seviye atlama' };
+const PLUS_SOUNDS = { ejder: 'Ejderha kükremesi', kral: 'Kral fanfarı', gok: 'Gök gürültüsü', warp: 'Işık hızı', koro: 'Göksel koro', efsane: 'Efsane vuruşu', anka: 'Anka çığlığı', seviye: 'Seviye atlama', gong: 'Savaş gongu', lazer: 'Lazer', zafer: 'Zafer', robot: 'Robot' };
 const soundKey = (g) => g.server || g.id;  // sunucunun tüm sesli kanalları aynı sesleri görür
 function soundMime(b) {
   if (b.length < 12) return '';
@@ -815,6 +817,7 @@ function chatsFor(u) {
       lastSeen: p.lastSeen,
       mode: p.mode,
       text: p.text,
+      act: p.act,
       last: c.last ? pub(c.last) : null,
       unread: c.unread,
       av: usr ? usr.av || 0 : 0,
@@ -970,7 +973,7 @@ function openStream(req, res, url, session) {
       offlineTimers.set(me, setTimeout(() => {
         offlineTimers.delete(me);
         if (!isOnline(me)) {
-          announced.delete(me);
+          announced.delete(me); acts.delete(me);
           if (db.users[me]) db.users[me].lastSeen = Date.now();
           save();
           broadcastPresence(me);
@@ -1418,7 +1421,7 @@ async function handleApi(req, res, url) {
     const u = db.users[name];
     if (!u) return fail(res, 404, 'Kullanıcı bulunamadı.');
     const p = presence(name);
-    return json(res, 200, { username: name, name: u.name, av: u.av || 0, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text });
+    return json(res, 200, { username: name, name: u.name, av: u.av || 0, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text, act: p.act });
   }
 
   if (route === '/api/search' && method === 'GET') {
@@ -1428,7 +1431,7 @@ async function handleApi(req, res, url) {
     for (const name of Object.keys(db.users)) {
       if (name === me || !name.startsWith(q)) continue;
       const p = presence(name);
-      out.push({ username: name, name: db.users[name].name, av: db.users[name].av || 0, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text });
+      out.push({ username: name, name: db.users[name].name, av: db.users[name].av || 0, online: p.online, lastSeen: p.lastSeen, mode: p.mode, text: p.text, act: p.act });
       if (out.length >= 10) break;
     }
     return json(res, 200, { users: out });
@@ -1696,6 +1699,16 @@ async function handleApi(req, res, url) {
       });
       if (!r.ok) { console.error('Destek maili gönderilemedi:', r.status, await r.text()); throw new Error('mail'); }
     } catch (e) { return fail(res, 502, 'Mesaj gönderilemedi, biraz sonra tekrar dene.'); }
+    return json(res, 200, { ok: true });
+  }
+
+  if (route === '/api/activity' && method === 'POST') {
+    if (limited('act|' + me, 40, 60 * 1000)) return fail(res, 429, 'Çok sık değiştiriyorsun.');
+    const b = await readBody(req);
+    const n = cleanText(b.name, 40);
+    if (!n) acts.delete(me);
+    else { const t = Number(b.t) || 0; acts.set(me, { n, t: t > 0 ? Math.min(t, Date.now()) : 0 }); }
+    broadcastPresence(me);
     return json(res, 200, { ok: true });
   }
 
@@ -2071,10 +2084,10 @@ async function handleApi(req, res, url) {
     const out = {};
     for (const u of s.members) {
       const p = presence(u);
-      if (p.online || u === me) out[u] = { on: 1, mode: p.mode, text: p.text || '' };
+      if (p.online || u === me) out[u] = { on: 1, mode: p.mode, text: p.text || '', act: p.act };
       else out[u] = { on: 0, mode: 'online', text: '' };
     }
-    out[me] = { on: 1, mode: presence(me).mode, text: (db.users[me] && db.users[me].stx) || '' };
+    out[me] = { on: 1, mode: presence(me).mode, text: (db.users[me] && db.users[me].stx) || '', act: presence(me).act };
     return json(res, 200, { p: out });
   }
   // sunucudaki tüm kanallarda mesaj ara
