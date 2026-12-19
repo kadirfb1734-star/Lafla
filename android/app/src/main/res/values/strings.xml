@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lafla</string>
+    <!-- Sunucu adresi (masaüstü uygulamasındakiyle aynı). Değiştirmek istersen burayı düzenle. -->
+    <string name="server_url" translatable="false">https://sohbet-h9vx.onrender.com</string>
+</resources>
